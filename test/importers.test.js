@@ -157,3 +157,97 @@ test('parseLyrics handles bracket labels and auto verses', () => {
   const s = parseLyrics('[Verse 1]\nline a\nline b\n\n[Chorus]\nline c\n\nline d\nline e');
   assert.deepEqual(s.map((x) => x.id), ['v1', 'c', 'v2']);
 });
+
+// ---------------------------------------------------------------- bulk-library formats
+test('SongBeamer .sng with two languages (Malayalam + English) and verse order', async () => {
+  const p = write('yeshu.sng', '#LangCount=2\n#Title=യേശു എൻ നായകൻ\n#Author=Traditional\n#VerseOrder=Chorus,Verse 1,Chorus\n---\nVerse 1\nയേശു എൻ നായകൻ\nJesus my leader\nഎന്നും എൻ രക്ഷകൻ\nAlways my saviour\n---\nChorus\nഹല്ലേലൂയ്യാ\nHallelujah\n');
+  const { songs, warnings } = await importFile(p);
+  assert.deepEqual(warnings, []);
+  const s = songs[0];
+  assert.equal(s.title, 'യേശു എൻ നായകൻ');
+  assert.deepEqual(s.sections.map((x) => [x.id, x.lines]), [['v1', ['യേശു എൻ നായകൻ', 'എന്നും എൻ രക്ഷകൻ']], ['c', ['ഹല്ലേലൂയ്യാ']]]);
+  assert.deepEqual(s.translation.v1, ['Jesus my leader', 'Always my saviour']);
+  assert.deepEqual(s.order, ['c', 'v1', 'c']);
+});
+
+test('SongBeamer in Windows-1252 encoding is read correctly', async () => {
+  const p = write('cafe.sng', Buffer.from('#Title=Caf\xe9 Gr\xfc\xdfe\n---\nVerse 1\nSch\xf6n \xfcber alles\nZweite Zeile \xe4\xf6\xfc\n', 'latin1'));
+  const { songs } = await importFile(p);
+  assert.equal(songs[0].title, 'Café Grüße');
+  assert.equal(songs[0].sections[0].lines[0], 'Schön über alles');
+});
+
+const OPENSONG = '<?xml version="1.0" encoding="UTF-8"?>\n<song><title>എന്റെ ദൈവം</title><author>Anon</author><presentation>V1 C V2 C</presentation><lyrics>[V1]\n.C       G\n എന്റെ ദൈവം വലിയവൻ\n അവൻ നല്ലവൻ\n[C]\n ഹല്ലേലൂയ്യാ പാടാം\n[V2]\n രണ്ടാം ചരണം\n;comment</lyrics></song>';
+test('OpenSong song file without an extension', async () => {
+  const p = write('Ente Daivam', OPENSONG);
+  const { songs, warnings } = await importFile(p);
+  assert.deepEqual(warnings, []);
+  assert.equal(songs[0].title, 'എന്റെ ദൈവം');
+  assert.deepEqual(songs[0].sections.map((s) => s.id), ['v1', 'c', 'v2']);
+  assert.deepEqual(songs[0].sections[0].lines, ['എന്റെ ദൈവം വലിയവൻ', 'അവൻ നല്ലവൻ']);
+  assert.deepEqual(songs[0].order, ['v1', 'c', 'v2', 'c']);
+});
+
+test('OpenLP service (.osz) with songs', async () => {
+  const zip = new JSZip();
+  const ol = '<?xml version="1.0"?><song xmlns="http://openlyrics.info/namespace/2009/song"><properties><titles><title>Svc Song</title></titles></properties><lyrics><verse name="v1"><lines>Line one<br/>Line two</lines></verse></lyrics></song>';
+  zip.file('service_data.osj', JSON.stringify([{ openlp_core: {} }, { serviceitem: { header: { name: 'songs', title: 'Svc Song', xml_version: ol }, data: [] } }, { serviceitem: { header: { name: 'songs', title: 'No XML' }, data: [{ verseTag: 'C1', raw_slide: 'Chorus line' }] } }, { serviceitem: { header: { name: 'bibles', title: 'John 3' } } }]));
+  const p = write('sunday.osz', await zip.generateAsync({ type: 'nodebuffer' }));
+  const { songs } = await importFile(p);
+  assert.deepEqual(songs.map((s) => s.title), ['Svc Song', 'No XML']);
+  assert.equal(songs[1].sections[0].type, 'c');
+});
+
+test('Quelea song pack (.qsp)', async () => {
+  const zip = new JSZip();
+  zip.file('songs/1.xml', '<song><title>Quelea One</title><author>A</author><lyrics><section title="Verse 1"><lyrics>Q line one\nQ line two</lyrics></section><section title="Chorus"><lyrics>Q chorus</lyrics></section></lyrics></song>');
+  const p = write('pack.qsp', await zip.generateAsync({ type: 'nodebuffer' }));
+  const { songs } = await importFile(p);
+  assert.equal(songs[0].title, 'Quelea One');
+  assert.deepEqual(songs[0].sections.map((s) => s.id), ['v1', 'c']);
+});
+
+test('VideoPsalm songbook with unquoted keys', async () => {
+  const p = write('book.json', '{Guid:"x",Songs:[{ID:1,Author:"Anon",Text:"വിശുദ്ധൻ",Verses:[{ID:1,Text:"ഒന്നാം വരി\\nരണ്ടാം വരി"},{ID:2,Tag:1,Text:"പല്ലവി വരി"}]}]}');
+  const { songs, warnings } = await importFile(p);
+  assert.deepEqual(warnings, []);
+  assert.equal(songs[0].title, 'വിശുദ്ധൻ');
+  assert.deepEqual(songs[0].sections.map((s) => s.type), ['v', 'c']);
+});
+
+test('CSV with headings, quoted multi-line lyrics and Malayalam', async () => {
+  const p = write('book.csv', 'No,Title,Lyrics,Author\n1,യേശു മതി,"പല്ലവി\nയേശു മതി എനിക്ക്\n\nചരണം 1\nഒന്നാം വരി, ""കോമ"" ഉള്ളത്",Anon\n2,Second,"Line a\nLine b",\n');
+  const { songs } = await importFile(p);
+  assert.equal(songs.length, 2);
+  assert.equal(songs[0].title, 'യേശു മതി');
+  assert.deepEqual(songs[0].sections.map((s) => s.id), ['c', 'v1']);
+  assert.equal(songs[0].sections[1].lines[0], 'ഒന്നാം വരി, "കോമ" ഉള്ളത്');
+  assert.deepEqual(songs[0].tags, ['#1']);
+});
+
+test('Excel .xlsx song list (shared strings and inline strings)', async () => {
+  const zip = new JSZip();
+  zip.file('xl/sharedStrings.xml', '<sst><si><t>Title</t></si><si><t>Lyrics</t></si><si><t>ദൈവസ്നേഹം</t></si><si><t xml:space="preserve">വരി ഒന്ന്\nവരി രണ്ട്</t></si></sst>');
+  zip.file('xl/worksheets/sheet1.xml', '<worksheet><sheetData><row r="1"><c r="A1" t="s"><v>0</v></c><c r="B1" t="s"><v>1</v></c></row><row r="2"><c r="A2" t="s"><v>2</v></c><c r="B2" t="s"><v>3</v></c></row><row r="3"><c r="A3" t="inlineStr"><is><t>Inline &amp; Co</t></is></c><c r="B3" t="inlineStr"><is><t>Only line</t></is></c></row></sheetData></worksheet>');
+  const p = write('songs.xlsx', await zip.generateAsync({ type: 'nodebuffer' }));
+  const { songs } = await importFile(p);
+  assert.deepEqual(songs.map((s) => s.title), ['ദൈവസ്നേഹം', 'Inline & Co']);
+  assert.deepEqual(songs[0].sections[0].lines, ['വരി ഒന്ന്', 'വരി രണ്ട്']);
+});
+
+test('zip of mixed files and a whole folder import', async () => {
+  const zip = new JSZip();
+  zip.file('lib/a.txt', 'Zip Song A\n\nLine a1\nLine a2');
+  zip.file('lib/b.cho', '{title: Zip Song B}\n[C]Line b1');
+  zip.file('lib/OpenSong/Zip Song C', OPENSONG.replace('എന്റെ ദൈവം</title>', 'Zip Song C</title>'));
+  zip.file('lib/cover.jpg', 'not a song');
+  const p = write('library.zip', await zip.generateAsync({ type: 'nodebuffer' }));
+  const { songs } = await importFile(p);
+  assert.deepEqual(songs.map((s) => s.title).sort(), ['Zip Song A', 'Zip Song B', 'Zip Song C']);
+  // folder listing skips non-song files and pairs Songs.db/SongWords.db
+  const { listSongFiles } = await import('../src/main/importers/index.js');
+  const d = fs.mkdtempSync(path.join(tmp, 'folder-'));
+  fs.mkdirSync(path.join(d, 'sub'));
+  for (const f of ['x.txt', 'sub/y.sng', 'Songs.db', 'SongWords.db', 'other.db', 'pic.png', 'sub/OpenSongFile']) fs.writeFileSync(path.join(d, f), 'x');
+  assert.deepEqual(listSongFiles(d).map((f) => path.relative(d, f)).sort(), ['Songs.db', 'sub/OpenSongFile', 'sub/y.sng', 'x.txt']);
+});

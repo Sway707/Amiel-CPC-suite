@@ -40,14 +40,44 @@ export function esc(s) {
   return String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 }
 
+/** Colour per song section type, used on slide thumbnails and the song editor. */
+export const GROUP_COLORS = { v: '#4c8dff', c: '#e5534b', p: '#e8913a', b: '#a371f7', t: '#3fb950', i: '#8a96a8', e: '#8a96a8', o: '#6e7b8f' };
+
+export const OVERLAY_POSITIONS = {
+  tl: 'Top left', tr: 'Top right', bl: 'Bottom left', br: 'Bottom right', top: 'Top bar', lower: 'Lower third', center: 'Centre', full: 'Full screen',
+};
+
+export const TRANSITIONS = { fade: 'Fade', slide: 'Slide', zoom: 'Zoom', none: 'Cut (no transition)' };
+
+/** Seconds -> "m:ss" or "h:mm:ss". */
+export function formatClock(sec) {
+  const neg = sec < 0;
+  const a = Math.abs(Math.round(sec));
+  const hh = Math.floor(a / 3600), mm = Math.floor((a % 3600) / 60), ss = a % 60;
+  const body = hh ? `${hh}:${String(mm).padStart(2, '0')}:${String(ss).padStart(2, '0')}` : `${mm}:${String(ss).padStart(2, '0')}`;
+  return (neg ? '-' : '') + body;
+}
+
+/**
+ * A running or paused timer as the outputs need it: {end} counts down, {start} counts up,
+ * {text} is a frozen (paused) value.
+ */
+export function timerAttrs(t) {
+  if (!t) return '';
+  if (t.text != null) return `data-frozen="1"`;
+  if (t.end) return `data-timer="${t.end}"`;
+  if (t.start) return `data-up="${t.start}"`;
+  return '';
+}
+
 function isMl(s) { return /[ഀ-ൿ]/.test(s || ''); }
 
 function fontFor(theme, text) {
   return FONT_STACKS[isMl(text) ? theme.mlFontFamily : theme.fontFamily] || FONT_STACKS.Inter;
 }
 
-function bgHtml(theme, mediaBase = '') {
-  const bg = theme.bg || {};
+function bgHtml(theme, mediaBase = '', override = null) {
+  const bg = override || theme.bg || {};
   let inner = '';
   if (bg.type === 'image' && bg.src) inner = `<div class="bg-media" style="background-image:url('${esc(mediaBase + bg.src)}')"></div>`;
   else if (bg.type === 'video' && bg.src) inner = `<video class="bg-media" src="${esc(mediaBase + bg.src)}" autoplay muted loop playsinline></video>`;
@@ -124,24 +154,64 @@ function slideHtml(s, theme, fit, opts = {}) {
 }
 
 /**
- * Full frame markup.
+ * The output is built from layers, like a vision mixer:
+ *   background  - theme background, or a media/colour background chosen by the operator (persists across slides)
+ *   content     - the slide text (scripture, song, slide...)
+ *   overlays    - logo bugs, lower-thirds, tickers, clocks and timers, toggled independently
+ * frameParts() returns them separately so the projector can keep a video background playing and
+ * crossfade only the text; frameHtml() stacks them for previews and thumbnails.
  * mode: 'main' (projector), 'lower' (lower third for streaming), 'stage' (confidence monitor)
  */
-export function frameHtml(state, mode = 'main', opts = {}) {
+export function frameParts(state, mode = 'main', opts = {}) {
   const theme = { ...DEFAULT_THEME, ...(state?.theme || {}) };
   const mediaBase = opts.mediaBase || '';
   const kind = state?.kind || 'blank';
-  if (mode === 'stage') return stageHtml(state, theme);
-  if (kind === 'black') return `<div class="frame black"></div>`;
+  if (mode === 'stage') return { bg: '', bgKey: 'stage', content: stageHtml(state, theme), overlays: '' };
+  if (kind === 'black') return { bg: '<div class="frame black"></div>', bgKey: 'black', content: '', overlays: '' };
+  const overlays = overlaysHtml(state, theme, mediaBase);
   if (mode === 'lower') {
-    if (kind === 'blank' || kind === 'logo') {
-      return captionHtml(state, theme, true);
-    }
-    return `<div class="frame lower"><div class="lt" style="background:${theme.lowerThirdBg}">${contentHtml(kind, state.content, theme, { maxFontSize: 56, mediaBase })}</div></div>`;
+    const content = (kind === 'blank' || kind === 'logo')
+      ? captionHtml(state, theme, true)
+      : `<div class="frame lower"><div class="lt" style="background:${theme.lowerThirdBg}">${contentHtml(kind, state.content, theme, { maxFontSize: 56, mediaBase })}</div>${captionHtml(state, theme, false)}</div>`;
+    return { bg: '', bgKey: 'none', content, overlays };
   }
   const bgTheme = state?.content?.theme ? { ...theme, ...state.content.theme } : theme;
+  // An operator-chosen background wins over the theme, except on slides that bring their own theme.
+  const override = state?.background && !state?.content?.theme ? state.background : null;
+  const bg = `<div class="frame main bg-layer">${bgHtml(bgTheme, mediaBase, override)}</div>`;
   const body = kind === 'blank' ? '' : contentHtml(kind, state.content, bgTheme, { mediaBase });
-  return `<div class="frame main kind-${kind}" style="padding:${bgTheme.padding}px">${bgHtml(bgTheme, mediaBase)}<div class="content">${body}</div>${captionHtml(state, bgTheme, false)}</div>`;
+  const content = `<div class="frame main fg kind-${kind}" style="padding:${bgTheme.padding}px"><div class="content">${body}</div>${captionHtml(state, bgTheme, false)}</div>`;
+  return { bg, bgKey: bg, content, overlays };
+}
+
+export function frameHtml(state, mode = 'main', opts = {}) {
+  const p = frameParts(state, mode, opts);
+  return p.bg + p.content + p.overlays;
+}
+
+function overlayInner(o, theme, mediaBase) {
+  const font = fontFor(theme, `${o.text || ''}${o.sub || ''}`);
+  switch (o.type) {
+    case 'image':
+      return o.src ? `<img class="ov-img" src="${esc(mediaBase + o.src)}" style="height:${o.size || 140}px">` : '';
+    case 'ticker':
+      return `<div class="ov-ticker" style="font-family:${font};background:${esc(o.bg || 'rgba(8,12,28,.85)')};color:${esc(o.color || '#fff')}"><span style="animation-duration:${Math.max(8, Math.round((o.text || '').length / 6))}s">${esc(o.text || '')}</span></div>`;
+    case 'clock':
+      return `<div class="ov-box ov-clock" style="background:${esc(o.bg || 'rgba(0,0,0,.6)')};color:${esc(o.color || '#fff')};font-size:${o.size || 48}px" data-clock></div>`;
+    case 'timer':
+      return `<div class="ov-box ov-timer" style="background:${esc(o.bg || 'rgba(0,0,0,.6)')};color:${esc(o.color || '#fff')};font-size:${o.size || 64}px">` +
+        (o.text ? `<span class="ov-tl">${esc(o.text)}</span>` : '') +
+        `<span class="ov-tv" ${timerAttrs(o.timer)}>${o.timer?.text != null ? esc(o.timer.text) : ''}</span></div>`;
+    default: // text: name / title style lower third
+      return `<div class="ov-box ov-text" style="font-family:${font};background:${esc(o.bg || 'rgba(8,12,28,.85)')};color:${esc(o.color || '#fff')};font-size:${o.size || 52}px">` +
+        `<div class="ov-t1">${esc(o.text || '')}</div>${o.sub ? `<div class="ov-t2" style="color:${esc(o.accent || theme.accent)}">${esc(o.sub)}</div>` : ''}</div>`;
+  }
+}
+
+function overlaysHtml(state, theme, mediaBase) {
+  const list = (state?.overlays || []).filter(Boolean);
+  if (!list.length) return '';
+  return `<div class="frame ovl">${list.map((o) => `<div class="ov pos-${esc(o.position || 'br')}">${overlayInner(o, theme, mediaBase)}</div>`).join('')}</div>`;
 }
 
 function captionHtml(state, theme, standalone) {
@@ -158,7 +228,7 @@ function stageHtml(state, theme) {
   const st = state?.stage || {};
   return `<div class="frame stage">` +
     `<div class="st-top"><span class="st-clock" data-clock></span>` +
-    (st.timerEnd ? `<span class="st-timer" data-timer="${st.timerEnd}"></span>` : '') +
+    (st.timerEnd ? `<span class="st-timer" data-timer="${st.timerEnd}"></span>` : st.timer ? `<span class="st-timer" ${timerAttrs(st.timer)}>${st.timer.text != null ? esc(st.timer.text) : ''}</span>` : '') +
     `<span class="st-label">${esc(state?.label || '')}</span></div>` +
     (st.message ? `<div class="st-msg">${esc(st.message)}</div>` : '') +
     `<div class="st-cur">${cur}</div><div class="st-next-h">NEXT</div><div class="st-next">${next}</div></div>`;
@@ -186,10 +256,10 @@ export function tickClocks(root) {
   root.querySelectorAll('[data-clock]').forEach((el) => { el.textContent = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }); });
   root.querySelectorAll('[data-timer]').forEach((el) => {
     const left = Math.round((+el.dataset.timer - Date.now()) / 1000);
-    const a = Math.abs(left);
-    el.textContent = `${left < 0 ? '-' : ''}${Math.floor(a / 60)}:${String(a % 60).padStart(2, '0')}`;
+    el.textContent = formatClock(left);
     el.classList.toggle('over', left < 0);
   });
+  root.querySelectorAll('[data-up]').forEach((el) => { el.textContent = formatClock((Date.now() - +el.dataset.up) / 1000); });
 }
 
 export const FRAME_CSS = `
@@ -230,4 +300,23 @@ export const FRAME_CSS = `
 .frame.stage .st-next-h{font-size:26px;color:#5d6f86;letter-spacing:.2em;margin-top:18px}
 .frame.stage .st-next{position:relative;flex:1;min-height:0;display:flex;flex-direction:column;justify-content:flex-start}
 .frame.stage .ref{text-align:left;font-size:36px;margin-top:10px}
+.frame.fg{background:transparent}
+.frame.fg .bg{display:none}
+.frame.ovl{z-index:5;background:transparent;pointer-events:none}
+.frame .ov{position:absolute;display:flex}
+.frame .ov.pos-tl{left:60px;top:50px}.frame .ov.pos-tr{right:60px;top:50px}
+.frame .ov.pos-bl{left:60px;bottom:50px}.frame .ov.pos-br{right:60px;bottom:50px}
+.frame .ov.pos-top{left:0;right:0;top:0}.frame .ov.pos-lower{left:90px;right:90px;bottom:70px}
+.frame .ov.pos-center{inset:0;align-items:center;justify-content:center}.frame .ov.pos-full{inset:0}
+.frame .ov.pos-top .ov-ticker,.frame .ov.pos-lower .ov-ticker{width:100%}
+.frame .ov-box{padding:16px 30px;border-radius:12px;line-height:1.2;font-weight:600;box-shadow:0 6px 30px rgba(0,0,0,.35)}
+.frame .ov-text .ov-t2{font-size:.6em;font-weight:500;margin-top:6px}
+.frame .ov.pos-lower .ov-text{border-left:10px solid currentColor;border-radius:6px 12px 12px 6px}
+.frame .ov-img{display:block;object-fit:contain;filter:drop-shadow(0 4px 18px rgba(0,0,0,.4))}
+.frame .ov.pos-full .ov-img{width:100%;height:100%!important;object-fit:cover}
+.frame .ov-clock,.frame .ov-timer{font-variant-numeric:tabular-nums;font-family:Inter,sans-serif;display:flex;flex-direction:column;align-items:center}
+.frame .ov-timer .ov-tl{font-size:.38em;font-weight:500;opacity:.8;margin-bottom:4px}
+.frame .ov-ticker{overflow:hidden;white-space:nowrap;font-size:44px;padding:14px 0;font-weight:500;width:1920px}
+.frame .ov-ticker span{display:inline-block;padding-left:100%;animation:deepam-ticker linear infinite}
+@keyframes deepam-ticker{from{transform:translateX(0)}to{transform:translateX(-100%)}}
 `;

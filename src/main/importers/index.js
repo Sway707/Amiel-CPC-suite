@@ -4,7 +4,9 @@ import path from 'node:path';
 import { createRequire } from 'node:module';
 import JSZip from 'jszip';
 import { XMLParser } from 'fast-xml-parser';
+import os from 'node:os';
 import { rtfToText } from './rtf.js';
+import { importSongBeamer, isOpenSong, importOpenSong, importOpenLPService, importQuelea, isVideoPsalm, importVideoPsalm, parseCsv, songsFromTable, readXlsx } from './more.js';
 import { parseLyrics, newSong } from '../../shared/songs.js';
 import { normalizeMl } from '../../shared/malayalam.js';
 
@@ -20,30 +22,42 @@ async function sqlite() {
 
 const xml = new XMLParser({ ignoreAttributes: false, attributeNamePrefix: '@', preserveOrder: false, trimValues: false });
 
+export const SONG_EXTENSIONS = ['txt', 'cho', 'chordpro', 'chopro', 'crd', 'xml', 'sqlite', 'db', 'ewsx', 'pro6', 'pro', 'show', 'docx', 'pptx', 'usr', 'json', 'sng', 'osz', 'oszl', 'qsp', 'qsch', 'csv', 'tsv', 'xlsx', 'zip', 'rtf'];
 export const IMPORT_FILTERS = [
-  { name: 'All supported', extensions: ['txt', 'cho', 'chordpro', 'chopro', 'crd', 'xml', 'sqlite', 'db', 'ewsx', 'pro6', 'pro', 'show', 'docx', 'pptx', 'usr', 'json'] },
+  { name: 'All supported', extensions: SONG_EXTENSIONS },
   { name: 'EasyWorship (Songs.db / SongWords.db / .ewsx)', extensions: ['db', 'ewsx'] },
   { name: 'ProPresenter (.pro6 / .pro)', extensions: ['pro6', 'pro'] },
-  { name: 'OpenLP (songs.sqlite) / OpenLyrics (.xml)', extensions: ['sqlite', 'xml'] },
-  { name: 'FreeShow (.show)', extensions: ['show'] },
+  { name: 'OpenLP (songs.sqlite, services .osz) / OpenLyrics (.xml)', extensions: ['sqlite', 'osz', 'oszl', 'xml'] },
+  { name: 'OpenSong (song files) / Quelea (.qsp, .qsch)', extensions: ['xml', 'qsp', 'qsch', '*'] },
+  { name: 'SongBeamer (.sng)', extensions: ['sng'] },
+  { name: 'VideoPsalm / FreeShow / Deepam (.json, .show)', extensions: ['json', 'show'] },
+  { name: 'Spreadsheet (.xlsx / .csv / .tsv) — one song per row', extensions: ['xlsx', 'csv', 'tsv'] },
   { name: 'CCLI SongSelect (.usr / .txt)', extensions: ['usr', 'txt'] },
   { name: 'ChordPro', extensions: ['cho', 'chordpro', 'chopro', 'crd'] },
-  { name: 'Word / PowerPoint', extensions: ['docx', 'pptx'] },
-  { name: 'Deepam backup (.json)', extensions: ['json'] },
+  { name: 'Word / PowerPoint / RTF', extensions: ['docx', 'pptx', 'rtf'] },
+  { name: 'Zip archive of any of these', extensions: ['zip'] },
+  { name: 'All files', extensions: ['*'] },
 ];
 
 /** Import one file. Returns {songs: [...song], warnings: [...]} */
-export async function importFile(file) {
+export async function importFile(file, depth = 0) {
   const ext = path.extname(file).toLowerCase().slice(1);
   const base = path.basename(file, path.extname(file));
   const warnings = [];
   let songs = [];
   const buf = fs.readFileSync(file);
   try {
+    if (ext === 'zip') return await importZip(buf, warnings, depth);
     if (ext === 'txt') songs = importText(decodeText(buf), base);
+    else if (ext === 'sng') songs = [importSongBeamer(decodeText(buf), base)];
+    else if (ext === 'osz' || ext === 'oszl') songs = await importOpenLPService(buf, importOpenLyrics);
+    else if (ext === 'qsp' || ext === 'qsch') songs = await importQuelea(buf);
+    else if (ext === 'csv' || ext === 'tsv') songs = songsFromTable(parseCsv(decodeText(buf), ext === 'tsv' ? '\t' : undefined));
+    else if (ext === 'xlsx') songs = (await readXlsx(buf)).flatMap((rows) => songsFromTable(rows));
+    else if (ext === 'rtf') songs = importText(normalizeMl(rtfToText(buf.toString('latin1'))), base);
     else if (['cho', 'chordpro', 'chopro', 'crd'].includes(ext)) songs = [importChordPro(decodeText(buf), base)];
     else if (ext === 'usr') songs = [importUsr(decodeText(buf), base)];
-    else if (ext === 'xml') songs = [importOpenLyrics(decodeText(buf), base)];
+    else if (ext === 'xml') { const t = decodeText(buf); songs = [isOpenSong(t) ? importOpenSong(t, base) : importOpenLyrics(t, base)]; }
     else if (ext === 'sqlite') songs = await importOpenLP(buf);
     else if (ext === 'db') songs = await importEasyWorshipDb(file, buf, warnings);
     else if (ext === 'ewsx') songs = await importEwsx(buf, warnings);
@@ -52,8 +66,13 @@ export async function importFile(file) {
     else if (ext === 'show') songs = importFreeShow(decodeText(buf), base);
     else if (ext === 'docx') songs = await importDocx(buf, base);
     else if (ext === 'pptx') songs = [await importPptx(buf, base)];
-    else if (ext === 'json') songs = importBackup(decodeText(buf));
-    else throw new Error(`Unsupported file type .${ext}`);
+    else if (ext === 'json') { const t = decodeText(buf); songs = isVideoPsalm(t) && !/"app"\s*:\s*"Deepam/.test(t.slice(0, 200)) ? importVideoPsalm(t) : importBackup(t); }
+    else {
+      // OpenSong keeps each song in a file with no extension
+      const t = decodeText(buf.subarray(0, 2_000_000));
+      if (isOpenSong(t)) songs = [importOpenSong(t, base)];
+      else throw new Error(ext ? `Unsupported file type .${ext}` : 'Not a song file');
+    }
   } catch (e) {
     warnings.push(`${path.basename(file)}: ${e.message}`);
     songs = [];
@@ -63,9 +82,11 @@ export async function importFile(file) {
 }
 
 function decodeText(buf) {
-  if (buf[0] === 0xff && buf[1] === 0xfe) return buf.slice(2).toString('utf16le');
-  if (buf[0] === 0xfe && buf[1] === 0xff) { const b = Buffer.from(buf.slice(2)); b.swap16(); return b.toString('utf16le'); }
+  if (buf[0] === 0xff && buf[1] === 0xfe) return normalizeMl(buf.slice(2).toString('utf16le'));
+  if (buf[0] === 0xfe && buf[1] === 0xff) { const b = Buffer.from(buf.slice(2)); b.swap16(); return normalizeMl(b.toString('utf16le')); }
   let s = buf.toString('utf8');
+  // not valid UTF-8: an older Windows export (SongBeamer, CSV from Excel) — read it as Windows-1252
+  if (s.includes('\uFFFD') && (s.match(/\uFFFD/g) || []).length > 2) s = new TextDecoder('windows-1252').decode(buf);
   if (s.charCodeAt(0) === 0xfeff) s = s.slice(1);
   return normalizeMl(s);
 }
@@ -73,6 +94,56 @@ function decodeText(buf) {
 function stripFooter(text) {
   // drop CCLI/copyright footer lines from SongSelect text exports
   return text.split('\n').filter((l) => !/^\s*(CCLI (Song|License)|©|Copyright|For use solely with the SongSelect|Note: Reproduction)/i.test(l)).join('\n');
+}
+
+// ---- Zip archives: every supported file inside is imported --------------------
+async function importZip(buf, warnings, depth) {
+  if (depth > 2) return { songs: [], warnings: ['Zip inside zip inside zip — skipped'] };
+  const zip = await JSZip.loadAsync(buf);
+  // an EasyWorship/OpenLP/Quelea export that happens to be zipped is handled by its own importer
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'deepam-zip-'));
+  const songs = [];
+  try {
+    const entries = Object.values(zip.files).filter((f) => !f.dir && !/(^|\/)(__MACOSX|\.)/.test(f.name));
+    for (const f of entries) {
+      const ext = path.extname(f.name).toLowerCase().slice(1);
+      if (ext && !SONG_EXTENSIONS.includes(ext)) continue;
+      const out = path.join(dir, f.name.replace(/\.\.(\/|\\)/g, '').replace(/[:*?"<>|]/g, '_'));
+      if (!out.startsWith(dir)) continue;
+      fs.mkdirSync(path.dirname(out), { recursive: true });
+      fs.writeFileSync(out, await f.async('nodebuffer'));
+    }
+    for (const file of listSongFiles(dir)) {
+      const r = await importFile(file, depth + 1);
+      songs.push(...r.songs);
+      warnings.push(...r.warnings.filter((w) => !/Not a song file/.test(w)));
+    }
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+  return { songs, warnings };
+}
+
+/** Every importable file under a folder (recursively). Pairs like Songs.db + SongWords.db count once. */
+export function listSongFiles(dir, limit = 200000) {
+  const out = [];
+  const walk = (d) => {
+    let ents;
+    try { ents = fs.readdirSync(d, { withFileTypes: true }); } catch { return; }
+    const names = new Set(ents.map((e) => e.name.toLowerCase()));
+    for (const e of ents) {
+      if (out.length >= limit) return;
+      if (e.name.startsWith('.') || e.name === '__MACOSX' || e.name === 'node_modules') continue;
+      const p = path.join(d, e.name);
+      if (e.isDirectory()) { walk(p); continue; }
+      const ext = path.extname(e.name).toLowerCase().slice(1);
+      const low = e.name.toLowerCase();
+      if (low === 'songwords.db' && names.has('songs.db')) continue;
+      if (ext === 'db' && !/^songs?(words)?\.db$/.test(low)) continue; // other .db files are not songs
+      if (/^(thumbs\.db|desktop\.ini)$/.test(low)) continue;
+      if (SONG_EXTENSIONS.includes(ext) || (!ext && fs.statSync(p).size < 400000)) out.push(p);
+    }
+  };
+  walk(dir);
+  return out;
 }
 
 // ---- Plain text (one or many songs) -------------------------------------

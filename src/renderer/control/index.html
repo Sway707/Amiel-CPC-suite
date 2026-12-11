@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self' app:; script-src 'self' app: 'wasm-unsafe-eval' blob:; worker-src 'self' app: blob:; style-src 'self' app: 'unsafe-inline'; font-src 'self' app:; img-src 'self' app: data: blob: http://127.0.0.1:*; media-src 'self' app: blob: http://127.0.0.1:*; connect-src 'self' app: blob: data: http://127.0.0.1:* ws://127.0.0.1:* https://huggingface.co https://*.huggingface.co https://*.hf.co">
-<title>Deepam Suite</title>
+<title>Deepam Suite — Made by Amiel Sam</title>
 <link rel="stylesheet" href="/node_modules/@fontsource/inter/400.css">
 <link rel="stylesheet" href="/node_modules/@fontsource/inter/600.css">
 <link rel="stylesheet" href="/node_modules/@fontsource/inter/700.css">
@@ -32,11 +32,17 @@
         <button id="btnPrev" title="← / PageUp">◀ <span data-t="prev">Prev</span></button>
         <button id="btnNext" title="→ / Space / PageDown"><span data-t="next">Next</span> ▶</button>
         <button id="btnBlack" class="danger" title="B"><span data-t="black">Black</span></button>
-        <button id="btnClear" title="Esc"><span data-t="clear">Clear</span></button>
         <button id="btnLogo" title="L"><span data-t="logo">Logo</span></button>
         <button id="btnCaption" title="Live captions on the lower third">CC</button>
         <button id="btnProj" class="toggle"><span data-t="projector">Projector</span></button>
         <button id="btnStage" class="toggle"><span data-t="stage">Stage</span></button>
+      </div>
+      <div class="layer-clear" title="Clear one layer of the output">
+        <button id="clrBg" title="Clear background (F1)">🖼 <span data-t="bgLayer">Background</span></button>
+        <button id="clrSlide" title="Clear slide text (F2 / Esc)">▭ <span data-t="slideLayer">Slide</span></button>
+        <button id="clrOv" title="Clear overlays (F3)">◧ <span data-t="ovLayer">Overlays</span></button>
+        <button id="clrAudio" title="Stop audio (F4)">♪ <span data-t="audioLayer">Audio</span></button>
+        <button id="clrAll" class="danger" title="Clear everything (Shift+Esc)">✕ <span data-t="clearAll">Clear all</span></button>
       </div>
       <div class="live-list" id="liveList"></div>
     </div>

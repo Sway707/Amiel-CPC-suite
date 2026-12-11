@@ -5,7 +5,9 @@ import crypto from 'node:crypto';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { Store } from './store.js';
 import { LiveServer } from './server.js';
-import { importFile, IMPORT_FILTERS } from './importers/index.js';
+import { importFile, IMPORT_FILTERS, listSongFiles } from './importers/index.js';
+import { searchOnline, fetchOnline } from './online.js';
+import { cloudTranscribe, CLOUD_DEFAULTS } from './cloudasr.js';
 import { aiSlides, aiSermonNotes, aiTranslateLines } from './ai.js';
 import { newSong } from '../shared/songs.js';
 import { DEFAULT_THEME } from '../shared/render.js';
@@ -31,6 +33,10 @@ const DEFAULT_SETTINGS = {
   speechLang: 'ml', // 'ml' | 'en' | 'auto'
   asrModel: 'onnx-community/whisper-small',
   asrDevice: 'auto', // 'auto' | 'webgpu' | 'wasm'
+  asrEngine: 'local', // 'local' (built-in, offline) | 'cloud' (OpenAI-compatible API, e.g. Groq free tier)
+  cloudAsrUrl: CLOUD_DEFAULTS.url,
+  cloudAsrModel: CLOUD_DEFAULTS.model,
+  cloudAsrKey: '',
   captions: 'off', // 'off' | 'original' | 'english'
   primaryBible: 'MAL1910',
   secondaryBible: 'KJV',
@@ -41,6 +47,7 @@ const DEFAULT_SETTINGS = {
   semanticDetect: false,
   songFollow: true,
   lexiconDetect: true,
+  transition: { type: 'fade', ms: 400 },
   projectorDisplayId: null,
   stageDisplayId: null,
   churchName: 'Our Church',
@@ -62,21 +69,23 @@ function settings() {
 }
 function saveSettings(patch) {
   const cur = store.get('settings', {}) || {};
-  if ('anthropicKey' in patch) {
-    const k = patch.anthropicKey || '';
-    patch = { ...patch, anthropicKey: k && safeStorage.isEncryptionAvailable() ? 'enc:' + safeStorage.encryptString(k).toString('base64') : k };
+  for (const name of SECRET_KEYS) {
+    if (!(name in patch)) continue;
+    const k = patch[name] || '';
+    patch = { ...patch, [name]: k && safeStorage.isEncryptionAvailable() ? 'enc:' + safeStorage.encryptString(k).toString('base64') : k };
   }
   store.set('settings', { ...cur, ...patch });
   return publicSettings();
 }
-function apiKey() {
-  const k = settings().anthropicKey || '';
+const SECRET_KEYS = ['anthropicKey', 'cloudAsrKey'];
+function apiKey(name = 'anthropicKey') {
+  const k = settings()[name] || '';
   if (k.startsWith('enc:')) { try { return safeStorage.decryptString(Buffer.from(k.slice(4), 'base64')); } catch { return ''; } }
   return k;
 }
 function publicSettings() {
   const s = settings();
-  return { ...s, anthropicKey: s.anthropicKey ? '••••••••' : '', hasAnthropicKey: !!s.anthropicKey };
+  return { ...s, anthropicKey: s.anthropicKey ? '••••••••' : '', hasAnthropicKey: !!s.anthropicKey, cloudAsrKey: s.cloudAsrKey ? '••••••••' : '', hasCloudAsrKey: !!s.cloudAsrKey };
 }
 
 // ---------------------------------------------------------------------------
@@ -229,6 +238,13 @@ function ipc() {
     return importPaths(r.filePaths);
   });
   h('songs:importPaths', (paths) => importPaths(paths));
+  h('songs:importFolder', async () => {
+    const r = await dialog.showOpenDialog(controlWin, { title: 'Import every song in a folder (and its subfolders)', properties: ['openDirectory'] });
+    if (r.canceled) return { added: 0, warnings: [] };
+    return importPaths(r.filePaths);
+  });
+  h('online:search', (q, providers) => searchOnline(q, providers));
+  h('online:fetch', (r) => fetchOnline(r));
   h('songs:export', async () => {
     const r = await dialog.showSaveDialog(controlWin, { title: 'Export song library', defaultPath: 'deepam-songs.json', filters: [{ name: 'JSON', extensions: ['json'] }] });
     if (r.canceled) return false;
@@ -237,7 +253,7 @@ function ipc() {
   });
 
   // Presentations (Slides) and service plans
-  for (const coll of ['presentations', 'services']) {
+  for (const coll of ['presentations', 'services', 'overlays', 'timers']) {
     h(`${coll}:list`, () => store.get(coll, []));
     h(`${coll}:save`, (doc) => {
       const list = store.get(coll, []);
@@ -251,16 +267,24 @@ function ipc() {
   }
 
   // Media
-  h('media:add', async (kind = 'image') => {
-    const r = await dialog.showOpenDialog(controlWin, { title: 'Add media', properties: ['openFile', 'multiSelections'], filters: [{ name: kind === 'video' ? 'Videos' : 'Images & videos', extensions: ['png', 'jpg', 'jpeg', 'webp', 'gif', 'mp4', 'webm', 'mov'] }] });
-    if (r.canceled) return [];
+  const MEDIA_EXT = { image: ['png', 'jpg', 'jpeg', 'webp', 'gif', 'bmp', 'svg'], video: ['mp4', 'webm', 'mov', 'm4v', 'mkv'], audio: ['mp3', 'wav', 'm4a', 'aac', 'ogg', 'oga', 'flac', 'opus'] };
+  const copyIntoMedia = (files) => {
     const dir = mediaDir();
-    return r.filePaths.map((f) => {
+    const all = new Set(Object.values(MEDIA_EXT).flat());
+    return files.filter((f) => all.has(path.extname(f).slice(1).toLowerCase()) && fs.statSync(f).isFile()).map((f) => {
       const name = `${Date.now().toString(36)}-${path.basename(f).replace(/[^\w.\-]+/g, '_')}`;
       fs.copyFileSync(f, path.join(dir, name));
       return name;
     });
+  };
+  h('media:add', async (kind = 'image') => {
+    const exts = kind === 'any' ? Object.values(MEDIA_EXT).flat() : kind === 'image' ? [...MEDIA_EXT.image, ...MEDIA_EXT.video] : (MEDIA_EXT[kind] || MEDIA_EXT.image);
+    const names = { image: 'Images & videos', video: 'Videos', audio: 'Audio', any: 'Media' };
+    const r = await dialog.showOpenDialog(controlWin, { title: 'Add media', properties: ['openFile', 'multiSelections'], filters: [{ name: names[kind] || 'Media', extensions: exts }] });
+    if (r.canceled) return [];
+    return copyIntoMedia(r.filePaths);
   });
+  h('media:addPaths', (paths) => copyIntoMedia([].concat(paths || []).filter((p) => typeof p === 'string' && fs.existsSync(p))));
   h('media:list', () => fs.readdirSync(mediaDir()).filter((f) => !f.startsWith('.')));
   h('media:delete', (name) => { const f = path.join(mediaDir(), path.basename(name)); if (fs.existsSync(f)) fs.unlinkSync(f); return true; });
 
@@ -280,6 +304,7 @@ function ipc() {
   h('transcript:get', (feedId) => (store.get('transcripts', {})[feedId] || ''));
 
   // AI (optional)
+  h('asr:cloud', (o) => { const s = settings(); return cloudTranscribe({ url: s.cloudAsrUrl, model: s.cloudAsrModel, key: apiKey('cloudAsrKey'), ...o }); });
   h('ai:slides', (o) => aiSlides({ apiKey: apiKey(), ...o }));
   h('ai:notes', (o) => aiSermonNotes({ apiKey: apiKey(), ...o }));
   h('ai:translate', (o) => aiTranslateLines({ apiKey: apiKey(), ...o }));
@@ -289,7 +314,7 @@ function ipc() {
     const r = await dialog.showSaveDialog(controlWin, { title: 'Back up Deepam library', defaultPath: `deepam-backup-${new Date().toISOString().slice(0, 10)}.json`, filters: [{ name: 'JSON', extensions: ['json'] }] });
     if (r.canceled) return false;
     const s = { ...settings() }; delete s.anthropicKey;
-    fs.writeFileSync(r.filePath, JSON.stringify({ app: 'Deepam Suite', version: app.getVersion(), exported: new Date().toISOString(), settings: s, songs: store.get('songs', []), presentations: store.get('presentations', []), services: store.get('services', []), sessions: store.get('sessions', []) }));
+    fs.writeFileSync(r.filePath, JSON.stringify({ app: 'Deepam Suite', version: app.getVersion(), exported: new Date().toISOString(), settings: s, songs: store.get('songs', []), presentations: store.get('presentations', []), services: store.get('services', []), overlays: store.get('overlays', []), timers: store.get('timers', []), sessions: store.get('sessions', []) }));
     return r.filePath;
   });
   h('backup:import', async () => {
@@ -297,30 +322,47 @@ function ipc() {
     if (r.canceled) return false;
     const d = JSON.parse(fs.readFileSync(r.filePaths[0], 'utf8'));
     if (d.app !== 'Deepam Suite') throw new Error('Not a Deepam Suite backup file');
-    for (const k of ['songs', 'presentations', 'services', 'sessions']) if (Array.isArray(d[k])) store.set(k, d[k]);
+    for (const k of ['songs', 'presentations', 'services', 'overlays', 'timers', 'sessions']) if (Array.isArray(d[k])) store.set(k, d[k]);
     if (d.settings) saveSettings(Object.fromEntries(Object.entries(d.settings).filter(([k]) => k !== 'anthropicKey')));
     return true;
   });
 }
 
 async function importPaths(paths) {
-  const songs = store.get('songs', []);
-  const existing = new Set(songs.map((s) => `${s.title.toLowerCase()}|${(s.sections[0]?.lines[0] || '').toLowerCase()}`));
-  let added = 0, skipped = 0;
-  const warnings = [];
+  // folders are searched for song files; everything else is imported as given
+  const files = [];
   for (const p of paths) {
-    const r = await importFile(p);
-    warnings.push(...r.warnings);
+    try { if (fs.statSync(p).isDirectory()) files.push(...listSongFiles(p)); else files.push(p); } catch { /* gone */ }
+  }
+  const songs = store.get('songs', []);
+  const keyOf = (s) => `${s.title.trim().toLowerCase()}|${(s.sections[0]?.lines[0] || '').trim().toLowerCase()}`;
+  const existing = new Set(songs.map(keyOf));
+  let added = 0, skipped = 0, lastSent = 0;
+  const warnings = [];
+  const progress = (done, file) => {
+    const now = Date.now();
+    if (done < files.length && now - lastSent < 150) return;
+    lastSent = now;
+    controlWin?.webContents.send('import-progress', { done, total: files.length, file: path.basename(file || ''), added, skipped });
+  };
+  for (let i = 0; i < files.length; i++) {
+    progress(i, files[i]);
+    const r = await importFile(files[i]);
+    if (files.length < 50 || r.songs.length) warnings.push(...r.warnings);
     for (const s of r.songs) {
-      const key = `${s.title.toLowerCase()}|${(s.sections[0]?.lines[0] || '').toLowerCase()}`;
+      const key = keyOf(s);
       if (existing.has(key)) { skipped++; continue; }
       existing.add(key);
       songs.push(s);
       added++;
     }
+    // let the window breathe on very large imports
+    if (i % 25 === 24) await new Promise((res) => setImmediate(res));
   }
+  progress(files.length, '');
   store.set('songs', songs);
-  return { added, skipped, warnings };
+  if (added > 500) store.flush('songs');
+  return { added, skipped, files: files.length, warnings: warnings.slice(0, 200) };
 }
 
 function mediaDir() {
@@ -340,6 +382,15 @@ function setLive(state) {
   else if (c && state.kind === 'lexicon') pushFeed({ kind: 'lexicon', key: `l:${c.id}`, id: c.id, lemma: c.l, translit: c.t, def: c.d });
 }
 
+function showAbout() {
+  dialog.showMessageBox(controlWin, {
+    type: 'info', title: 'About Deepam Suite', icon: path.join(APP_ROOT, 'build', 'icon.png'),
+    message: `Deepam Suite ${app.getVersion()}`,
+    detail: `Made by Amiel Sam\n\nChurch presentation suite: live verse detection, songs, slides, media, overlays and congregation notes, with full Malayalam support.\n\n© ${new Date().getFullYear()} Amiel Sam`,
+    buttons: ['OK'],
+  });
+}
+
 function buildMenu() {
   const template = [
     ...(isMac ? [{ role: 'appMenu' }] : []),
@@ -347,7 +398,11 @@ function buildMenu() {
     { role: 'editMenu' },
     { label: 'View', submenu: [{ role: 'reload' }, { role: 'toggleDevTools' }, { type: 'separator' }, { role: 'resetZoom' }, { role: 'zoomIn' }, { role: 'zoomOut' }, { type: 'separator' }, { role: 'togglefullscreen' }] },
     { role: 'windowMenu' },
-    { role: 'help', submenu: [{ label: 'Open data folder', click: () => shell.openPath(app.getPath('userData')) }] },
+    { role: 'help', submenu: [
+      { label: 'About Deepam Suite', click: showAbout },
+      { type: 'separator' },
+      { label: 'Open data folder', click: () => shell.openPath(app.getPath('userData')) },
+    ] },
   ];
   Menu.setApplicationMenu(Menu.buildFromTemplate(template));
 }
@@ -385,6 +440,7 @@ app.whenReady().then(async () => {
   try { await server.start(port); } catch { await server.start(0); } // port busy -> pick a free one
 
   ipc();
+  app.setAboutPanelOptions({ applicationName: 'Deepam Suite', applicationVersion: app.getVersion(), copyright: `Made by Amiel Sam · © ${new Date().getFullYear()}`, credits: 'Made by Amiel Sam', iconPath: path.join(APP_ROOT, 'build', 'icon.png') });
   buildMenu();
   createControl();
   screen.on('display-added', () => controlWin?.webContents.send('displays-changed'));

@@ -1,6 +1,6 @@
 # Deepam Suite (ദീപം)
 
-A church presentation suite for Windows 10/11 and macOS, with full **Malayalam** support. It has four modules in one app:
+A church presentation suite for Windows 10/11 and macOS, with full **Malayalam** support. Made by **Amiel Sam**. It has four modules in one app, plus a **Show** workspace for running the whole service:
 
 | Module | What it does |
 |---|---|
@@ -8,6 +8,8 @@ A church presentation suite for Windows 10/11 and macOS, with full **Malayalam**
 | **Songs** | Song library with Malayalam and Manglish search, section labels (പല്ലവി / അനുപല്ലവി / ചരണം), imports from other presentation programs, and *song follow*: the slide moves along as the congregation sings. |
 | **Slides** | Turns sermon notes into slides, offline or with optional AI; themes, images, verse slides. |
 | **Notes** | A congregation web app. People scan a QR code on their phones, see each scripture and slide as it is shown, take their own notes and keep a summary. No app store install is needed. |
+
+The **Show** workspace (key `1`, opens first) puts it together: a **Library** on the left (songs, online song search, Bible, media, audio, overlays, timers, looks, Live Beam), the **Run sheet** of the service across the top, and the open item as a **cue list** — one row per slide with its words, colour-coded by section. Output is layered: a **background** (picture, looping video or colour) stays under every slide, the **slide** fades/slides/zooms in, and **overlays** (speaker name, logo, scrolling ticker, clock, countdown) sit on top. Each layer is cleared on its own. There is also a music/effects player with a metronome and countdown/stopwatch timers.
 
 Also included: Bible reader with Malayalam (1910) and KJV in parallel, Greek/Hebrew lexicon (Strong's) with spoken detection ("ഗ്രീക്കിൽ അഗാപ്പെ…"), service plans, a stage display, an OBS lower-third, a phone remote, and live captions.
 
@@ -52,16 +54,17 @@ To sign properly, set `CSC_LINK`/`CSC_KEY_PASSWORD` (and Apple notarization vari
 ## First-time setup in the app
 
 1. **Settings → Displays**: choose the projector screen and, if you have one, the stage-display screen. Then turn on the *Projector* and *Stage* outputs.
-2. **Settings → Speech**: language **Malayalam**, **English** or **Auto**; choose the model (Small is the default; *Large v3 turbo* is the most accurate if you have a good graphics card).
+2. **Settings → Speech**: language **Malayalam**, **English** or **Auto**; choose the model (Small is the default; *Large v3 turbo* is the most accurate if you have a good graphics card; *Moonshine* is a very fast English-only model).
+   For the fastest and most accurate Malayalam on any computer, choose the **free cloud engine**: get a free key at console.groq.com/keys, paste it, press *Test connection*. It runs Whisper Large v3 Turbo and answers in well under a second (free plan: several hours of speech per day). If the internet drops, the built-in model takes over automatically. You can also point it at your own Whisper server on the church network.
 3. **Settings → Church & remote**: church name and logo. Scan the remote QR code on a phone and enter the PIN.
 4. Optional, **Settings → AI**: paste an Anthropic API key for AI slide generation, sermon summaries and song translation. The key is encrypted with the operating system's keychain. Everything else works without it.
 5. Allow the **microphone** when asked (macOS: System Settings → Privacy & Security → Microphone). Allow **private network** access when the Windows firewall asks, so phones and OBS can connect.
 
 ## Using it during a service
 
-- **Live Beam** (key `1`): press **Listen**. Detected verses appear as cards with confidence and type (*direct*, *context*, *keyword*, *semantic*, *lexicon*). Click a card or press **Enter** to show it. Turn on **Auto-beam** to show high-confidence direct references without a click.
+- **Live Beam** (key `2`): press **Listen**. Detected verses appear as cards with confidence and type (*direct*, *context*, *keyword*, *semantic*, *lexicon*). Click a card or press **Enter** to show it. Turn on **Auto-beam** to show high-confidence direct references without a click.
 - Type a reference in any form in the quick box: `jn 3 16`, `യോഹ 3:16`, `യോഹന്നാൻ മൂന്നാം അധ്യായം പതിനാറാം വാക്യം`, `yohannan 3 16`. Press **Ctrl+Space** to switch to Malayalam typing (Mozhi).
-- **Songs** (key `2`): search in Malayalam, Manglish (`yahova idayan`) or English. Double-click to show the song. With **Follow** on and listening started, the slide moves along with the singing.
+- **Songs** (key `3`): search in Malayalam, Manglish (`yahova idayan`) or English. Double-click to show the song. With **Follow** on and listening started, the slide moves along with the singing.
 
 | Key | Action |
 |---|---|
@@ -70,8 +73,13 @@ To sign properly, set `CSC_LINK`/`CSC_KEY_PASSWORD` (and Apple notarization vari
 | Enter | Show selected item |
 | B or . | Black screen |
 | L | Logo |
-| Esc | Clear text |
-| 1–8 | Switch module |
+| Esc or F2 | Clear the slide (Next carries on from where you were) |
+| F1 | Clear the background |
+| F3 | Turn off all overlays |
+| F4 | Fade out the audio |
+| Shift+Esc | Clear everything |
+| Ctrl+F | Search the library |
+| 1–9 | Switch module |
 
 ## Outputs on the local network
 
@@ -89,7 +97,29 @@ Phones must be on the same Wi-Fi as the presentation computer.
 
 ## Importing songs
 
-Drag files onto the Songs view or use **Import**. Supported: EasyWorship (`Songs.db` + `SongWords.db`, `.ewsx`), ProPresenter (`.pro6`, `.pro`), OpenLP (`songs.sqlite`, OpenLyrics `.xml`), FreeShow (`.show`), CCLI SongSelect (`.usr`, `.txt`), ChordPro (`.cho`, `.chopro`), Word (`.docx`), PowerPoint (`.pptx`), plain text, and Deepam backups (`.json`). Malayalam text stored in RTF (`\uNNNN` escapes) is decoded correctly. Duplicates are skipped.
+Drag files or whole folders onto the Songs view, or use **Import** / **Import folder** (every song file in a folder and its subfolders — for moving a whole library at once, with a progress bar). Supported:
+
+| From | Files |
+|---|---|
+| EasyWorship | `Songs.db` + `SongWords.db`, `.ewsx` |
+| ProPresenter | `.pro6`, `.pro` |
+| OpenLP | `songs.sqlite`, service files `.osz` / `.oszl`, OpenLyrics `.xml` |
+| OpenSong | song files (no extension) |
+| SongBeamer | `.sng` (two-language songs keep the second language as a translation) |
+| Quelea | `.qsp` song packs, `.qsch` schedules |
+| VideoPsalm | `.json` songbooks |
+| FreeShow | `.show` |
+| Spreadsheets | `.xlsx`, `.csv`, `.tsv` — one song per row, columns found by heading (Title / Lyrics / Author / CCLI / No, also ഗാനം / വരികൾ) |
+| CCLI SongSelect | `.usr`, `.txt` |
+| Others | ChordPro, Word `.docx`, PowerPoint `.pptx`, `.rtf`, plain text, Deepam backups, and `.zip` archives of any of these |
+
+Malayalam stored in RTF (`\uNNNN` escapes), UTF-16 and older Windows encodings is decoded correctly. Duplicates are skipped. Tested with 13,000 songs: importing takes under a second and searching stays instant.
+
+Text typed with old ASCII Malayalam fonts (ML-TT, FML and similar), rather than Unicode, is not converted yet; convert such files to Unicode first.
+
+### Finding songs online
+
+In **Show → Library → Online**, type a song name — English, Malayalam or Manglish (`yeshu ente idayan`) — and press Enter. It searches LRCLIB (a free lyrics database) and Malayalam and English Wikisource (public-domain hymns and keerthanams). You can also paste a link to any lyrics web page. Pick a result, check the words, and **Save & open as slides**: labels like പല്ലവി / അനുപല്ലവി / ചരണം / Chorus / 1. 2. 3. are understood, chord lines and page clutter are removed, and a repeated block becomes the chorus. **Paste lyrics** does the same for copied text. Song lyrics are usually copyrighted, so make sure your church has a licence (for example CCLI).
 
 ## How Malayalam is handled
 
@@ -102,7 +132,7 @@ Drag files onto the Songs view or use **Import**. Supported: EasyWorship (`Songs
 
 ## Privacy
 
-Speech is processed on the presentation computer. Audio is never uploaded. The only network calls are the optional Large v3 Turbo download and, if you turn it on, the Anthropic API for AI features (only the text you choose to send).
+With the built-in speech engine, speech is processed on the presentation computer and audio is never uploaded. If you choose the cloud speech engine, each spoken phrase is sent to that service (Groq by default) to be written out. Other network calls: the optional model downloads, online song search when you use it, and, if you turn it on, the Anthropic API for AI features (only the text you choose to send). API keys are encrypted with the operating system's keychain.
 
 ## Data and backups
 

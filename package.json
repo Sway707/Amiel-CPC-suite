@@ -2,11 +2,13 @@
   "name": "deepam-suite",
   "productName": "Deepam Suite",
   "version": "1.0.0",
-  "description": "Church presentation suite: live scripture detection, songs, slides and congregation notes, with full Malayalam support.",
+  "description": "Church presentation suite by Amiel Sam: live scripture detection, songs, slides, media, overlays and congregation notes, with full Malayalam support.",
   "main": "src/main/main.js",
   "type": "module",
   "license": "MIT",
-  "author": "Deepam Suite",
+  "author": {
+    "name": "Amiel Sam"
+  },
   "scripts": {
     "start": "electron .",
     "test": "node --test test/*.test.js",
@@ -40,7 +42,7 @@
   "build": {
     "appId": "org.deepam.suite",
     "productName": "Deepam Suite",
-    "copyright": "Deepam Suite contributors",
+    "copyright": "© 2026 Amiel Sam",
     "directories": {
       "output": "dist",
       "buildResources": "build"

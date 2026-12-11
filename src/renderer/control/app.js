@@ -2,10 +2,13 @@ import { t, setLang } from './i18n.js';
 import { frameHtml, fitText, tickClocks, FRAME_CSS, DEFAULT_THEME } from '../../shared/render.js';
 import { Bible, BOOKS, formatRef, refKey, findReferences, VerseIndex } from '../../shared/bible.js';
 import { Lexicon } from '../../shared/lexicon.js';
-import { songSlides, SongFollower, identifySong } from '../../shared/songs.js';
+import { songSlides, SongFollower, identifySong, songSearchKey, songTrigrams } from '../../shared/songs.js';
 import { hasMalayalam } from '../../shared/malayalam.js';
-import { Listener, AsrQueue } from './listen.js';
+import { Listener, AsrQueue, CloudAsrQueue, adaptiveMaxSegment } from './listen.js';
 import { SemanticIndex } from './semantic.js';
+import { Timers } from './timers.js';
+import { AudioEngine } from './audio.js';
+import * as showView from './views/show.js';
 import * as liveView from './views/live.js';
 import * as songsView from './views/songs.js';
 import * as slidesView from './views/slides.js';
@@ -25,7 +28,7 @@ export function h(tag, attrs = {}, ...kids) {
   for (const [k, v] of Object.entries(attrs || {})) {
     if (v == null || v === false) continue;
     if (k === 'class') el.className = v;
-    else if (k === 'style' && typeof v === 'object') Object.assign(el.style, v);
+    else if (k === 'style' && typeof v === 'object') for (const [sk, sv] of Object.entries(v)) { if (sk.startsWith('--')) el.style.setProperty(sk, sv); else el.style[sk] = sv; }
     else if (k.startsWith('on')) el.addEventListener(k.slice(2).toLowerCase(), v);
     else if (k === 'html') el.innerHTML = v;
     else if (k === 'value' || k === 'checked' || k === 'disabled' || k === 'selected') el[k] = v;
@@ -56,7 +59,8 @@ export const ctx = {
   indexes: {},
   lexicon: null,
   songs: [],
-  live: { preview: null, pvList: null, program: null, list: null, caption: null, stage: {}, captionOn: false },
+  live: { preview: null, pvList: null, program: null, list: null, caption: null, stage: {}, captionOn: false, background: null, overlayIds: [] },
+  overlays: [],
   transcript: [],
   detections: [],
   suggestions: [],
@@ -199,6 +203,7 @@ export function goLive(item, list = undefined) {
   }
   L.program = item;
   L.special = null;
+  L.cleared = false;
   if (L.list?.source?.type === 'song') {
     if (!follower.slides || L.followSource !== L.list.source.id) { follower.load(L.list.slides || [], L.list.index); L.followSource = L.list.source.id; }
     follower.current = L.list.index;
@@ -235,8 +240,11 @@ export function sendLive() {
   if (L.black) { state.kind = 'black'; }
   const nextItem = L.list?.items?.[L.list.index + 1] || null;
   state.next = nextItem ? { kind: nextItem.kind, content: nextItem.content } : null;
-  state.stage = L.stage;
+  state.stage = { ...L.stage, timer: stageTimer() };
   state.caption = L.captionOn ? L.caption : null;
+  state.background = L.background || null;
+  state.overlays = activeOverlays();
+  state.transition = ctx.settings.transition || { type: 'fade', ms: 400 };
   state.remoteInfo = {
     items: (L.list?.items || []).map((it, i) => `${i + 1}. ${it.short || it.label}`.slice(0, 70)),
     index: L.list?.index ?? -1,
@@ -247,6 +255,44 @@ export function sendLive() {
   renderMonitor(lvMon, state);
   document.getElementById('lvLabel').textContent = L.black ? 'BLACK' : (item?.label || '');
   renderLiveList();
+  updateLayerButtons();
+  ctx.emit('output', state);
+}
+
+/** Overlays that are switched on, with their timers resolved for the outputs. */
+function activeOverlays() {
+  return ctx.live.overlayIds.map((id) => ctx.overlays.find((o) => o.id === id)).filter(Boolean)
+    .map((o) => (o.type === 'timer' ? { ...o, timer: ctx.timers.resolve(o.timerId) } : o));
+}
+function stageTimer() {
+  const t = ctx.timers?.list.find((x) => x.stage && ctx.timers.isRunning(x.id));
+  return t ? ctx.timers.resolve(t.id) : null;
+}
+
+// ---- layers (background / slide / overlays / audio), like a vision mixer ----
+export function setBackground(bg) { ctx.live.background = bg; ctx.live.black = false; sendLive(); }
+export function toggleOverlay(id, on) {
+  const L = ctx.live;
+  const has = L.overlayIds.includes(id);
+  if (on ?? !has) { if (!has) L.overlayIds.push(id); } else L.overlayIds = L.overlayIds.filter((x) => x !== id);
+  sendLive();
+}
+export function clearBackground() { ctx.live.background = null; sendLive(); }
+export function clearOverlays() { ctx.live.overlayIds = []; sendLive(); }
+export function clearAudio() { ctx.audio.stopAll(); }
+export function clearAll() {
+  const L = ctx.live;
+  Object.assign(L, { black: false, special: null, program: null, list: null, background: null, overlayIds: [] });
+  ctx.audio.stopAll();
+  sendLive(); updateToggles(); ctx.emit('live', L);
+}
+function updateLayerButtons() {
+  const L = ctx.live;
+  const set = (id, on) => document.getElementById(id)?.classList.toggle('on', !!on);
+  set('clrBg', L.background);
+  set('clrSlide', L.program || L.special);
+  set('clrOv', L.overlayIds.length);
+  set('clrAudio', ctx.audio?.active);
 }
 
 function renderLiveList() {
@@ -263,6 +309,7 @@ function renderLiveList() {
 export function next() {
   const L = ctx.live;
   if (L.black || L.special) { L.black = false; L.special = null; sendLive(); updateToggles(); return; }
+  if (L.cleared && L.list?.items[L.list.index]) { goLive(L.list.items[L.list.index]); return; }
   if (L.list && L.list.index < L.list.items.length - 1) goLive(L.list.items[L.list.index + 1]);
   else if (L.preview && L.preview !== L.program) goLive();
 }
@@ -271,7 +318,7 @@ export function prev() {
   if (L.list && L.list.index > 0) goLive(L.list.items[L.list.index - 1]);
 }
 export function black() { ctx.live.black = !ctx.live.black; sendLive(); updateToggles(); }
-export function clear() { ctx.live.black = false; ctx.live.special = null; ctx.live.program = null; ctx.live.list = null; sendLive(); updateToggles(); ctx.emit('live', ctx.live); }
+export function clear() { ctx.live.black = false; ctx.live.special = null; ctx.live.program = null; ctx.live.cleared = true; sendLive(); updateToggles(); ctx.emit('live', ctx.live); }
 export function logo() {
   const s = ctx.settings;
   ctx.live.black = false;
@@ -289,43 +336,65 @@ function updateToggles() {
 // Listening: transcription -> detection
 // ---------------------------------------------------------------------------
 export const follower = new SongFollower();
-let worker = null, queue = null, listener = null;
+let worker = null, queue = null, cloudQueue = null, listener = null, procAvg = 0;
 const recentRefs = new Map();
 const songKeys = new Map();
 
+let ensureLocal = () => {};
 export const listening = {
   state: 'stopped', device: '', model: '', progress: 0, level: 0, voiced: false, error: '',
   async start(deviceId) {
+    const self = this;
+    ensureLocal = () => {
     if (!worker) {
       worker = new Worker(new URL('../workers/asr-worker.js', import.meta.url), { type: 'module' });
       worker.addEventListener('message', (e) => {
         const m = e.data;
-        if (m.type === 'progress' && m.kind === 'asr') { this.progress = m.pct; this.state = 'downloading'; this.mb = m.mb; ctx.emit('listening', this); }
-        if (m.type === 'status') { if (m.status === 'ready') { this.state = listener?.running ? 'listening' : 'ready'; this.device = m.device; this.model = m.model; } else if (m.status === 'loading') this.state = 'loading'; if (m.message) toast(m.message); ctx.emit('listening', this); }
-        if (m.type === 'error') { this.error = m.message; toast(`Speech engine: ${m.message}`, true); ctx.emit('listening', this); }
+        if (m.type === 'progress' && m.kind === 'asr') { self.progress = m.pct; self.state = 'downloading'; self.mb = m.mb; ctx.emit('listening', this); }
+        if (m.type === 'status') { if (m.status === 'ready') { self.state = listener?.running ? 'listening' : 'ready'; self.device = m.device; self.model = m.model; } else if (m.status === 'loading') self.state = 'loading'; if (m.message) toast(m.message); ctx.emit('listening', this); }
+        if (m.type === 'error') { self.error = m.message; toast(`Speech engine: ${m.message}`, true); ctx.emit('listening', this); }
       });
       queue = new AsrQueue(worker, (m, opts) => onTranscript(m, opts));
       ctx.semantic.attach(worker);
     }
+      const key = `${ctx.settings.asrModel}|${ctx.settings.asrDevice}`;
+      if (self._loadedKey !== key) { self._loadedKey = key; worker.postMessage({ type: 'load', model: ctx.settings.asrModel, device: ctx.settings.asrDevice }); }
+    };
     const s = ctx.settings;
-    worker.postMessage({ type: 'load', model: s.asrModel, device: s.asrDevice });
+    const cloud = s.asrEngine === 'cloud';
+    if (cloud) {
+      let warned = 0;
+      cloudQueue = new CloudAsrQueue((audio, o) => api.asr.cloud({ audio, language: o.language, prompt: o.prompt, task: o.task }), (m, o) => onTranscript(m, o), {
+        // Groq's free tier allows about 12 phrases a minute; other servers (e.g. on your own network) have no limit
+        minInterval: /groq\.com/.test(s.cloudAsrUrl || 'groq.com') ? 4800 : 0,
+        fallback: (audio, o) => { ensureLocal(); queue.push(audio, { ...o, model: ctx.settings.asrModel, device: ctx.settings.asrDevice }); },
+        onError: (e) => { if (Date.now() - warned > 30000) { warned = Date.now(); toast(`${String(e.message).replace(/^Error invoking remote method '[^']+': (Error: )?/, '')} — using the built-in model for now.`, true); } },
+      });
+      this.state = 'listening'; this.device = 'cloud'; this.model = s.cloudAsrModel;
+    } else {
+      cloudQueue = null;
+      ensureLocal();
+    }
     listener = new Listener({
       onSegment: (audio) => {
         const s2 = ctx.settings;
         const opts = { model: s2.asrModel, device: s2.asrDevice, language: s2.speechLang, task: 'transcribe', prompt: promptText() };
-        if (s2.captions === 'english' && s2.speechLang !== 'en') queue.push(audio.slice(0), { ...opts, task: 'translate', captionOnly: true });
-        queue.push(audio, opts);
+        const q = cloudQueue || queue;
+        if (s2.captions === 'english' && s2.speechLang !== 'en') q.push(audio.slice(0), { ...opts, task: 'translate', captionOnly: true });
+        q.push(audio, opts);
       },
       onLevel: (lvl, voiced) => { this.level = lvl; this.voiced = voiced; ctx.emit('level', this); },
       onState: (st) => { if (st === 'listening' && this.state === 'ready') this.state = 'listening'; ctx.emit('listening', this); },
     });
+    listener.maxSeg = adaptiveMaxSegment(procAvg, { cloud });
+    listener.pause = 0.5;
     await listener.start(deviceId);
     if (this.state === 'ready' || this.state === 'stopped') this.state = this.model ? 'listening' : 'loading';
     ctx.emit('listening', this);
   },
   async stop() {
     await listener?.stop();
-    listener = null;
+    listener = null; cloudQueue = null;
     this.state = 'stopped';
     ctx.emit('listening', this);
     api.transcript.save((await api.feed.get()).id, ctx.transcript.map((s) => s.text).join('\n'));
@@ -342,6 +411,11 @@ function promptText() {
 
 function onTranscript(m, opts) {
   if (m.type === 'error') return;
+  // learn how fast this computer transcribes, and size the phrases to match
+  if (m.ms && !m.cloud && !opts.captionOnly) {
+    procAvg = procAvg ? procAvg * 0.7 + (m.ms / 1000) * 0.3 : m.ms / 1000;
+    if (listener && !cloudQueue) listener.maxSeg = adaptiveMaxSegment(procAvg);
+  }
   const text = (m.text || '').trim();
   if (!text) return;
   if (opts.captionOnly) { setCaption(text); return; }
@@ -444,7 +518,7 @@ function sendRemoteInfoSoon() { clearTimeout(remoteTimer); remoteTimer = setTime
 // ---------------------------------------------------------------------------
 // Navigation & boot
 // ---------------------------------------------------------------------------
-const VIEWS = [liveView, songsView, slidesView, bibleView, lexiconView, serviceView, notesView, settingsView];
+const VIEWS = [showView, liveView, songsView, slidesView, bibleView, lexiconView, serviceView, notesView, settingsView];
 let current = null;
 export function show(id, arg) {
   const v = VIEWS.find((x) => x.id === id) || VIEWS[0];
@@ -459,20 +533,24 @@ export function show(id, arg) {
   v.onShow?.(arg);
 }
 ctx.show = show;
-Object.assign(ctx, { setPreview, goLive, next, prev, black, clear, logo, showSpecial, sendLive, renderMonitor, itemState, scriptureItem, scriptureList, songItems, presentationItems, slideItem, addDetection, listening, primaryBible, secondaryBible, verseIndex, loadBible, follower });
+ctx.songKeys = songKeys;
+Object.assign(ctx, { setBackground, toggleOverlay, clearBackground, clearOverlays, clearAudio, clearAll, setPreview, goLive, next, prev, black, clear, logo, showSpecial, sendLive, renderMonitor, itemState, scriptureItem, scriptureList, songItems, presentationItems, slideItem, addDetection, listening, primaryBible, secondaryBible, verseIndex, loadBible, follower });
 
 function buildNav() {
   const nav = document.getElementById('nav');
   nav.innerHTML = '';
-  nav.append(h('div', { class: 'brand', title: 'Deepam Suite' }, 'ദീ'));
+  nav.append(h('div', { class: 'brand', title: 'Deepam Suite · Made by Amiel Sam' }, 'ദീ'));
   for (const v of VIEWS) nav.append(h('button', { 'data-view': v.id, onclick: () => show(v.id) }, h('span', { class: 'ic' }, v.icon), h('span', {}, t(v.id))));
+  nav.append(h('div', { class: 'credit', title: 'Deepam Suite · Made by Amiel Sam', onclick: () => show('settings', 'about') }, 'Made by', h('br'), h('b', {}, 'Amiel Sam')));
   document.querySelectorAll('[data-t]').forEach((el) => (el.textContent = t(el.dataset.t)));
 }
 
 function keyboard() {
   document.addEventListener('keydown', (e) => {
     const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName) || document.activeElement?.isContentEditable;
-    if (e.key === 'Escape') { if (typing) { document.activeElement.blur(); return; } clear(); return; }
+    if (e.key === 'Escape') { if (typing) { document.activeElement.blur(); return; } if (e.shiftKey) clearAll(); else clear(); return; }
+    if (/^F[1-4]$/.test(e.key)) { e.preventDefault(); [clearBackground, clear, clearOverlays, clearAudio][+e.key[1] - 1](); return; }
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'f') { e.preventDefault(); show('show'); ctx.emit('focus-search'); return; }
     if (typing) return;
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     const k = e.key;
@@ -481,7 +559,7 @@ function keyboard() {
     else if (k === 'Enter') { e.preventDefault(); goLive(); }
     else if (k === 'b' || k === 'B' || k === '.') black();
     else if (k === 'l' || k === 'L') logo();
-    else if (/^[1-8]$/.test(k)) show(VIEWS[+k - 1].id);
+    else if (/^[1-9]$/.test(k) && VIEWS[+k - 1]) show(VIEWS[+k - 1].id);
   });
 }
 
@@ -496,6 +574,7 @@ function remote() {
     else if (m.cmd === 'showDetection' && ctx.detections[m.index]) { const d = ctx.detections[m.index]; goLive(d.item, d.list || null); }
     else if (m.cmd === 'stageMessage') { ctx.live.stage = { ...ctx.live.stage, message: m.text || '' }; sendLive(); }
     else if (m.cmd === 'timer') { ctx.live.stage = { ...ctx.live.stage, timerEnd: Date.now() + (m.minutes || 30) * 60000 }; sendLive(); }
+    else if (m.cmd === 'clearAll') clearAll();
   });
 }
 
@@ -530,7 +609,25 @@ export async function reloadSettings() {
   return ctx.settings;
 }
 ctx.reloadSettings = reloadSettings;
-ctx.refreshSongs = async () => { ctx.songs = await api.songs.list(); songKeys.clear(); ctx.emit('songs', ctx.songs); return ctx.songs; };
+ctx.refreshOverlays = async () => { ctx.overlays = await api.overlays.list(); ctx.live.overlayIds = ctx.live.overlayIds.filter((id) => ctx.overlays.some((o) => o.id === id)); ctx.emit('overlays', ctx.overlays); return ctx.overlays; };
+ctx.refreshSongs = async () => { ctx.songs = await api.songs.list(); ctx.emit('songs', ctx.songs); warmSongKeys(); return ctx.songs; };
+// Build search keys for big libraries a few hundred songs at a time while the computer is idle,
+// so the first search and live song recognition are instant even with 10,000+ songs.
+function warmSongKeys() {
+  clearTimeout(warmSongKeys.t);
+  if (songKeys.size > ctx.songs.length * 4) songKeys.clear(); // drop keys of old versions
+  let i = 0;
+  const step = (deadline) => {
+    const songs = ctx.songs;
+    while (i < songs.length && (deadline?.timeRemaining?.() ?? 5) > 2) {
+      const s = songs[i++], v = `${s.id}@${s.updated || 0}`;
+      if (!songKeys.has(v)) songKeys.set(v, songSearchKey(s));
+      if (!songKeys.has('g:' + v)) songKeys.set('g:' + v, songTrigrams(s));
+    }
+    if (i < songs.length) warmSongKeys.t = setTimeout(() => (window.requestIdleCallback || ((f) => f()))(step), 0);
+  };
+  warmSongKeys.t = setTimeout(() => (window.requestIdleCallback || ((f) => f()))(step), 300);
+}
 
 async function boot() {
   document.head.append(h('style', {}, FRAME_CSS));
@@ -542,14 +639,23 @@ async function boot() {
   Promise.all([loadBible('KJV'), loadBible('MAL1910')]).then(() => { verseIndex('en'); verseIndex('ml'); });
   fetch('/data/lexicon/strongs.json').then((r) => r.json()).then((d) => { ctx.lexicon = new Lexicon(d); ctx.emit('lexicon', ctx.lexicon); });
   ctx.semantic = new SemanticIndex(ctx);
-  await ctx.refreshSongs();
+  ctx.audio = new AudioEngine(() => { updateLayerButtons(); ctx.emit('audio', ctx.audio); });
+  ctx.audio.base = ctx.mediaBase;
+  ctx.timers = new Timers(api, () => { sendLive(); ctx.emit('timers'); });
+  await Promise.all([ctx.refreshSongs(), ctx.timers.load(), ctx.refreshOverlays()]);
+  // Refresh outputs when a running timer's paused text would otherwise go stale; clocks tick on the outputs themselves.
+  setInterval(() => ctx.emit('tick'), 1000);
 
   document.getElementById('btnGoLive').onclick = () => goLive();
   document.getElementById('btnNext').onclick = next;
   document.getElementById('btnPrev').onclick = prev;
   document.getElementById('btnBlack').onclick = black;
-  document.getElementById('btnClear').onclick = clear;
   document.getElementById('btnLogo').onclick = logo;
+  document.getElementById('clrBg').onclick = clearBackground;
+  document.getElementById('clrSlide').onclick = clear;
+  document.getElementById('clrOv').onclick = clearOverlays;
+  document.getElementById('clrAudio').onclick = clearAudio;
+  document.getElementById('clrAll').onclick = clearAll;
   document.getElementById('btnCaption').onclick = () => { ctx.live.captionOn = !ctx.live.captionOn; if (ctx.live.captionOn && ctx.settings.captions === 'off') toast('Choose a caption mode in Settings → Speech.'); sendLive(); updateToggles(); };
   setPreview(null);
   sendLive();
@@ -559,7 +665,7 @@ async function boot() {
   statusBar();
   api.displays.onChange(() => ctx.emit('displays'));
   document.fonts.ready.then(() => { renderMonitor(pvMon, itemState(ctx.live.preview)); sendLive(); });
-  show('live');
+  show('show');
 }
 
 boot().catch((e) => { console.error(e); document.body.innerHTML = `<pre style="color:#f88;padding:20px">Startup failed: ${e.stack || e}</pre>`; });

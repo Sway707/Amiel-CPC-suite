@@ -11,6 +11,7 @@ const ASR_MODELS = [
   ['onnx-community/whisper-small', 'Whisper Small · built in · good balance (recommended)'],
   ['onnx-community/whisper-base', 'Whisper Base · built in · fastest, weaker Malayalam'],
   ['onnx-community/whisper-large-v3-turbo', 'Whisper Large v3 Turbo · downloads once (~1.6 GB) · best Malayalam, needs a GPU'],
+  ['onnx-community/moonshine-base-ONNX', 'Moonshine Base · English only · very fast even without a GPU · downloads once (~250 MB)'],
 ];
 
 export function mount(el, c) {
@@ -114,7 +115,33 @@ export function mount(el, c) {
         h('div', { class: 'split' },
           select('Run on', 'asrDevice', [['auto', 'Automatic (graphics card if available)'], ['webgpu', 'Graphics card (WebGPU)'], ['wasm', 'Processor (CPU)']]),
           select('Live captions on lower third', 'captions', [['off', 'Off'], ['original', 'What is said (same language)'], ['english', 'Translate Malayalam speech to English']])),
-        h('div', { class: 'dim', style: { fontSize: '12px', marginTop: '8px' } }, 'Speech is processed on this computer; audio never leaves it. Small and Base are built into the app and work offline from the start; Large v3 Turbo downloads once (internet needed the first time) and then works offline too. For best Malayalam accuracy use Large v3 Turbo on a computer with a dedicated graphics card or Apple Silicon. Use a direct feed from the sound desk or a mic near the pulpit.')));
+        h('div', { class: 'dim', style: { fontSize: '12px', marginTop: '8px' } }, s.asrEngine === 'cloud'
+          ? 'The built-in model above is used automatically whenever the internet or the cloud service is unavailable.'
+          : 'Speech is processed on this computer; audio never leaves it. Small and Base are built in and work offline; Large v3 Turbo and Moonshine download once. For the best Malayalam without a strong graphics card, try the free cloud engine below.')),
+      h('h3', {}, 'Faster, stronger recognition (free cloud engine)'),
+      h('div', { class: 'card' },
+        select('Speech engine', 'asrEngine', [['local', 'Built into this computer (private, works offline)'], ['cloud', 'Cloud: Whisper Large v3 Turbo (free with a Groq key; much better Malayalam, answers in under a second)']], () => {}),
+        s.asrEngine === 'cloud' ? (() => {
+          const key = h('input', { type: 'password', placeholder: s.hasCloudAsrKey ? 'Key saved — paste a new one to replace it' : 'Paste your API key (starts with gsk_)' });
+          const status = h('span', { class: 'muted' });
+          return h('div', {},
+            h('label', {}, 'API key'),
+            h('div', { class: 'row' }, key,
+              h('button', { onclick: async () => { if (!key.value.trim()) return; await set({ cloudAsrKey: key.value.trim() }, true); ctx.toast('Key saved (encrypted on this computer)'); } }, 'Save key'),
+              s.hasCloudAsrKey ? h('button', { onclick: () => set({ cloudAsrKey: '' }, true) }, 'Remove') : null),
+            h('div', { class: 'row wrap', style: { marginTop: '8px' } },
+              h('button', { onclick: () => ctx.api.app.openExternal('https://console.groq.com/keys') }, 'Get a free key ↗'),
+              h('button', { onclick: async () => {
+                status.textContent = 'Testing…';
+                // one second of a quiet tone: checks the address and key without needing a microphone
+                const a = new Float32Array(16000); for (let i = 0; i < a.length; i++) a[i] = Math.sin(i / 8) * 0.02;
+                try { const r = await ctx.api.asr.cloud({ audio: a, language: 'en' }); status.textContent = `✓ Connected (${r.ms} ms)`; } catch (e) { status.textContent = `✗ ${String(e.message).replace(/^Error invoking remote method '[^']+': (Error: )?/, '')}`; }
+              } }, 'Test connection'), status),
+            h('details', { style: { marginTop: '10px' } }, h('summary', { class: 'muted' }, 'Advanced: use another OpenAI-compatible speech server'),
+              h('div', { class: 'split' }, text('Server address', 'cloudAsrUrl', { placeholder: 'https://api.groq.com/openai/v1' }), text('Model', 'cloudAsrModel', { placeholder: 'whisper-large-v3-turbo' })),
+              h('div', { class: 'dim', style: { fontSize: '12px' } }, 'For example a faster-whisper or whisper.cpp server on a computer with a graphics card in your church network (address like http://192.168.1.20:8000/v1). No key is needed for your own server.')),
+            h('div', { class: 'dim', style: { fontSize: '12px', marginTop: '8px' } }, 'Privacy: in cloud mode each spoken phrase is sent to the speech service to be written out, then the text comes back. Groq’s free plan covers several hours of speech a day. If the internet drops, the built-in model takes over automatically.'));
+        })() : null));
 
     // ---- Detection
     body.append(h('h3', {}, 'Scripture detection'),
@@ -170,8 +197,18 @@ export function mount(el, c) {
           h('button', { onclick: async () => { try { if (await ctx.api.backup.import()) { ctx.toast('Restored'); setTimeout(() => location.reload(), 800); } } catch (e) { ctx.toast(e.message, true); } } }, 'Restore backup…'),
           h('button', { onclick: () => ctx.api.app.openDataFolder() }, 'Open data folder')),
         h('div', { class: 'dim', style: { fontSize: '12px', marginTop: '10px' } }, `Deepam Suite ${ctx.info.version} · ${ctx.info.platform}/${ctx.info.arch} · data: ${ctx.info.userData}`),
-        h('div', { class: 'dim', style: { fontSize: '12px' } }, 'Keyboard: → / Space next · ← previous · Enter show preview · B black · Esc clear · L logo · 1–8 switch tabs · Ctrl+Space converts Manglish in reference boxes')));
+        h('div', { class: 'dim', style: { fontSize: '12px' } }, 'Keyboard: → / Space next · ← previous · Enter show preview · B black · Esc clear slide · Shift+Esc clear all · F1 background · F2 slide · F3 overlays · F4 audio · L logo · Ctrl+F search · 1–9 switch tabs · Ctrl+Space converts Manglish in reference boxes')));
+
+    // ---- About
+    body.append(h('h3', { id: 'about' }, 'About'),
+      h('div', { class: 'card about-card row', style: { alignItems: 'center', gap: '16px' } },
+        h('img', { src: '/build/icon.png', style: { width: '72px', height: '72px' } }),
+        h('div', { class: 'grow' },
+          h('div', { style: { fontSize: '16px', fontWeight: 700 } }, `Deepam Suite ${ctx.info.version}`),
+          h('div', { class: 'who' }, 'Made by Amiel Sam'),
+          h('div', { class: 'muted' }, 'Church presentation suite with live verse detection, songs, slides and congregation notes, built for Malayalam and English.'),
+          h('div', { class: 'dim', style: { fontSize: '12px', marginTop: '4px' } }, `© ${new Date().getFullYear()} Amiel Sam. Bible texts: Malayalam 1910 and KJV (public domain). Lexicon: Strong's (CC-BY-SA).`))));
   }
 }
 export function unmount() { offs.forEach((f) => f()); offs = []; }
-export function onShow(arg) { if (arg === 'remote') setTimeout(() => document.getElementById('remote')?.scrollIntoView(), 100); }
+export function onShow(arg) { if (arg === 'remote' || arg === 'about') setTimeout(() => document.getElementById(arg)?.scrollIntoView(), 100); }

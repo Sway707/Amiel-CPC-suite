@@ -47,7 +47,7 @@
 <main>
   <div class="now"><div class="label" id="label">—</div><div class="text" id="text"></div></div>
   <div class="big"><button id="prev">◀ Prev</button><button id="next" class="next">Next ▶</button></div>
-  <div class="row"><button data-cmd="black" class="danger">Black</button><button data-cmd="clear">Clear</button><button data-cmd="logo">Logo</button></div>
+  <div class="row"><button data-cmd="black" class="danger">Black</button><button data-cmd="clear">Clear</button><button data-cmd="logo">Logo</button><button data-cmd="clearAll">Clear all</button></div>
   <h3>Detected scriptures</h3><div class="list det" id="det"><div style="color:#5d6f86">None yet</div></div>
   <h3>Current item</h3><div class="list" id="items"></div>
   <h3>Stage message</h3>
@@ -118,5 +118,6 @@ $('clearMsg').onclick = () => { $('msg').value = ''; send({ cmd: 'stageMessage',
 $('timer').onclick = () => send({ cmd: 'timer', minutes: 30 });
 connect();
 </script>
+<div style="text-align:center;color:#5d6f86;font:12px sans-serif;margin:18px 0 10px">Deepam Suite · Made by Amiel Sam</div>
 </body>
 </html>

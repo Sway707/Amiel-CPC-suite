@@ -123,3 +123,53 @@ export class AsrQueue {
     this.worker.postMessage({ type: 'transcribe', id, audio, ...opts }, [audio.buffer]);
   }
 }
+
+/**
+ * Same interface as AsrQueue, but sends each phrase to the cloud speech service (main process).
+ * Keeps within free-tier request limits by merging phrases that arrive too quickly, and hands
+ * a phrase to the built-in model (fallback) when the internet or the service fails.
+ */
+export class CloudAsrQueue {
+  constructor(transcribe, onResult, { minInterval = 0, fallback, onError } = {}) {
+    this.transcribe = transcribe; this.onResult = onResult; this.minInterval = minInterval;
+    this.fallback = fallback; this.onError = onError;
+    this.busy = false; this.pending = []; this.last = 0; this.timer = null; this.failures = 0; this.pausedUntil = 0;
+  }
+  push(audio, opts) {
+    const p = this.pending;
+    const tail = p[p.length - 1];
+    // merge with the waiting phrase of the same kind (keeps requests per minute low)
+    if (tail && tail.opts.task === opts.task && tail.audio.length + audio.length < 16000 * 28) {
+      const m = new Float32Array(tail.audio.length + audio.length); m.set(tail.audio); m.set(audio, tail.audio.length);
+      tail.audio = m; tail.opts = opts;
+    } else p.push({ audio, opts });
+    while (p.length > 3) p.shift(); // never lag far behind live speech
+    this.pump();
+  }
+  pump() {
+    if (this.busy || !this.pending.length) return;
+    // after repeated failures, use the built-in model for a minute before trying the cloud again
+    if (Date.now() < this.pausedUntil && this.fallback) { const x = this.pending.shift(); this.fallback(x.audio, x.opts); return this.pump(); }
+    const wait = this.last + this.minInterval - Date.now();
+    if (wait > 0) { clearTimeout(this.timer); this.timer = setTimeout(() => this.pump(), wait); return; }
+    const { audio, opts } = this.pending.shift();
+    this.busy = true; this.last = Date.now();
+    this.transcribe(audio, opts).then((r) => {
+      this.failures = 0;
+      this.onResult({ type: 'result', text: r.text, ms: r.ms, cloud: true }, opts);
+    }).catch((e) => {
+      this.failures++;
+      this.onError?.(e, this.failures);
+      if (this.failures >= 2 || e.status === 401) this.pausedUntil = Date.now() + (e.status === 401 ? 3600e3 : 60e3);
+      if (this.fallback) this.fallback(audio, opts);
+    }).finally(() => { this.busy = false; this.pump(); });
+  }
+}
+
+/** Phrase length that keeps up with how fast the recogniser is on this computer. */
+export function adaptiveMaxSegment(avgProcessSec, { cloud = false } = {}) {
+  if (cloud) return 6;
+  if (!avgProcessSec) return 7;
+  // fast (GPU): short phrases → verses appear quickly; slow (CPU): longer phrases so it never falls behind
+  return Math.max(4, Math.min(12, avgProcessSec * 2.2 + 2));
+}

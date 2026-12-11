@@ -201,8 +201,9 @@ export function searchSongs(songs, query, keys = new Map(), limit = 200) {
   const qr = normalizeMl(q).toLowerCase();
   const res = [];
   for (const s of songs) {
-    let k = keys.get(s.id);
-    if (!k) { k = songSearchKey(s); keys.set(s.id, k); }
+    const kid = `${s.id}@${s.updated || 0}`;
+    let k = keys.get(kid);
+    if (!k) { k = songSearchKey(s); keys.set(kid, k); }
     let score = 0;
     if (s.ccli && s.ccli === q) score = 100;
     if (k.title.startsWith(qk)) score = Math.max(score, 50);
@@ -266,14 +267,17 @@ export class SongFollower {
   }
 }
 
+export function songTrigrams(s) { return trigrams(phoneticKey((s.sections || []).map((x) => x.lines.join(' ')).join(' '))); }
+
 /** Which song from the library is being sung? Returns [{song, score}] best first. */
 export function identifySong(songs, recentText, keys = new Map(), limit = 3) {
   const q = trigrams(phoneticKey(recentText).split(' ').slice(-20).join(' '));
   if (q.size < 12) return [];
   const res = [];
   for (const s of songs) {
-    let k = keys.get(`g:${s.id}`);
-    if (!k) { k = trigrams(phoneticKey((s.sections || []).map((x) => x.lines.join(' ')).join(' '))); keys.set(`g:${s.id}`, k); }
+    const kid = `g:${s.id}@${s.updated || 0}`;
+    let k = keys.get(kid);
+    if (!k) { k = songTrigrams(s); keys.set(kid, k); }
     const sc = containment(q, k);
     if (sc > 0.55) res.push({ song: s, score: Math.round(sc * 100) / 100 });
   }

@@ -38,7 +38,8 @@ async function loadAsr({ model, device }) {
   self.postMessage({ type: 'status', status: 'loading', device: dev, model });
   const opts = { device: dev, progress_callback: progress('asr') };
   // WebGPU: fp32 encoder + q4 decoder is a good speed/quality balance; WASM: q8 everywhere.
-  opts.dtype = dev === 'webgpu' ? { encoder_model: 'fp32', decoder_model_merged: 'q4' } : 'q8';
+  // Moonshine (English only) is small enough to run fp32 on the GPU.
+  opts.dtype = dev === 'webgpu' ? (/moonshine/i.test(model) ? 'fp32' : { encoder_model: 'fp32', decoder_model_merged: 'q4' }) : 'q8';
   try {
     asr = await pipeline('automatic-speech-recognition', model, opts);
   } catch (e) {
@@ -55,18 +56,26 @@ async function loadAsr({ model, device }) {
 
 const LANG = { ml: 'malayalam', en: 'english', auto: null };
 
-async function transcribe({ id, audio, language, task, prompt }) {
+async function transcribe({ id, audio, language, task, prompt, model }) {
   const started = performance.now();
-  const opts = { task: task || 'transcribe', return_timestamps: false };
-  const l = LANG[language];
-  if (l) opts.language = l;
-  if (prompt && asr.tokenizer) {
-    try { opts.prompt_ids = asr.tokenizer(prompt, { add_special_tokens: false }).input_ids; } catch { /* older models */ }
-  }
+  const secs = audio.length / 16000;
+  const isWhisper = !/moonshine/i.test(asrKey);
+  // Bound the output length: on noise Whisper can loop to its 448-token limit, which is the main
+  // cause of multi-second stalls. Malayalam script needs more tokens per second than English.
+  const perSec = language === 'en' ? 9 : 26;
+  const opts = { max_new_tokens: Math.min(440, Math.ceil(16 + secs * perSec)) };
+  if (isWhisper) {
+    Object.assign(opts, { task: task || 'transcribe', return_timestamps: false });
+    const l = LANG[language];
+    if (l) opts.language = l;
+    if (prompt && asr.tokenizer) {
+      try { opts.prompt_ids = asr.tokenizer(prompt, { add_special_tokens: false }).input_ids; } catch { /* older models */ }
+    }
+  } else if (task === 'translate') { self.postMessage({ type: 'result', id, text: '', task, ms: 0 }); return; }
   const out = await asr(audio, opts);
   let text = (Array.isArray(out) ? out[0]?.text : out?.text) || '';
   text = cleanHallucinations(text);
-  self.postMessage({ type: 'result', id, text, task: opts.task, ms: Math.round(performance.now() - started) });
+  self.postMessage({ type: 'result', id, text, task: opts.task || 'transcribe', ms: Math.round(performance.now() - started) });
 }
 
 // Whisper sometimes invents stock phrases on silence/music; drop those.

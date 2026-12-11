@@ -7,19 +7,28 @@ export const icon = '🎵';
 
 let ctx, h, t, offs = [];
 let selected = null, query = '', dirty = false;
-const keys = new Map();
+let keys = new Map();
 
 export function mount(el, c) {
-  ctx = c; h = c.h; t = c.t;
+  ctx = c; h = c.h; t = c.t; keys = ctx.songKeys || keys;
   const search = h('input', { type: 'search', class: 'ml', placeholder: `${t('search')}: yeshuve · യേശുവേ · amazing grace · CCLI #`, value: query });
   const count = h('span', { class: 'muted', style: { fontSize: '12px' } });
   const list = h('div', { class: 'list scroll' });
   const editor = h('div', { class: 'scroll' });
+  const prog = h('div', { class: 'imp-prog', hidden: true }, h('div', { class: 'bar' }, h('i')), h('span', { class: 'txt' }));
+  offs.push(ctx.api.songs.onImportProgress((p) => {
+    prog.hidden = p.done >= p.total;
+    prog.querySelector('i').style.width = `${p.total ? Math.round((p.done / p.total) * 100) : 0}%`;
+    prog.querySelector('.txt').textContent = `${p.done}/${p.total} files · ${p.added} songs`;
+    prog.title = p.file;
+  }));
 
   el.append(
     h('div', { class: 'view-head' }, h('h2', {}, t('songs')), h('span', { class: 'sp' }),
       h('button', { onclick: newOne }, '+ ' + t('newSong')),
-      h('button', { onclick: doImport, title: 'EasyWorship, ProPresenter, OpenLP, OpenLyrics, FreeShow, SongSelect, ChordPro, Word, PowerPoint, text' }, '⤓ ' + t('import')),
+      prog,
+      h('button', { onclick: doImport, title: 'EasyWorship, ProPresenter, OpenLP (songs & services), OpenLyrics, OpenSong, SongBeamer, Quelea, VideoPsalm, FreeShow, SongSelect, ChordPro, Excel/CSV, Word, PowerPoint, RTF, text, or a .zip of any of these' }, '⤓ ' + t('import')),
+      h('button', { onclick: async () => report(await ctx.api.songs.importFolder()), title: 'Import every song file in a folder and all its subfolders — for moving a whole library' }, '📁 Import folder'),
       h('button', { onclick: async () => { const p = await ctx.api.songs.export(); if (p) ctx.toast(`Saved ${p}`); } }, t('export'))),
     h('div', { class: 'view-body' },
       h('div', { class: 'pane', style: { width: '320px', flex: 'none' } }, h('div', { class: 'pane-head' }, search), h('div', { class: 'pane-head', style: { minHeight: '28px', padding: '4px 12px' } }, count), list),
@@ -49,6 +58,7 @@ export function mount(el, c) {
   search.addEventListener('input', debounce(() => { query = search.value; drawList(); }, 120));
   search.addEventListener('keydown', (e) => { if (e.key === 'Enter') { const s = searchSongs(ctx.songs, query, keys, 1)[0]; if (s) { select(s); present(s, e.shiftKey); } } });
 
+  openSong = (sid) => { const x = ctx.songs.find((y) => y.id === sid); if (x) select(x); };
   function select(s) {
     if (dirty && !confirm('Discard unsaved changes?')) return;
     selected = s; dirty = false;
@@ -72,8 +82,8 @@ export function mount(el, c) {
   async function doImport() { report(await ctx.api.songs.import()); }
   async function report(r) {
     if (!r) return;
-    await ctx.refreshSongs(); keys.clear(); drawList();
-    ctx.toast(`Imported ${r.added} song${r.added === 1 ? '' : 's'}${r.skipped ? `, ${r.skipped} duplicates skipped` : ''}`);
+    await ctx.refreshSongs(); drawList();
+    ctx.toast(`Imported ${r.added} song${r.added === 1 ? '' : 's'}${r.files > 1 ? ` from ${r.files} files` : ''}${r.skipped ? `, ${r.skipped} duplicates skipped` : ''}`);
     if (r.warnings?.length) setTimeout(() => ctx.toast(r.warnings.slice(0, 3).join(' · '), true), 2700);
   }
 
@@ -126,7 +136,7 @@ export function mount(el, c) {
       delete data._new;
       selected = await ctx.api.songs.save(data);
       dirty = false;
-      await ctx.refreshSongs(); keys.clear(); drawList();
+      await ctx.refreshSongs(); drawList();
       ctx.toast('Saved');
     };
     const del = async () => {
@@ -170,11 +180,12 @@ export function mount(el, c) {
     refresh();
   }
 
-  offs = [ctx.on('songs', () => { drawList(); }), ctx.on('live', () => { if (selected && ctx.live.list?.source?.id === selected.id) drawEditorThumbsOnly(); })];
+  offs.push(ctx.on('songs', () => { drawList(); }), ctx.on('live', () => { if (selected && ctx.live.list?.source?.id === selected.id) drawEditorThumbsOnly(); }));
   function drawEditorThumbsOnly() { editor.querySelectorAll('.thumb').forEach((th, i) => th.classList.toggle('live', i === ctx.live.list.index)); }
   drawList();
   drawEditor();
 }
 
+let openSong = null;
 export function unmount() { offs.forEach((f) => f()); offs = []; }
-export function onShow() {}
+export function onShow(arg) { if (typeof arg === 'string' && openSong) setTimeout(() => openSong(arg), 0); }

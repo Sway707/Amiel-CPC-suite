@@ -9,15 +9,18 @@
   html,body{margin:0;height:100%;overflow:hidden;background:#000;cursor:none}
   body.transparent{background:transparent}
   #stage{position:absolute;left:50%;top:50%;width:1920px;height:1080px;transform-origin:center center}
-  .layer{position:absolute;inset:0;transition:opacity .35s ease}
+  .layer{position:absolute;inset:0;transition:opacity var(--tr-ms,400ms) ease, transform var(--tr-ms,400ms) ease}
   .layer.hidden{opacity:0}
+  #stage[data-tr=slide] .layer.hidden{transform:translateX(-90px)}
+  #stage[data-tr=zoom] .layer.hidden{transform:scale(1.06)}
+  #ov{z-index:5}
   #status{position:fixed;left:8px;bottom:8px;font:12px sans-serif;color:#888;opacity:0;transition:opacity .3s}
   #status.show{opacity:1}
 </style>
 <style id="frame-css"></style>
 </head>
 <body>
-<div id="stage"><div class="layer" id="a"></div><div class="layer hidden" id="b"></div></div>
+<div id="stage"><div class="layer" id="bg1"></div><div class="layer hidden" id="bg2"></div><div class="layer" id="a"></div><div class="layer hidden" id="b"></div><div class="layer" id="ov"></div></div>
 <div id="status">Reconnecting…</div>
 <script type="module" src="/web/output.js"></script>
 </body>
