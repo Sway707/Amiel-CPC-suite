@@ -40,7 +40,7 @@ Options: `-- --all` for every speech model, `-- --model onnx-community/whisper-l
 | Windows 10/11 (x64 + ARM64 installer, x64 portable) | `npm run dist:win` | `Deepam-Suite-Setup-<ver>-x64.exe`, `…-arm64.exe`, `Deepam-Suite-Portable-<ver>.exe` |
 | macOS (Apple Silicon + Intel) | `npm run dist:mac` | `Deepam-Suite-<ver>-arm64.dmg`, `…-x64.dmg`, and `.zip` files |
 
-Build Windows installers on Windows and macOS installers on a Mac. The included GitHub Actions workflow (`.github/workflows/build.yml`) builds both whenever you push a `v*` tag, or from the Actions tab by hand.
+Build Windows installers on Windows and macOS installers on a Mac. The included GitHub Actions workflow (`.github/workflows/build.yml`) builds both on every push to `main`, on `v*` tags, or from the Actions tab by hand. Download the installers from the run's **Artifacts** section.
 
 **Unsigned builds.** These builds are not code-signed with a paid certificate:
 - *Windows*: SmartScreen may say "Windows protected your PC". Click **More info → Run anyway**.
