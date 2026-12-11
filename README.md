@@ -25,22 +25,24 @@ npm install
 npm start
 ```
 
-The first time you start listening, the speech model (Whisper small, about 250–600 MB depending on your hardware) downloads once and is cached. To prepare a computer that will be **offline** during services, run this once while online:
+**AI models.** The installers built by GitHub Actions already contain the speech models (Whisper Small and Base) and the semantic-search model, so verse detection works offline right after installing. Only the optional *Whisper Large v3 Turbo* (about 1.6 GB, best Malayalam accuracy) downloads the first time you pick it, and then it works offline too.
+
+When running from source, put the same models in place once while online:
 
 ```bash
-npm run fetch-models
+npm run fetch-models:bundle
 ```
 
-Options: `-- --all` for every speech model, `-- --model onnx-community/whisper-large-v3-turbo` for one model, `-- --bundle` to save into `./models` so the models are packed into the installer.
+Other options: `npm run fetch-models -- --all` saves every speech model, including Large v3 Turbo, into this computer's data folder; `-- --model <name>` saves one model.
 
 ## Build installers
 
 | Target | Command | Output (in `dist/`) |
 |---|---|---|
-| Windows 10/11 (x64 + ARM64 installer, x64 portable) | `npm run dist:win` | `Deepam-Suite-Setup-<ver>-x64.exe`, `…-arm64.exe`, `Deepam-Suite-Portable-<ver>.exe` |
-| macOS (Apple Silicon + Intel) | `npm run dist:mac` | `Deepam-Suite-<ver>-arm64.dmg`, `…-x64.dmg`, and `.zip` files |
+| Windows 10/11 (x64; also runs on ARM PCs) | `npm run dist:win` | `Deepam-Suite-Setup-<ver>.exe` |
+| macOS (Apple Silicon + Intel) | `npm run dist:mac` | `Deepam-Suite-<ver>-arm64.dmg`, `Deepam-Suite-<ver>-x64.dmg` |
 
-Build Windows installers on Windows and macOS installers on a Mac. The included GitHub Actions workflow (`.github/workflows/build.yml`) builds both on every push to `main`, on `v*` tags, or from the Actions tab by hand. Download the installers from the run's **Artifacts** section.
+Run `npm run fetch-models:bundle` first so the models are packed in (each installer is then roughly 1 GB). Build Windows installers on Windows and macOS installers on a Mac. The included GitHub Actions workflow (`.github/workflows/build.yml`) builds both on every push to `main`, on `v*` tags, or from the Actions tab by hand. Download the installers from the run's **Artifacts** section.
 
 **Unsigned builds.** These builds are not code-signed with a paid certificate:
 - *Windows*: SmartScreen may say "Windows protected your PC". Click **More info → Run anyway**.
@@ -100,7 +102,7 @@ Drag files onto the Songs view or use **Import**. Supported: EasyWorship (`Songs
 
 ## Privacy
 
-Speech is processed on the presentation computer. Audio is never uploaded. The only network calls are the one-time model download and, if you turn it on, the Anthropic API for AI features (only the text you choose to send).
+Speech is processed on the presentation computer. Audio is never uploaded. The only network calls are the optional Large v3 Turbo download and, if you turn it on, the Anthropic API for AI features (only the text you choose to send).
 
 ## Data and backups
 
@@ -117,7 +119,7 @@ Use **Settings → Backup** to export everything to one file and restore it on a
 | "Listening" shows no text | Check the microphone choice and the level meter. On macOS, allow the microphone in Privacy settings and restart the app. |
 | Slow transcription | Choose the *Base* model, or use a computer with a WebGPU-capable graphics card. The Live Beam view shows *Listening · GPU* or *CPU*. |
 | Phones can't open `/notes` | Same Wi-Fi network; allow the app in the firewall; try the IP address shown in Settings. |
-| Model download fails | Check the internet connection or set `HF_ENDPOINT` to a mirror, then run `npm run fetch-models`. |
+| Large v3 Turbo download fails | Check the internet connection or set `HF_ENDPOINT` to a mirror, then run `npm run fetch-models -- --model onnx-community/whisper-large-v3-turbo`. |
 
 ## Development
 

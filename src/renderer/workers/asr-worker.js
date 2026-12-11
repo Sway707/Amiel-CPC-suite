@@ -1,6 +1,6 @@
 // Speech recognition (Whisper) and sentence embeddings, run fully on this computer.
 // Uses WebGPU when the graphics card supports it, otherwise multithreaded WebAssembly.
-// Models download once from the Hugging Face hub and are cached; bundled models in /models/ are used first.
+// Models built into the app (/models/) are used first; any other model downloads once and is cached.
 import { pipeline, env } from '../../../node_modules/@huggingface/transformers/dist/transformers.js';
 
 const ORT = '/node_modules/onnxruntime-web/dist/';
@@ -80,8 +80,8 @@ function cleanHallucinations(t) {
 
 async function loadEmbedder(model) {
   if (embedder) return embedder;
-  const dev = (await hasWebGPU()) ? 'webgpu' : 'wasm';
-  embedder = await pipeline('feature-extraction', model, { device: dev, dtype: dev === 'webgpu' ? 'fp32' : 'q8', progress_callback: progress('embed') });
+  // The embedding model is small: q8 on the CPU is fast enough and keeps the bundled copy to one file.
+  embedder = await pipeline('feature-extraction', model, { device: 'wasm', dtype: 'q8', progress_callback: progress('embed') });
   return embedder;
 }
 

@@ -8,9 +8,9 @@ export const icon = '⚙';
 let ctx, h, t, offs = [];
 
 const ASR_MODELS = [
-  ['onnx-community/whisper-small', 'Whisper Small · 250 MB · good balance (recommended)'],
-  ['onnx-community/whisper-base', 'Whisper Base · 80 MB · fastest, weaker Malayalam'],
-  ['onnx-community/whisper-large-v3-turbo', 'Whisper Large v3 Turbo · 800 MB · best Malayalam, needs a GPU'],
+  ['onnx-community/whisper-small', 'Whisper Small · built in · good balance (recommended)'],
+  ['onnx-community/whisper-base', 'Whisper Base · built in · fastest, weaker Malayalam'],
+  ['onnx-community/whisper-large-v3-turbo', 'Whisper Large v3 Turbo · downloads once (~1.6 GB) · best Malayalam, needs a GPU'],
 ];
 
 export function mount(el, c) {
@@ -114,7 +114,7 @@ export function mount(el, c) {
         h('div', { class: 'split' },
           select('Run on', 'asrDevice', [['auto', 'Automatic (graphics card if available)'], ['webgpu', 'Graphics card (WebGPU)'], ['wasm', 'Processor (CPU)']]),
           select('Live captions on lower third', 'captions', [['off', 'Off'], ['original', 'What is said (same language)'], ['english', 'Translate Malayalam speech to English']])),
-        h('div', { class: 'dim', style: { fontSize: '12px', marginTop: '8px' } }, 'Speech is processed on this computer; audio never leaves it. The model downloads once (internet needed the first time) and then works offline. For best Malayalam accuracy use Large v3 Turbo on a computer with a dedicated graphics card or Apple Silicon. Use a direct feed from the sound desk or a mic near the pulpit.')));
+        h('div', { class: 'dim', style: { fontSize: '12px', marginTop: '8px' } }, 'Speech is processed on this computer; audio never leaves it. Small and Base are built into the app and work offline from the start; Large v3 Turbo downloads once (internet needed the first time) and then works offline too. For best Malayalam accuracy use Large v3 Turbo on a computer with a dedicated graphics card or Apple Silicon. Use a direct feed from the sound desk or a mic near the pulpit.')));
 
     // ---- Detection
     body.append(h('h3', {}, 'Scripture detection'),

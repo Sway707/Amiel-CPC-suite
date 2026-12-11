@@ -25,8 +25,12 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm test
-      # Optional: pack the default speech model into the installer for fully offline churches.
-      # - run: node scripts/fetch-models.js --bundle
+      # Speech (Whisper Small + Base) and semantic-search models are built into the installers.
+      - uses: actions/cache@v4
+        with:
+          path: models
+          key: models-${{ hashFiles('scripts/fetch-models.js') }}
+      - run: node scripts/fetch-models.js --bundle
       - run: ${{ matrix.cmd }}
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: false
@@ -36,5 +40,5 @@ jobs:
           path: |
             dist/*.exe
             dist/*.dmg
-            dist/*.zip
           if-no-files-found: error
+          compression-level: 0

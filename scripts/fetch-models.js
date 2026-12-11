@@ -2,7 +2,7 @@
 // Downloads the speech (Whisper) and semantic-search models so Deepam Suite works with no internet.
 //
 //   npm run fetch-models                    -> default models into this computer's Deepam Suite data folder
-//   npm run fetch-models -- --bundle        -> into ./models, so they are packed into the installer
+//   npm run fetch-models -- --bundle        -> Whisper Small + Base + embeddings into ./models, packed into the installer
 //   npm run fetch-models -- --model onnx-community/whisper-large-v3-turbo
 //   npm run fetch-models -- --all           -> every speech model offered in Settings
 //
@@ -20,9 +20,9 @@ const HF = (process.env.HF_ENDPOINT || 'https://huggingface.co').replace(/\/$/, 
 
 const SPEECH = ['onnx-community/whisper-small', 'onnx-community/whisper-base', 'onnx-community/whisper-large-v3-turbo'];
 const EMBED = 'Xenova/multilingual-e5-small';
-// Weights the app actually loads: WebGPU uses fp32 encoder + q4 decoder, CPU uses q8 ("_quantized").
-const SPEECH_ONNX = /^onnx\/(encoder_model(_quantized)?|decoder_model_merged(_q4|_quantized)?)\.onnx(_data(_\d+)?)?$/;
-const EMBED_ONNX = /^onnx\/model(_quantized)?\.onnx(_data)?$/;
+// Weights the app actually loads: WebGPU uses fp32 encoder + q4 decoder, CPU uses q8 ("_quantized"); embeddings use q8.
+const SPEECH_ONNX = /^onnx\/(encoder_model(_quantized)?|decoder_model_merged_(q4|quantized))\.onnx(_data(_\d+)?)?$/;
+const EMBED_ONNX = /^onnx\/model_quantized\.onnx$/;
 const CONFIG = /^[^/]+\.json$/;
 
 function userDataDir() {
@@ -79,7 +79,7 @@ async function fetchRepo(repo, dest, onnxRe) {
 async function main() {
   const o = args();
   const dest = o.bundle ? path.join(ROOT, 'models') : path.join(userDataDir(), 'models');
-  const speech = o.all ? SPEECH : o.models.length ? o.models : [SPEECH[0]];
+  const speech = o.all ? SPEECH : o.models.length ? o.models : o.bundle ? SPEECH.slice(0, 2) : [SPEECH[0]];
   console.log(`Saving models to ${dest}`);
   for (const repo of speech) await fetchRepo(repo, dest, SPEECH_ONNX);
   if (!o.noEmbed) await fetchRepo(EMBED, dest, EMBED_ONNX);

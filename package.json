@@ -16,7 +16,8 @@
     "dist:mac": "electron-builder --mac",
     "dist": "electron-builder",
     "dist:linux": "electron-builder --linux",
-    "pack": "electron-builder --dir"
+    "pack": "electron-builder --dir",
+    "fetch-models:bundle": "node scripts/fetch-models.js --bundle"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.20.0",
@@ -56,7 +57,6 @@
       "src/**/*",
       "data/**/*",
       "build/icon.png",
-      "models/**/*",
       "!sources/**",
       "!test/**",
       "!scripts/**",
@@ -84,13 +84,6 @@
         {
           "target": "nsis",
           "arch": [
-            "x64",
-            "arm64"
-          ]
-        },
-        {
-          "target": "portable",
-          "arch": [
             "x64"
           ]
         }
@@ -103,22 +96,12 @@
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
       "shortcutName": "Deepam Suite",
-      "artifactName": "Deepam-Suite-Setup-${version}-${arch}.${ext}"
-    },
-    "portable": {
-      "artifactName": "Deepam-Suite-Portable-${version}.${ext}"
+      "artifactName": "Deepam-Suite-Setup-${version}.${ext}"
     },
     "mac": {
       "target": [
         {
           "target": "dmg",
-          "arch": [
-            "arm64",
-            "x64"
-          ]
-        },
-        {
-          "target": "zip",
           "arch": [
             "arm64",
             "x64"
@@ -148,6 +131,15 @@
       "category": "Office",
       "icon": "build/icon.png"
     },
-    "publish": null
+    "publish": null,
+    "extraResources": [
+      {
+        "from": "models",
+        "to": "models",
+        "filter": [
+          "**/*"
+        ]
+      }
+    ]
   }
 }

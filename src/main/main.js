@@ -166,11 +166,12 @@ function registerAppProtocol() {
     const rel = decodeURIComponent(u.pathname);
     let file = path.normalize(path.join(APP_ROOT, rel));
     if (!allowed.some((a) => file.startsWith(a))) return new Response('Forbidden', { status: 403 });
-    // Models downloaded for offline use ("npm run fetch-models" or Settings) live in the user data folder.
+        // Models: ones downloaded later (user data) win, then those built into the installer (resources/models).
     if (rel.startsWith('/models/')) {
-      const userModels = path.join(app.getPath('userData'), 'models');
-      const alt = path.normalize(path.join(userModels, rel.slice('/models/'.length)));
-      if (alt.startsWith(userModels + path.sep) && fs.existsSync(alt)) file = alt;
+      for (const base of [path.join(app.getPath('userData'), 'models'), path.join(process.resourcesPath, 'models')]) {
+        const alt = path.normalize(path.join(base, rel.slice('/models/'.length)));
+        if (alt.startsWith(base + path.sep) && fs.existsSync(alt)) { file = alt; break; }
+      }
     }
     try {
       const res = await net.fetch(pathToFileURL(file).toString());
