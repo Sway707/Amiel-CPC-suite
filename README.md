@@ -1,0 +1,142 @@
+# Deepam Suite (ദീപം)
+
+A church presentation suite for Windows 10/11 and macOS, with full **Malayalam** support. It has four modules in one app:
+
+| Module | What it does |
+|---|---|
+| **Live Beam** | Listens to the sermon on this computer, finds Bible references as they are spoken (in Malayalam or English, typed or spoken forms, paraphrases too) and puts them on screen in one keypress, or automatically. |
+| **Songs** | Song library with Malayalam and Manglish search, section labels (പല്ലവി / അനുപല്ലവി / ചരണം), imports from other presentation programs, and *song follow*: the slide moves along as the congregation sings. |
+| **Slides** | Turns sermon notes into slides, offline or with optional AI; themes, images, verse slides. |
+| **Notes** | A congregation web app. People scan a QR code on their phones, see each scripture and slide as it is shown, take their own notes and keep a summary. No app store install is needed. |
+
+Also included: Bible reader with Malayalam (1910) and KJV in parallel, Greek/Hebrew lexicon (Strong's) with spoken detection ("ഗ്രീക്കിൽ അഗാപ്പെ…"), service plans, a stage display, an OBS lower-third, a phone remote, and live captions.
+
+---
+
+## Install and run (from source)
+
+Requirements: **Node.js 20 or newer** (22 LTS recommended) on Windows 10/11, macOS 12+ (Intel or Apple Silicon) or Linux.
+
+```bash
+npm install
+```
+
+```bash
+npm start
+```
+
+The first time you start listening, the speech model (Whisper small, about 250–600 MB depending on your hardware) downloads once and is cached. To prepare a computer that will be **offline** during services, run this once while online:
+
+```bash
+npm run fetch-models
+```
+
+Options: `-- --all` for every speech model, `-- --model onnx-community/whisper-large-v3-turbo` for one model, `-- --bundle` to save into `./models` so the models are packed into the installer.
+
+## Build installers
+
+| Target | Command | Output (in `dist/`) |
+|---|---|---|
+| Windows 10/11 (x64 + ARM64 installer, x64 portable) | `npm run dist:win` | `Deepam-Suite-Setup-<ver>-x64.exe`, `…-arm64.exe`, `Deepam-Suite-Portable-<ver>.exe` |
+| macOS (Apple Silicon + Intel) | `npm run dist:mac` | `Deepam-Suite-<ver>-arm64.dmg`, `…-x64.dmg`, and `.zip` files |
+
+Build Windows installers on Windows and macOS installers on a Mac. The included GitHub Actions workflow (`.github/workflows/build.yml`) builds both whenever you push a `v*` tag, or from the Actions tab by hand.
+
+**Unsigned builds.** These builds are not code-signed with a paid certificate:
+- *Windows*: SmartScreen may say "Windows protected your PC". Click **More info → Run anyway**.
+- *macOS*: the app is ad-hoc signed. On first launch, right-click the app → **Open**, or run `xattr -cr "/Applications/Deepam Suite.app"`.
+To sign properly, set `CSC_LINK`/`CSC_KEY_PASSWORD` (and Apple notarization variables) as described in the electron-builder code-signing docs.
+
+## First-time setup in the app
+
+1. **Settings → Displays**: choose the projector screen and, if you have one, the stage-display screen. Then turn on the *Projector* and *Stage* outputs.
+2. **Settings → Speech**: language **Malayalam**, **English** or **Auto**; choose the model (Small is the default; *Large v3 turbo* is the most accurate if you have a good graphics card).
+3. **Settings → Church & remote**: church name and logo. Scan the remote QR code on a phone and enter the PIN.
+4. Optional, **Settings → AI**: paste an Anthropic API key for AI slide generation, sermon summaries and song translation. The key is encrypted with the operating system's keychain. Everything else works without it.
+5. Allow the **microphone** when asked (macOS: System Settings → Privacy & Security → Microphone). Allow **private network** access when the Windows firewall asks, so phones and OBS can connect.
+
+## Using it during a service
+
+- **Live Beam** (key `1`): press **Listen**. Detected verses appear as cards with confidence and type (*direct*, *context*, *keyword*, *semantic*, *lexicon*). Click a card or press **Enter** to show it. Turn on **Auto-beam** to show high-confidence direct references without a click.
+- Type a reference in any form in the quick box: `jn 3 16`, `യോഹ 3:16`, `യോഹന്നാൻ മൂന്നാം അധ്യായം പതിനാറാം വാക്യം`, `yohannan 3 16`. Press **Ctrl+Space** to switch to Malayalam typing (Mozhi).
+- **Songs** (key `2`): search in Malayalam, Manglish (`yahova idayan`) or English. Double-click to show the song. With **Follow** on and listening started, the slide moves along with the singing.
+
+| Key | Action |
+|---|---|
+| → ↓ Space PageDown | Next slide |
+| ← ↑ PageUp | Previous slide |
+| Enter | Show selected item |
+| B or . | Black screen |
+| L | Logo |
+| Esc | Clear text |
+| 1–8 | Switch module |
+
+## Outputs on the local network
+
+The app runs a small server on port **4517** (it picks another port if 4517 is in use). The URLs are listed in Settings:
+
+| URL | Use |
+|---|---|
+| `/output` | Full-screen output for a second computer, a smart TV browser or an **NDI** converter (for example OBS with the NDI plugin, or NDI Screen Capture). |
+| `/lower` | Transparent lower-third for **OBS / vMix** browser sources (1920×1080). |
+| `/stage` | Stage display: current and next slide, clock, timer, messages. |
+| `/remote` | Phone remote (PIN protected). |
+| `/notes` | Congregation notes app (can be added to the phone's home screen). |
+
+Phones must be on the same Wi-Fi as the presentation computer.
+
+## Importing songs
+
+Drag files onto the Songs view or use **Import**. Supported: EasyWorship (`Songs.db` + `SongWords.db`, `.ewsx`), ProPresenter (`.pro6`, `.pro`), OpenLP (`songs.sqlite`, OpenLyrics `.xml`), FreeShow (`.show`), CCLI SongSelect (`.usr`, `.txt`), ChordPro (`.cho`, `.chopro`), Word (`.docx`), PowerPoint (`.pptx`), plain text, and Deepam backups (`.json`). Malayalam text stored in RTF (`\uNNNN` escapes) is decoded correctly. Duplicates are skipped.
+
+## How Malayalam is handled
+
+- Whisper speech recognition in Malayalam with a church-vocabulary prompt; cleanup of repeated and invented text.
+- Reference parsing understands Malayalam book names with case endings (യോഹന്നാനിൽ, റോമർക്ക്…), number words and ordinals up to 176 (ഇരുപത്തിമൂന്നാം = 23, നൂറ്റിപത്തൊമ്പതാം = 119), അധ്യായം / വാക്യം, and ranges.
+- Old and new spellings are normalized (chillu letters, ZWJ/ZWNJ), so imports from older software match.
+- Manglish (romanized) search uses phonetic keys, so `yeshu`, `yesu` and `jesu` all find യേശു.
+- Paraphrased verses are found by keyword search (BM25) over the Malayalam Bible, and optionally by multilingual semantic search (build the index once in **Settings → Detection**).
+- Fonts are bundled (Manjari, Noto Sans/Serif Malayalam, Inter), so text looks the same on every computer without installing fonts.
+
+## Privacy
+
+Speech is processed on the presentation computer. Audio is never uploaded. The only network calls are the one-time model download and, if you turn it on, the Anthropic API for AI features (only the text you choose to send).
+
+## Data and backups
+
+Songs, presentations, plans, settings and media are stored in the user data folder (**Settings → Backup → Open data folder**):
+- Windows: `%APPDATA%\Deepam Suite`
+- macOS: `~/Library/Application Support/Deepam Suite`
+
+Use **Settings → Backup** to export everything to one file and restore it on another computer.
+
+## Troubleshooting
+
+| Problem | Fix |
+|---|---|
+| "Listening" shows no text | Check the microphone choice and the level meter. On macOS, allow the microphone in Privacy settings and restart the app. |
+| Slow transcription | Choose the *Base* model, or use a computer with a WebGPU-capable graphics card. The Live Beam view shows *Listening · GPU* or *CPU*. |
+| Phones can't open `/notes` | Same Wi-Fi network; allow the app in the firewall; try the IP address shown in Settings. |
+| Model download fails | Check the internet connection or set `HF_ENDPOINT` to a mirror, then run `npm run fetch-models`. |
+
+## Development
+
+```bash
+npm test
+```
+
+```bash
+npm run build-data
+```
+
+`build-data` rebuilds `data/` from `sources/` (requires Python 3). The project layout: `src/main` is the Electron main process (store, LAN server, importers, AI), `src/shared` holds the Bible, Malayalam, songs, lexicon and rendering logic used everywhere, `src/renderer` is the control window and speech workers, and `src/web` holds the output, remote and notes pages served to other devices.
+
+## Licenses and data sources
+
+- Code: MIT.
+- Malayalam Bible: 1910 Benjamin Bailey revision text, public domain.
+- King James Version: public domain.
+- Strong's Greek and Hebrew dictionaries: from the openscriptures project, CC-BY-SA.
+- Starter hymns: public-domain texts.
+- Fonts: SIL Open Font License (via Fontsource).
+- Speech and embedding models: Whisper (MIT) and multilingual-e5-small (MIT), in ONNX format from Hugging Face.

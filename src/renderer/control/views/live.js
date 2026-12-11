@@ -1,0 +1,169 @@
+// Live Beam: listen to the preacher, show detected scriptures, beam quotes, type references fast.
+import { Listener } from '../listen.js';
+import { findReferences, formatRef, suggestBooks, BOOKS } from '../../../shared/bible.js';
+import { mozhi } from '../../../shared/malayalam.js';
+
+export const id = 'live';
+export const icon = '📡';
+
+let ctx, h, t, root, offs = [];
+
+export function mount(el, c) {
+  ctx = c; h = c.h; t = c.t;
+  const s = ctx.settings;
+  root = h('div', { style: { display: 'flex', flexDirection: 'column', height: '100%' } });
+  el.append(root);
+
+  const quick = h('input', { type: 'text', class: 'ml', placeholder: t('quickRef'), style: { maxWidth: '420px' } });
+  const sugg = h('div', { class: 'row muted', style: { fontSize: '12px' } });
+  quick.addEventListener('input', () => {
+    const r = findReferences(quick.value, { bible: ctx.primaryBible() });
+    sugg.textContent = r.length ? `→ ${r.map((x) => formatRef(x, ctx.primaryBible().lang)).join(', ')}` : (suggestBooks(quick.value.replace(/\s*\d.*$/, '')).slice(0, 4).map((b) => (s.primaryBible === 'MAL1910' ? BOOKS[b].ml : BOOKS[b].en)).join(' · '));
+  });
+  quick.addEventListener('keydown', (e) => {
+    if (e.key === ' ' && e.ctrlKey) { e.preventDefault(); quick.value = mozhi(quick.value); quick.dispatchEvent(new Event('input')); }
+    if (e.key !== 'Enter') return;
+    e.preventDefault();
+    e.stopPropagation();
+    const r = findReferences(quick.value, { bible: ctx.primaryBible() })[0];
+    if (!r) { ctx.toast('Reference not recognised', true); return; }
+    const list = ctx.scriptureList(r);
+    const item = list.items[list.index];
+    if (e.shiftKey) ctx.setPreview(item, list); else ctx.goLive(item, list);
+    quick.select();
+  });
+
+  // ---- listening controls
+  const micSel = h('select', { style: { width: '170px' } });
+  const langSel = h('select', { style: { width: '120px' }, onchange: async () => { await ctx.api.settings.set({ speechLang: langSel.value }); await ctx.reloadSettings(); } },
+    h('option', { value: 'ml' }, 'മലയാളം'), h('option', { value: 'en' }, 'English'), h('option', { value: 'auto' }, 'Auto / mixed'));
+  langSel.value = s.speechLang;
+  const btn = h('button', { class: 'primary', onclick: toggleListen }, '🎙 ' + t('listen'));
+  const meter = h('div', { class: 'meter' }, h('i'));
+  const stat = h('span', { class: 'muted', style: { fontSize: '12px' } });
+  const prog = h('div', { class: 'progress', style: { width: '160px', display: 'none' } }, h('i'));
+  Listener.devices().then((ds) => { micSel.innerHTML = ''; micSel.append(h('option', { value: '' }, 'Default microphone'), ...ds.map((d) => h('option', { value: d.id }, d.label))); micSel.value = localStorage.getItem('deepam-mic') || ''; });
+  micSel.onchange = () => localStorage.setItem('deepam-mic', micSel.value);
+
+  async function toggleListen() {
+    try {
+      if (ctx.listening.running) await ctx.listening.stop();
+      else await ctx.listening.start(micSel.value);
+    } catch (e) { ctx.toast(`Microphone: ${e.message}`, true); }
+    drawStatus();
+  }
+  function drawStatus() {
+    const L = ctx.listening;
+    btn.textContent = L.running ? '⏹ ' + t('stopListen') : '🎙 ' + t('listen');
+    btn.className = L.running ? 'danger' : 'primary';
+    const st = { stopped: 'Not listening', loading: 'Loading speech model…', downloading: `Downloading speech model ${L.progress}%${L.mb ? ` of ${L.mb} MB (first time only)` : ''}`, ready: 'Ready', listening: `Listening · ${L.device === 'webgpu' ? 'GPU' : 'CPU'}` }[L.state] || L.state;
+    stat.textContent = st;
+    prog.style.display = L.state === 'downloading' ? '' : 'none';
+    prog.firstChild.style.width = `${L.progress}%`;
+  }
+
+  const autoBeam = h('input', { type: 'checkbox', checked: s.autoBeam, onchange: async () => { await ctx.api.settings.set({ autoBeam: autoBeam.checked }); await ctx.reloadSettings(); } });
+  const follow = h('input', { type: 'checkbox', checked: s.songFollow, onchange: async () => { await ctx.api.settings.set({ songFollow: follow.checked }); await ctx.reloadSettings(); } });
+
+  root.append(
+    h('div', { class: 'view-head' }, h('h2', {}, t('live')), quick, sugg),
+    h('div', { class: 'view-head', style: { background: 'transparent' } }, btn, micSel, langSel, meter, h('div', {}, stat, prog),
+      h('span', { class: 'sp' }),
+      h('label', { class: 'inline' }, autoBeam, t('autoBeam')),
+      h('label', { class: 'inline' }, follow, t('follow'))),
+  );
+
+  // ---- panes
+  const transcriptEl = h('div', { class: 'transcript scroll' });
+  const detEl = h('div', { class: 'scroll', style: { paddingTop: '10px' } });
+  const sugEl = h('div', { class: 'row wrap', style: { padding: '0 12px 8px' } });
+  const quoteBtn = h('button', { class: 'small', onclick: beamSelection, title: 'Select words in the transcript, then click' }, '❝ ' + t('beamQuote'));
+  const clearBtn = h('button', { class: 'small ghost', onclick: () => { ctx.transcript.length = 0; transcriptEl.innerHTML = ''; } }, 'Clear');
+  const typed = h('input', { type: 'text', class: 'ml', placeholder: 'Type or paste what is being said (works without a microphone) ⏎', style: { margin: '8px 12px', width: 'calc(100% - 24px)' } });
+  typed.addEventListener('keydown', (e) => { if (e.key === 'Enter' && typed.value.trim()) { e.stopPropagation(); ctx.injectTranscript(typed.value.trim()); typed.value = ''; } });
+  root.append(h('div', { class: 'view-body' },
+    h('div', { class: 'pane', style: { flex: '1.1' } }, h('div', { class: 'pane-head' }, h('h2', {}, t('transcript')), h('span', { class: 'sp' }), quoteBtn, clearBtn), transcriptEl, typed),
+    h('div', { class: 'pane', style: { flex: '1' } }, h('div', { class: 'pane-head' }, h('h2', {}, t('detections')), h('span', { class: 'sp' }), h('button', { class: 'small ghost', onclick: () => { ctx.detections.length = 0; drawDetections(); } }, 'Clear')), sugEl, detEl),
+  ));
+
+  function segHtml(seg) {
+    const el = h('div', { class: 'seg' }, h('span', { class: 'tm' }, new Date(seg.t).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })));
+    // highlight references
+    let text = seg.text;
+    const marks = findReferences(text, { bible: ctx.primaryBible() });
+    let pos = 0;
+    for (const m of marks) {
+      el.append(text.slice(pos, m.start));
+      el.append(h('mark', { title: formatRef(m), onclick: () => { const l = ctx.scriptureList(m); ctx.setPreview(l.items[l.index], l); } }, text.slice(m.start, m.end)));
+      pos = m.end;
+    }
+    el.append(text.slice(pos));
+    return el;
+  }
+  function drawTranscript() {
+    transcriptEl.innerHTML = '';
+    if (!ctx.transcript.length) transcriptEl.append(h('div', { class: 'empty' }, 'Press “Start listening”. The sermon appears here as it is spoken, and every Bible reference (English or Malayalam) is detected automatically.'));
+    for (const seg of ctx.transcript.slice(-150)) transcriptEl.append(segHtml(seg));
+    transcriptEl.scrollTop = transcriptEl.scrollHeight;
+  }
+  function addSeg(seg) {
+    transcriptEl.querySelector('.empty')?.remove();
+    const nearBottom = transcriptEl.scrollHeight - transcriptEl.scrollTop - transcriptEl.clientHeight < 80;
+    transcriptEl.append(segHtml(seg));
+    if (nearBottom) transcriptEl.scrollTop = transcriptEl.scrollHeight;
+  }
+
+  function confClass(c) { return c >= 0.9 ? 'hi' : c >= 0.65 ? 'mid' : 'lo'; }
+  const KIND = { direct: 'quoted reference', context: 'verse in same chapter', keyword: 'matched words', semantic: 'matched meaning', lexicon: 'word study' };
+  function detCard(d, isNew) {
+    const card = h('div', { class: 'det-card' + (isNew ? ' new' : ''), onclick: () => ctx.setPreview(d.item, d.list || null), ondblclick: () => ctx.goLive(d.item, d.list || null) });
+    if (d.lexicon) {
+      card.append(h('div', { class: 'row' }, h('span', { class: 'ref' }, `${d.lexicon.l}  ${d.lexicon.t}`), h('span', { class: 'badge' }, d.lexicon.id), h('span', { class: 'sp' }), h('span', { class: 'badge' }, KIND.lexicon)),
+        h('div', { class: 'txt' }, d.lexicon.d));
+    } else {
+      const c = d.item.content;
+      card.append(h('div', { class: 'row' }, h('span', { class: 'ref' }, c.ref), h('span', { class: 'muted' }, c.refAlt), h('span', { class: 'sp' }), h('span', { class: `conf ${confClass(d.confidence)}` }, `${Math.round(d.confidence * 100)}%`), h('span', { class: 'badge' }, KIND[d.kind] || d.kind)),
+        h('div', { class: 'txt' }, c.verses.map((v) => v.text).join(' ').slice(0, 260)),
+        c.parallel ? h('div', { class: 'par' }, c.parallel.map((v) => v.text).join(' ').slice(0, 200)) : null);
+    }
+    card.append(h('div', { class: 'acts' },
+      h('button', { class: 'primary small', onclick: (e) => { e.stopPropagation(); ctx.goLive(d.item, d.list || null); } }, '▶ ' + t('goLive')),
+      h('button', { class: 'small', onclick: (e) => { e.stopPropagation(); ctx.setPreview(d.item, d.list || null); } }, t('preview')),
+      h('span', { class: 'sp' }),
+      h('span', { class: 'dim', style: { fontSize: '11px' } }, new Date(d.t).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })),
+      h('button', { class: 'small ghost', onclick: (e) => { e.stopPropagation(); ctx.detections.splice(ctx.detections.indexOf(d), 1); drawDetections(); } }, '✕')));
+    return card;
+  }
+  function drawDetections() {
+    detEl.innerHTML = '';
+    if (!ctx.detections.length) detEl.append(h('div', { class: 'empty' }, 'Scriptures the preacher mentions show up here: click to preview, double-click or ▶ to show. Paraphrased verses and Greek/Hebrew words are found too.'));
+    ctx.detections.forEach((d, i) => detEl.append(detCard(d, i === 0 && Date.now() - d.t < 1500)));
+  }
+  function drawSuggestions(list) {
+    sugEl.innerHTML = '';
+    for (const { song, score } of list || []) {
+      sugEl.append(h('button', { class: 'small', onclick: () => { const l = ctx.songItems(song); ctx.setPreview(l.items[0], l); } }, `♪ Sounds like “${song.title}” (${Math.round(score * 100)}%) – load`));
+    }
+  }
+
+  function beamSelection() {
+    const sel = window.getSelection().toString().trim();
+    if (!sel) { ctx.toast('Select some words in the transcript first'); return; }
+    ctx.goLive({ kind: 'slide', content: { type: 'quote', body: sel, attribution: '' }, label: 'Quote', short: sel }, null);
+  }
+
+  offs = [
+    ctx.on('transcript', addSeg),
+    ctx.on('detection', drawDetections),
+    ctx.on('listening', drawStatus),
+    ctx.on('suggestions', drawSuggestions),
+    ctx.on('level', (L) => { meter.firstChild.style.width = `${Math.round(L.level * 100)}%`; meter.classList.toggle('voice', L.voiced); }),
+  ];
+  drawTranscript();
+  drawDetections();
+  drawStatus();
+  drawSuggestions(ctx.suggestions);
+}
+
+export function unmount() { offs.forEach((f) => f()); offs = []; }
+export function onShow() {}

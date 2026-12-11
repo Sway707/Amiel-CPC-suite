@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a1747"/><stop offset="1" stop-color="#0d0820"/></linearGradient>
+    <radialGradient id="glow" cx="0.5" cy="0.38" r="0.42"><stop offset="0" stop-color="#ffcf6b" stop-opacity="0.55"/><stop offset="1" stop-color="#ffcf6b" stop-opacity="0"/></radialGradient>
+    <linearGradient id="flame" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff3c4"/><stop offset="0.45" stop-color="#ffc247"/><stop offset="1" stop-color="#ff7a1a"/></linearGradient>
+    <linearGradient id="brass" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f6d27a"/><stop offset="1" stop-color="#b9822b"/></linearGradient>
+  </defs>
+  <rect x="64" y="64" width="896" height="896" rx="200" fill="url(#bg)"/>
+  <clipPath id="r"><rect x="64" y="64" width="896" height="896" rx="200"/></clipPath><circle cx="512" cy="400" r="380" fill="url(#glow)" clip-path="url(#r)"/>
+  <path d="M512 170 C 590 290, 610 360, 572 430 C 552 466, 532 478, 512 480 C 492 478, 472 466, 452 430 C 414 360, 434 290, 512 170 Z" fill="url(#flame)"/>
+  <path d="M512 300 C 545 360, 550 400, 532 440 C 524 456, 518 462, 512 463 C 506 462, 500 456, 492 440 C 474 400, 479 360, 512 300 Z" fill="#fffbe9" opacity="0.85"/>
+  <path d="M262 520 Q 512 470 762 520 Q 740 640 512 660 Q 284 640 262 520 Z" fill="url(#brass)"/>
+  <ellipse cx="512" cy="520" rx="250" ry="40" fill="#ffe3a0" opacity="0.65"/>
+  <rect x="482" y="655" width="60" height="120" fill="url(#brass)"/>
+  <path d="M352 830 Q 512 760 672 830 L 672 850 L 352 850 Z" fill="url(#brass)"/>
+</svg>

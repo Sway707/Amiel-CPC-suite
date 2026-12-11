@@ -1,0 +1,10 @@
+/* Bundled fonts (served locally, no internet needed). Base path is set by the page that imports this file. */
+@import url('/fonts/inter/400.css');
+@import url('/fonts/inter/600.css');
+@import url('/fonts/inter/700.css');
+@import url('/fonts/manjari/400.css');
+@import url('/fonts/manjari/700.css');
+@import url('/fonts/noto-sans-malayalam/400.css');
+@import url('/fonts/noto-sans-malayalam/700.css');
+@import url('/fonts/noto-serif-malayalam/400.css');
+@import url('/fonts/noto-serif-malayalam/700.css');

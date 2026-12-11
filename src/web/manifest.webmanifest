@@ -1,0 +1,17 @@
+{
+  "name": "Deepam Notes",
+  "short_name": "Notes",
+  "start_url": "/notes",
+  "display": "standalone",
+  "background_color": "#fbf8f3",
+  "theme_color": "#7a3e12",
+  "description": "Follow the sermon: scriptures, slides and your own notes.",
+  "icons": [
+    {
+      "src": "/web/icon.png",
+      "sizes": "1024x1024",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}

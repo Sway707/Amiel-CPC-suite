@@ -1,0 +1,24 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Deepam Output</title>
+<link rel="stylesheet" href="/web/fonts.css">
+<style>
+  html,body{margin:0;height:100%;overflow:hidden;background:#000;cursor:none}
+  body.transparent{background:transparent}
+  #stage{position:absolute;left:50%;top:50%;width:1920px;height:1080px;transform-origin:center center}
+  .layer{position:absolute;inset:0;transition:opacity .35s ease}
+  .layer.hidden{opacity:0}
+  #status{position:fixed;left:8px;bottom:8px;font:12px sans-serif;color:#888;opacity:0;transition:opacity .3s}
+  #status.show{opacity:1}
+</style>
+<style id="frame-css"></style>
+</head>
+<body>
+<div id="stage"><div class="layer" id="a"></div><div class="layer hidden" id="b"></div></div>
+<div id="status">Reconnecting…</div>
+<script type="module" src="/web/output.js"></script>
+</body>
+</html>

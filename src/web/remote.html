@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#0f1218">
+<title>Deepam Remote</title>
+<link rel="stylesheet" href="/web/fonts.css">
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;font-family:Inter,'Noto Sans Malayalam',sans-serif;background:#0f1218;color:#e8ecf3;-webkit-tap-highlight-color:transparent}
+  header{padding:12px 16px;display:flex;align-items:center;gap:10px;border-bottom:1px solid #222a36}
+  header b{font-size:17px}
+  header .dot{width:9px;height:9px;border-radius:50%;background:#e5534b}
+  header .dot.on{background:#3fb950}
+  main{padding:14px;display:flex;flex-direction:column;gap:14px;max-width:640px;margin:0 auto}
+  .now{background:#171c25;border:1px solid #263142;border-radius:12px;padding:14px;min-height:90px}
+  .now .label{font-size:12px;color:#8b98ab;text-transform:uppercase;letter-spacing:.08em}
+  .now .text{font-size:18px;margin-top:6px;white-space:pre-line;font-family:Manjari,'Noto Sans Malayalam',Inter,sans-serif}
+  .big{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  button{font:inherit;border:0;border-radius:12px;padding:16px;background:#232b38;color:#e8ecf3;font-size:16px;font-weight:600;touch-action:manipulation}
+  button:active{transform:scale(.98);background:#2d3747}
+  .big button{padding:30px 10px;font-size:22px}
+  .big .next{background:#2f6feb}
+  .row{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+  .row .danger{background:#5a1f1f}
+  h3{margin:8px 0 0;font-size:13px;color:#8b98ab;text-transform:uppercase;letter-spacing:.08em}
+  .list{display:flex;flex-direction:column;gap:6px}
+  .list button{text-align:left;font-weight:500;padding:12px 14px;font-size:15px}
+  .list button.cur{outline:2px solid #2f6feb}
+  .det button{background:#1f3326}
+  input{font:inherit;width:100%;padding:12px;border-radius:10px;border:1px solid #263142;background:#171c25;color:#fff}
+  #pin{position:fixed;inset:0;background:#0f1218;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:30px}
+  #pin input{max-width:220px;text-align:center;font-size:30px;letter-spacing:.3em}
+  #pin .err{color:#ff7b72;min-height:20px}
+</style>
+</head>
+<body>
+<div id="pin">
+  <b style="font-size:22px">Deepam Remote</b>
+  <div style="color:#8b98ab;text-align:center">Enter the 4-digit PIN shown in Settings on the presentation computer.</div>
+  <input id="pinInput" inputmode="numeric" maxlength="6" autocomplete="off">
+  <button id="pinBtn" style="width:220px">Connect</button>
+  <div class="err" id="pinErr"></div>
+</div>
+<header><span class="dot" id="dot"></span><b>Deepam Remote</b></header>
+<main>
+  <div class="now"><div class="label" id="label">—</div><div class="text" id="text"></div></div>
+  <div class="big"><button id="prev">◀ Prev</button><button id="next" class="next">Next ▶</button></div>
+  <div class="row"><button data-cmd="black" class="danger">Black</button><button data-cmd="clear">Clear</button><button data-cmd="logo">Logo</button></div>
+  <h3>Detected scriptures</h3><div class="list det" id="det"><div style="color:#5d6f86">None yet</div></div>
+  <h3>Current item</h3><div class="list" id="items"></div>
+  <h3>Stage message</h3>
+  <input id="msg" placeholder="Message to the stage display (e.g. 5 minutes)">
+  <div class="row"><button id="sendMsg">Send</button><button id="clearMsg">Clear msg</button><button id="timer">Timer 30m</button></div>
+</main>
+<script type="module">
+let ws, pin = localStorage.getItem('deepam-pin') || '', authed = false;
+const $ = (id) => document.getElementById(id);
+const send = (o) => ws && ws.readyState === 1 && ws.send(JSON.stringify({ type: 'cmd', ...o }));
+function connect() {
+  ws = new WebSocket(`ws://${location.host}/ws`);
+  ws.onopen = () => { $('dot').classList.add('on'); ws.send(JSON.stringify({ type: 'hello', role: 'remote' })); if (pin) ws.send(JSON.stringify({ type: 'auth', pin })); };
+  ws.onclose = () => { $('dot').classList.remove('on'); setTimeout(connect, 1500); };
+  ws.onmessage = (e) => {
+    const m = JSON.parse(e.data);
+    if (m.type === 'auth') {
+      authed = m.ok;
+      $('pin').style.display = m.ok ? 'none' : 'flex';
+      if (m.ok) localStorage.setItem('deepam-pin', pin); else if (pin) $('pinErr').textContent = 'Wrong PIN';
+    }
+    if (m.type === 'state') showState(m.state);
+    if (m.type === 'remote-info') showInfo(m.info);
+  };
+}
+function plain(state) {
+  const c = state.content;
+  if (!c) return '';
+  if (state.kind === 'scripture') return `${c.ref}\n${(c.verses || []).map((v) => v.text).join(' ')}`;
+  if (state.kind === 'song') return (c.lines || []).join('\n');
+  if (state.kind === 'slide') return [c.title, c.body, ...(c.items || [])].filter(Boolean).join('\n');
+  if (state.kind === 'lexicon') return `${c.l} (${c.t}) – ${c.d}`;
+  return c.body || c.text || '';
+}
+function showState(s) {
+  $('label').textContent = s.kind === 'black' ? 'BLACK' : s.kind === 'blank' ? 'CLEAR' : (s.label || s.kind);
+  $('text').textContent = plain(s);
+  if (s.remoteInfo) showInfo(s.remoteInfo);
+}
+function showInfo(info) {
+  if (!info) return;
+  const items = $('items');
+  items.innerHTML = '';
+  (info.items || []).forEach((label, i) => {
+    const b = document.createElement('button');
+    b.textContent = label;
+    if (i === info.index) b.className = 'cur';
+    b.onclick = () => send({ cmd: 'goto', index: i });
+    items.appendChild(b);
+  });
+  const det = $('det');
+  det.innerHTML = '';
+  if (!(info.detections || []).length) det.innerHTML = '<div style="color:#5d6f86">None yet</div>';
+  (info.detections || []).forEach((d, i) => {
+    const b = document.createElement('button');
+    b.textContent = `▶ ${d.label}`;
+    b.onclick = () => send({ cmd: 'showDetection', index: i });
+    det.appendChild(b);
+  });
+}
+$('pinBtn').onclick = () => { pin = $('pinInput').value.trim(); $('pinErr').textContent = ''; ws.send(JSON.stringify({ type: 'auth', pin })); };
+$('pinInput').onkeydown = (e) => { if (e.key === 'Enter') $('pinBtn').click(); };
+$('next').onclick = () => send({ cmd: 'next' });
+$('prev').onclick = () => send({ cmd: 'prev' });
+document.querySelectorAll('[data-cmd]').forEach((b) => (b.onclick = () => send({ cmd: b.dataset.cmd })));
+$('sendMsg').onclick = () => send({ cmd: 'stageMessage', text: $('msg').value });
+$('clearMsg').onclick = () => { $('msg').value = ''; send({ cmd: 'stageMessage', text: '' }); };
+$('timer').onclick = () => send({ cmd: 'timer', minutes: 30 });
+connect();
+</script>
+</body>
+</html>

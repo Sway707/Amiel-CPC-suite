@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#7a3e12">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/web/icon.png">
+<link rel="apple-touch-icon" href="/web/icon.png">
+<title>Deepam Notes</title>
+<link rel="stylesheet" href="/web/fonts.css">
+<style>
+  :root{--bg:#fbf8f3;--card:#fff;--ink:#1d1b18;--muted:#7b736a;--accent:#7a3e12;--line:#ece5da;--fs:17px}
+  body.dark{--bg:#14120f;--card:#1e1b17;--ink:#efe9e0;--muted:#a39a8e;--accent:#f0a868;--line:#2e2924}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:Inter,'Noto Sans Malayalam',sans-serif;font-size:var(--fs);line-height:1.55}
+  .ml{font-family:Manjari,'Noto Sans Malayalam',sans-serif}
+  header{position:sticky;top:0;background:var(--bg);border-bottom:1px solid var(--line);padding:12px 16px;z-index:2}
+  header .church{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.1em}
+  header h1{margin:2px 0 0;font-size:20px}
+  header .tools{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+  header button{font:inherit;font-size:13px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:5px 12px}
+  header button.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+  main{max-width:720px;margin:0 auto;padding:14px 14px 120px}
+  .tabs{display:flex;gap:4px;margin:4px 0 14px;border-bottom:1px solid var(--line)}
+  .tabs button{font:inherit;border:0;background:none;color:var(--muted);padding:10px 12px;border-bottom:2px solid transparent;font-weight:600}
+  .tabs button.on{color:var(--accent);border-color:var(--accent)}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin-bottom:12px}
+  .card .meta{font-size:12px;color:var(--muted);display:flex;justify-content:space-between}
+  .card .ref{font-weight:700;color:var(--accent);margin:2px 0 6px}
+  .card .verse sup{color:var(--muted);font-size:.7em;margin-right:2px}
+  .card .par{color:var(--muted);margin-top:8px;border-top:1px dashed var(--line);padding-top:8px}
+  .card textarea{width:100%;margin-top:10px;font:inherit;font-size:15px;border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--bg);color:var(--ink);min-height:42px;resize:vertical}
+  .card .star{float:right;border:0;background:none;font-size:20px;color:var(--muted)}
+  .card .star.on{color:#d4a017}
+  .quote{font-style:italic;font-size:1.1em}
+  .empty{text-align:center;color:var(--muted);padding:40px 10px}
+  #mynotes{width:100%;min-height:50vh;font:inherit;border:1px solid var(--line);border-radius:14px;padding:14px;background:var(--card);color:var(--ink)}
+  .summary h2,.summary h3{font-size:1.05em;color:var(--accent);margin:1em 0 .3em}
+  .summary ul{padding-left:1.2em}
+  .bar{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);display:flex;gap:8px;padding:10px 14px;justify-content:center}
+  .bar button{font:inherit;border:0;border-radius:10px;padding:10px 16px;background:var(--accent);color:#fff;font-weight:600}
+  .bar button.alt{background:transparent;color:var(--accent);border:1px solid var(--accent)}
+  .live{display:inline-block;width:8px;height:8px;border-radius:50%;background:#c33;margin-right:6px;vertical-align:middle}
+  .live.on{background:#2a9d4b}
+</style>
+</head>
+<body>
+<header>
+  <div class="church" id="church"></div>
+  <h1 id="title">Deepam Notes</h1>
+  <div class="tools">
+    <button id="langBtn">മലയാളം</button>
+    <button id="verLang" title="Which Bible text to show"></button>
+    <button id="smaller">A−</button><button id="bigger">A+</button>
+    <button id="dark">◐</button>
+    <span style="font-size:12px;color:var(--muted);align-self:center"><span class="live" id="live"></span><span id="liveTxt"></span></span>
+  </div>
+</header>
+<main>
+  <div class="tabs">
+    <button data-tab="feed" class="on" data-i18n="tabFeed">Live</button>
+    <button data-tab="mine" data-i18n="tabMine">My notes</button>
+    <button data-tab="summary" data-i18n="tabSummary">Summary</button>
+  </div>
+  <section id="feed"></section>
+  <section id="mine" hidden><textarea id="mynotes"></textarea></section>
+  <section id="summary" hidden class="summary"></section>
+</main>
+<div class="bar"><button id="share" data-i18n="share">Share / Save</button><button id="download" class="alt" data-i18n="download">Download</button></div>
+<script type="module">
+const T = {
+  en: { tabFeed: 'Live', tabMine: 'My notes', tabSummary: 'Summary', share: 'Share / Save', download: 'Download', empty: 'Scriptures and slides from the service will appear here as they are shown.', noSummary: 'The sermon summary will appear here after the service.', note: 'Your note…', mine: 'Write your own notes here. They are saved on this phone only.', live: 'Live', offline: 'Reconnecting', both: 'Both', en: 'English', ml: 'Malayalam', excerpt: 'Quote', slide: 'Slide', scripture: 'Scripture', lexicon: 'Word study', song: 'Song' },
+  ml: { tabFeed: 'തത്സമയം', tabMine: 'എന്റെ കുറിപ്പുകൾ', tabSummary: 'സംഗ്രഹം', share: 'പങ്കിടുക / സൂക്ഷിക്കുക', download: 'ഡൗൺലോഡ്', empty: 'ആരാധനയിൽ കാണിക്കുന്ന വാക്യങ്ങളും സ്ലൈഡുകളും ഇവിടെ വരും.', noSummary: 'പ്രസംഗത്തിന്റെ സംഗ്രഹം ആരാധനയ്ക്കു ശേഷം ഇവിടെ വരും.', note: 'നിങ്ങളുടെ കുറിപ്പ്…', mine: 'നിങ്ങളുടെ കുറിപ്പുകൾ ഇവിടെ എഴുതുക. അവ ഈ ഫോണിൽ മാത്രം സൂക്ഷിക്കപ്പെടും.', live: 'തത്സമയം', offline: 'വീണ്ടും ബന്ധിപ്പിക്കുന്നു', both: 'രണ്ടും', en: 'English', ml: 'മലയാളം', excerpt: 'ഉദ്ധരണി', slide: 'സ്ലൈഡ്', scripture: 'വേദഭാഗം', lexicon: 'പദപഠനം', song: 'ഗാനം' },
+};
+const $ = (id) => document.getElementById(id);
+const prefs = JSON.parse(localStorage.getItem('deepam-notes-prefs') || '{}');
+let lang = prefs.lang || (navigator.language.startsWith('ml') ? 'ml' : 'en');
+let ver = prefs.ver || 'both';
+let fs = prefs.fs || 17;
+if (prefs.dark) document.body.classList.add('dark');
+let feed = null;
+const t = (k) => T[lang][k] || k;
+const savePrefs = () => localStorage.setItem('deepam-notes-prefs', JSON.stringify({ lang, ver, fs, dark: document.body.classList.contains('dark') }));
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const isMl = (s) => /[ഀ-ൿ]/.test(s || '');
+const store = () => JSON.parse(localStorage.getItem(`deepam-notes-${feed?.id}`) || '{"notes":{},"stars":{},"mine":""}');
+const saveStore = (s) => localStorage.setItem(`deepam-notes-${feed?.id}`, JSON.stringify(s));
+
+function applyUi() {
+  document.documentElement.style.setProperty('--fs', fs + 'px');
+  document.documentElement.lang = lang;
+  document.body.classList.toggle('ml', lang === 'ml');
+  $('langBtn').textContent = lang === 'ml' ? 'English' : 'മലയാളം';
+  $('verLang').textContent = '📖 ' + t(ver);
+  document.querySelectorAll('[data-i18n]').forEach((el) => (el.textContent = t(el.dataset.i18n)));
+  $('mynotes').placeholder = t('mine');
+  render();
+}
+
+function versesHtml(vs) { return (vs || []).map((v) => `${vs.length > 1 ? `<sup>${v.v}</sup>` : ''}${esc(v.text)}`).join(' '); }
+
+function itemHtml(it, i, st) {
+  const time = new Date(it.t).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  let body = '';
+  if (it.kind === 'scripture') {
+    // verses = primary Bible, parallel = secondary; pick which language to show
+    const prim = versesHtml(it.verses), par = versesHtml(it.parallel);
+    const primMl = isMl(prim);
+    let show = [];
+    if (ver === 'both') show = [prim, par].filter(Boolean);
+    else if (ver === 'ml') show = [primMl ? prim : par || prim];
+    else show = [!primMl ? prim : par || prim];
+    body = `<div class="ref ${isMl(it.ref) ? 'ml' : ''}">${esc(it.ref)}${it.refAlt ? ` · ${esc(it.refAlt)}` : ''}</div>` +
+      show.map((h, k) => `<div class="verse ${k ? 'par' : ''} ${isMl(h) ? 'ml' : ''}">${h}</div>`).join('');
+  } else if (it.kind === 'excerpt') body = `<div class="quote ${isMl(it.text) ? 'ml' : ''}">“${esc(it.text)}”</div>`;
+  else if (it.kind === 'lexicon') body = `<div class="ref">${esc(it.lemma)} · ${esc(it.translit)} <small>(${esc(it.id)})</small></div><div>${esc(it.def)}</div>`;
+  else if (it.kind === 'slide') body = `${it.title ? `<div class="ref">${esc(it.title)}</div>` : ''}${it.items?.length ? `<ul>${it.items.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}${it.body ? `<div>${esc(it.body)}</div>` : ''}`;
+  else if (it.kind === 'song') body = `<div class="ref">♪ ${esc(it.title)}</div>`;
+  else body = `<div>${esc(it.text || '')}</div>`;
+  const starred = st.stars[i];
+  return `<div class="card" data-i="${i}"><button class="star ${starred ? 'on' : ''}" data-star="${i}">★</button><div class="meta"><span>${t(it.kind)}</span><span>${time}</span></div>${body}` +
+    (it.kind !== 'song' ? `<textarea data-note="${i}" placeholder="${t('note')}">${esc(st.notes[i] || '')}</textarea>` : '') + `</div>`;
+}
+
+function render() {
+  if (!feed) return;
+  $('church').textContent = feed.church || '';
+  $('title').textContent = feed.title || 'Deepam Notes';
+  const st = store();
+  const f = $('feed');
+  const items = feed.items || [];
+  const active = document.activeElement?.dataset?.note;
+  f.innerHTML = (feed.outline ? `<div class="card"><div class="ref">Outline</div><div style="white-space:pre-line">${esc(feed.outline)}</div></div>` : '') +
+    (items.length ? items.map((it, i) => itemHtml(it, i, st)).reverse().join('') : `<div class="empty">${t('empty')}</div>`);
+  if (active != null) { const el = f.querySelector(`[data-note="${active}"]`); if (el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); } }
+  $('summary').innerHTML = feed.summary ? md(feed.summary) : `<div class="empty">${t('noSummary')}</div>`;
+  $('mynotes').value = st.mine || '';
+}
+
+function md(s) {
+  return esc(s).split(/\n{2,}/).map((block) => {
+    if (/^#{1,3} /.test(block)) return block.replace(/^#{1,3} (.*)$/gm, '<h3>$1</h3>');
+    if (/^[-*] /m.test(block)) return '<ul>' + block.split('\n').map((l) => l.replace(/^[-*] (.*)$/, '<li>$1</li>')).join('') + '</ul>';
+    return `<p>${block.replace(/\*\*(.*?)\*\*/g, '<b>$1</b>').replace(/\n/g, '<br>')}</p>`;
+  }).join('');
+}
+
+function exportText() {
+  const st = store();
+  const lines = [`${feed.church || ''}`, `${feed.title || 'Sermon notes'} – ${new Date(feed.date).toLocaleDateString()}`, ''];
+  (feed.items || []).forEach((it, i) => {
+    if (it.kind === 'scripture') lines.push(`📖 ${it.ref}${st.stars[i] ? ' ★' : ''}`, (it.verses || []).map((v) => v.text).join(' '), ...(it.parallel ? [(it.parallel || []).map((v) => v.text).join(' ')] : []));
+    else if (it.kind === 'excerpt') lines.push(`“${it.text}”${st.stars[i] ? ' ★' : ''}`);
+    else if (it.kind === 'slide') lines.push([it.title, ...(it.items || []), it.body].filter(Boolean).join('\n'));
+    else if (it.kind === 'lexicon') lines.push(`${it.lemma} (${it.translit}, ${it.id}): ${it.def}`);
+    else if (it.kind === 'song') lines.push(`♪ ${it.title}`);
+    if (st.notes[i]) lines.push(`✎ ${st.notes[i]}`);
+    lines.push('');
+  });
+  if (st.mine) lines.push('— My notes —', st.mine, '');
+  if (feed.summary) lines.push('— Summary —', feed.summary);
+  return lines.join('\n');
+}
+
+document.addEventListener('input', (e) => {
+  const s = store();
+  if (e.target.dataset.note != null) s.notes[e.target.dataset.note] = e.target.value;
+  if (e.target.id === 'mynotes') s.mine = e.target.value;
+  saveStore(s);
+});
+document.addEventListener('click', (e) => {
+  const star = e.target.dataset?.star;
+  if (star != null) { const s = store(); s.stars[star] = !s.stars[star]; saveStore(s); render(); }
+  const tab = e.target.dataset?.tab;
+  if (tab) {
+    document.querySelectorAll('[data-tab]').forEach((b) => b.classList.toggle('on', b === e.target));
+    for (const id of ['feed', 'mine', 'summary']) $(id).hidden = id !== tab;
+  }
+});
+$('langBtn').onclick = () => { lang = lang === 'ml' ? 'en' : 'ml'; savePrefs(); applyUi(); };
+$('verLang').onclick = () => { ver = { both: 'ml', ml: 'en', en: 'both' }[ver]; savePrefs(); applyUi(); };
+$('smaller').onclick = () => { fs = Math.max(13, fs - 1); savePrefs(); applyUi(); };
+$('bigger').onclick = () => { fs = Math.min(26, fs + 1); savePrefs(); applyUi(); };
+$('dark').onclick = () => { document.body.classList.toggle('dark'); savePrefs(); };
+$('share').onclick = async () => {
+  const text = exportText();
+  if (navigator.share) { try { await navigator.share({ title: feed.title || 'Sermon notes', text }); return; } catch { /* cancelled */ } }
+  try { await navigator.clipboard.writeText(text); alert('Copied'); } catch { $('download').click(); }
+};
+$('download').onclick = () => {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([exportText()], { type: 'text/plain;charset=utf-8' }));
+  a.download = `${(feed.title || 'sermon-notes').replace(/[^\wഀ-ൿ]+/g, '-')}-${feed.date.slice(0, 10)}.txt`;
+  a.click();
+};
+
+let retry = 0;
+function connect() {
+  const ws = new WebSocket(`ws://${location.host}/ws`);
+  ws.onopen = () => { retry = 0; $('live').classList.add('on'); $('liveTxt').textContent = t('live'); ws.send(JSON.stringify({ type: 'hello', role: 'notes' })); };
+  ws.onmessage = (e) => { const m = JSON.parse(e.data); if (m.type === 'feed') { feed = m.feed; render(); } };
+  ws.onclose = () => { $('live').classList.remove('on'); $('liveTxt').textContent = t('offline'); setTimeout(connect, Math.min(8000, 800 * ++retry)); };
+}
+fetch('/api/feed').then((r) => r.json()).then((f) => { feed = f; applyUi(); }).catch(() => {});
+connect();
+applyUi();
+</script>
+</body>
+</html>

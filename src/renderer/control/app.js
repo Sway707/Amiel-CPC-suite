@@ -1,0 +1,565 @@
+import { t, setLang } from './i18n.js';
+import { frameHtml, fitText, tickClocks, FRAME_CSS, DEFAULT_THEME } from '../../shared/render.js';
+import { Bible, BOOKS, formatRef, refKey, findReferences, VerseIndex } from '../../shared/bible.js';
+import { Lexicon } from '../../shared/lexicon.js';
+import { songSlides, SongFollower, identifySong } from '../../shared/songs.js';
+import { hasMalayalam } from '../../shared/malayalam.js';
+import { Listener, AsrQueue } from './listen.js';
+import { SemanticIndex } from './semantic.js';
+import * as liveView from './views/live.js';
+import * as songsView from './views/songs.js';
+import * as slidesView from './views/slides.js';
+import * as bibleView from './views/bible.js';
+import * as lexiconView from './views/lexicon.js';
+import * as serviceView from './views/service.js';
+import * as notesView from './views/notes.js';
+import * as settingsView from './views/settings.js';
+
+const api = window.deepam;
+
+// ---------------------------------------------------------------------------
+// tiny DOM helper shared by the views
+// ---------------------------------------------------------------------------
+export function h(tag, attrs = {}, ...kids) {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) {
+    if (v == null || v === false) continue;
+    if (k === 'class') el.className = v;
+    else if (k === 'style' && typeof v === 'object') Object.assign(el.style, v);
+    else if (k.startsWith('on')) el.addEventListener(k.slice(2).toLowerCase(), v);
+    else if (k === 'html') el.innerHTML = v;
+    else if (k === 'value' || k === 'checked' || k === 'disabled' || k === 'selected') el[k] = v;
+    else if (k in el && typeof v !== 'string') el[k] = v;
+    else el.setAttribute(k, v === true ? '' : v);
+  }
+  for (const kid of kids.flat()) if (kid != null && kid !== false) el.append(kid instanceof Node ? kid : document.createTextNode(String(kid)));
+  return el;
+}
+
+export function toast(msg, err = false) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.className = 'show' + (err ? ' err' : '');
+  clearTimeout(toast.t);
+  toast.t = setTimeout(() => (el.className = ''), err ? 6000 : 2600);
+}
+
+// ---------------------------------------------------------------------------
+// Shared context handed to every view
+// ---------------------------------------------------------------------------
+export const ctx = {
+  api, h, t, toast,
+  settings: null,
+  info: null,
+  mediaBase: '',
+  bibles: {},
+  indexes: {},
+  lexicon: null,
+  songs: [],
+  live: { preview: null, pvList: null, program: null, list: null, caption: null, stage: {}, captionOn: false },
+  transcript: [],
+  detections: [],
+  suggestions: [],
+  listeners: {},
+  on(ev, fn) { (this.listeners[ev] ||= []).push(fn); return () => (this.listeners[ev] = this.listeners[ev].filter((f) => f !== fn)); },
+  emit(ev, d) { (this.listeners[ev] || []).forEach((f) => { try { f(d); } catch (e) { console.error(e); } }); },
+};
+
+// ---------------------------------------------------------------------------
+// Bibles
+// ---------------------------------------------------------------------------
+export const BIBLE_FILES = { KJV: '/data/bible/kjv.json', MAL1910: '/data/bible/mal.json' };
+async function loadBible(id) {
+  if (ctx.bibles[id]) return ctx.bibles[id];
+  const r = await fetch(BIBLE_FILES[id]);
+  ctx.bibles[id] = new Bible(await r.json());
+  return ctx.bibles[id];
+}
+export function primaryBible() { return ctx.bibles[ctx.settings.primaryBible] || ctx.bibles.KJV; }
+export function secondaryBible() { const id = ctx.settings.secondaryBible; return id && id !== ctx.settings.primaryBible ? ctx.bibles[id] : null; }
+export function verseIndex(lang) {
+  const id = lang === 'ml' ? 'MAL1910' : 'KJV';
+  if (!ctx.indexes[id] && ctx.bibles[id]) ctx.indexes[id] = new VerseIndex(ctx.bibles[id]);
+  return ctx.indexes[id];
+}
+
+// ---------------------------------------------------------------------------
+// Item builders: everything that can be shown becomes an "item" {kind, content, label, short}
+// ---------------------------------------------------------------------------
+function themeFor(kind) {
+  const base = { ...DEFAULT_THEME, ...(ctx.settings.theme || {}) };
+  if (kind === 'song' && ctx.settings.songTheme) return { ...base, ...ctx.settings.songTheme };
+  return base;
+}
+
+export function scriptureContent(ref) {
+  const p = primaryBible(), s = secondaryBible();
+  let verses = p.passage(ref);
+  let parallel = s && ctx.settings.showParallel ? s.passage(ref) : null;
+  // the 1910 Malayalam text has a few empty verse slots; fall back to the other version
+  if (verses.every((v) => !v.text) && parallel) { verses = parallel; parallel = null; }
+  if (parallel && parallel.every((v) => !v.text)) parallel = null;
+  return {
+    ref: formatRef(ref, p.lang),
+    refAlt: s ? formatRef(ref, s.lang) : '',
+    version: p.id === 'MAL1910' ? 'സത്യവേദപുസ്തകം' : p.id,
+    verses, parallel,
+  };
+}
+
+/** A reference becomes a list of items: single verse -> whole chapter (so Next reads on); range -> chunks. */
+export function scriptureList(ref) {
+  const p = primaryBible();
+  const items = [];
+  if (ref.verse && !ref.verseEnd) {
+    const n = p.verseCount(ref.book, ref.chapter);
+    for (let v = 1; v <= n; v++) items.push(scriptureItem({ book: ref.book, chapter: ref.chapter, verse: v }));
+    return { items, index: ref.verse - 1, source: { type: 'scripture', key: `${ref.book}.${ref.chapter}` } };
+  }
+  const start = ref.verse || 1;
+  const end = ref.verseEnd || p.verseCount(ref.book, ref.chapter);
+  let cur = null, len = 0;
+  for (let v = start; v <= end; v++) {
+    const l = (p.verse(ref.book, ref.chapter, v) || '').length + (secondaryBible() && ctx.settings.showParallel ? (secondaryBible().verse(ref.book, ref.chapter, v) || '').length : 0);
+    if (cur && (len + l > 420 || v - cur.verse >= 3)) { items.push(scriptureItem(cur)); cur = null; }
+    if (!cur) { cur = { book: ref.book, chapter: ref.chapter, verse: v, verseEnd: v }; len = 0; }
+    cur.verseEnd = v; len += l;
+  }
+  if (cur) items.push(scriptureItem(cur));
+  items.forEach((it) => { if (it.ref.verseEnd === it.ref.verse) it.ref.verseEnd = null; });
+  return { items: items.map((it) => scriptureItem(it.ref)), index: 0, source: { type: 'scripture', key: refKey(ref) } };
+}
+
+export function scriptureItem(ref) {
+  const content = scriptureContent(ref);
+  return { kind: 'scripture', ref, content, label: content.ref, short: content.verses.map((v) => v.text).join(' ').slice(0, 80) };
+}
+
+export function songItems(song) {
+  const s = ctx.settings;
+  const footer = s.songFooter ? [song.title, song.author, song.ccli ? `CCLI ${song.ccli}` : '', s.ccliLicense ? `License ${s.ccliLicense}` : ''].filter(Boolean).join(' · ') : '';
+  const slides = songSlides(song, { linesPerSlide: s.linesPerSlide, lang: s.uiLang });
+  return {
+    items: slides.map((sl) => ({ kind: 'song', content: { lines: sl.lines, translation: sl.translation, footer, label: sl.label }, label: `${song.title} – ${sl.label}`, short: sl.lines.join(' / '), slide: sl })),
+    index: 0,
+    source: { type: 'song', id: song.id, title: song.title },
+    slides,
+  };
+}
+
+export function slideItem(slide, pres) {
+  let content = { ...slide };
+  if (slide.type === 'verse' && slide.ref) content.resolved = scriptureContent(slide.ref);
+  if (pres?.theme) content.theme = pres.theme;
+  const label = slide.type === 'verse' && content.resolved ? content.resolved.ref : (slide.title || slide.body || slide.type || '').slice(0, 60);
+  return { kind: 'slide', content, label: `${pres?.title || 'Slides'} – ${label}`, short: label };
+}
+
+export function presentationItems(pres) {
+  return { items: (pres.slides || []).map((s) => slideItem(s, pres)), index: 0, source: { type: 'presentation', id: pres.id, title: pres.title } };
+}
+
+// ---------------------------------------------------------------------------
+// Preview / Live engine
+// ---------------------------------------------------------------------------
+const pvMon = document.getElementById('pvMon');
+const lvMon = document.getElementById('lvMon');
+
+export function renderMonitor(el, state, mode = 'main') {
+  let scaler = el.querySelector('.scaler');
+  if (!scaler) { scaler = h('div', { class: 'scaler' }); el.append(scaler); }
+  scaler.innerHTML = frameHtml(state || { kind: 'blank', theme: themeFor('text') }, mode, { mediaBase: ctx.mediaBase });
+  const scale = () => { scaler.style.transform = `scale(${el.clientWidth / 1920})`; };
+  scale();
+  if (!el._ro) { el._ro = new ResizeObserver(scale); el._ro.observe(el); }
+  fitText(scaler);
+  tickClocks(scaler);
+}
+
+export function itemState(item) {
+  if (!item) return { kind: 'blank', theme: themeFor('text') };
+  return { kind: item.kind, content: item.content, theme: themeFor(item.kind), label: item.label };
+}
+
+export function setPreview(item, list = null) {
+  ctx.live.preview = item;
+  ctx.live.pvList = list;
+  renderMonitor(pvMon, itemState(item));
+  document.getElementById('pvLabel').textContent = item?.label || '';
+}
+
+export function goLive(item, list = undefined) {
+  const L = ctx.live;
+  if (item === undefined) { item = L.preview; list = L.pvList; }
+  if (!item) return;
+  if (list !== undefined) L.list = list;
+  if (L.list && L.list.items) {
+    const idx = L.list.items.indexOf(item);
+    if (idx >= 0) L.list.index = idx;
+  }
+  L.program = item;
+  L.special = null;
+  if (L.list?.source?.type === 'song') {
+    if (!follower.slides || L.followSource !== L.list.source.id) { follower.load(L.list.slides || [], L.list.index); L.followSource = L.list.source.id; }
+    follower.current = L.list.index;
+  }
+  sendLive();
+  // automatically advance the preview to the next item so "Go live" can be pressed again
+  if (L.list && L.list.items[L.list.index + 1]) setPreview(L.list.items[L.list.index + 1], L.list);
+  ctx.emit('live', L);
+}
+
+let feedPushed = new Set();
+function feedItemFor(item) {
+  if (!item) return null;
+  if (item.kind === 'slide') {
+    const c = item.content;
+    if (c.type === 'verse' && c.resolved) return { kind: 'scripture', key: `s:${c.resolved.ref}`, ref: c.resolved.ref, refAlt: c.resolved.refAlt, verses: c.resolved.verses, parallel: c.resolved.parallel };
+    if (c.type === 'quote') return { kind: 'excerpt', key: `q:${c.body}`, text: c.body };
+    return { kind: 'slide', key: `sl:${c.id || c.title}`, title: c.title || '', items: c.items || [], body: c.body || '' };
+  }
+  if (item.kind === 'song') {
+    const key = `song:${ctx.live.list?.source?.id}`;
+    if (feedPushed.has(key)) return null;
+    feedPushed.add(key);
+    return { kind: 'song', key, title: ctx.live.list?.source?.title || '' };
+  }
+  if (item.kind === 'text' && item.excerpt) return { kind: 'excerpt', key: `q:${item.content.body}`, text: item.content.body };
+  return null; // scripture & lexicon are added by the main process
+}
+
+export function sendLive() {
+  const L = ctx.live;
+  const item = L.special || L.program;
+  const state = item ? itemState(item) : { kind: 'blank', theme: themeFor('text') };
+  if (L.black) { state.kind = 'black'; }
+  const nextItem = L.list?.items?.[L.list.index + 1] || null;
+  state.next = nextItem ? { kind: nextItem.kind, content: nextItem.content } : null;
+  state.stage = L.stage;
+  state.caption = L.captionOn ? L.caption : null;
+  state.remoteInfo = {
+    items: (L.list?.items || []).map((it, i) => `${i + 1}. ${it.short || it.label}`.slice(0, 70)),
+    index: L.list?.index ?? -1,
+    detections: ctx.detections.slice(0, 8).map((d) => ({ label: d.label })),
+  };
+  if (!L.black && !L.special) state.feedItem = feedItemFor(L.program);
+  api.live.set(state);
+  renderMonitor(lvMon, state);
+  document.getElementById('lvLabel').textContent = L.black ? 'BLACK' : (item?.label || '');
+  renderLiveList();
+}
+
+function renderLiveList() {
+  const el = document.getElementById('liveList');
+  el.innerHTML = '';
+  const L = ctx.live;
+  (L.list?.items || []).forEach((it, i) => {
+    const row = h('div', { class: 'li' + (i === L.list.index && !L.special ? ' cur' : ''), onclick: () => goLive(it) }, h('span', { class: 'n' }, i + 1), h('span', { class: 'tx' }, it.short || it.label));
+    el.append(row);
+  });
+  el.querySelector('.cur')?.scrollIntoView({ block: 'nearest' });
+}
+
+export function next() {
+  const L = ctx.live;
+  if (L.black || L.special) { L.black = false; L.special = null; sendLive(); updateToggles(); return; }
+  if (L.list && L.list.index < L.list.items.length - 1) goLive(L.list.items[L.list.index + 1]);
+  else if (L.preview && L.preview !== L.program) goLive();
+}
+export function prev() {
+  const L = ctx.live;
+  if (L.list && L.list.index > 0) goLive(L.list.items[L.list.index - 1]);
+}
+export function black() { ctx.live.black = !ctx.live.black; sendLive(); updateToggles(); }
+export function clear() { ctx.live.black = false; ctx.live.special = null; ctx.live.program = null; ctx.live.list = null; sendLive(); updateToggles(); ctx.emit('live', ctx.live); }
+export function logo() {
+  const s = ctx.settings;
+  ctx.live.black = false;
+  ctx.live.special = { kind: 'logo', content: { text: s.logoText || s.churchName, image: s.logoImage }, label: 'Logo' };
+  sendLive(); updateToggles();
+}
+export function showSpecial(item) { ctx.live.black = false; ctx.live.special = item; sendLive(); updateToggles(); }
+
+function updateToggles() {
+  document.getElementById('btnBlack').classList.toggle('on', !!ctx.live.black);
+  document.getElementById('btnCaption').classList.toggle('on', !!ctx.live.captionOn);
+}
+
+// ---------------------------------------------------------------------------
+// Listening: transcription -> detection
+// ---------------------------------------------------------------------------
+export const follower = new SongFollower();
+let worker = null, queue = null, listener = null;
+const recentRefs = new Map();
+const songKeys = new Map();
+
+export const listening = {
+  state: 'stopped', device: '', model: '', progress: 0, level: 0, voiced: false, error: '',
+  async start(deviceId) {
+    if (!worker) {
+      worker = new Worker(new URL('../workers/asr-worker.js', import.meta.url), { type: 'module' });
+      worker.addEventListener('message', (e) => {
+        const m = e.data;
+        if (m.type === 'progress' && m.kind === 'asr') { this.progress = m.pct; this.state = 'downloading'; this.mb = m.mb; ctx.emit('listening', this); }
+        if (m.type === 'status') { if (m.status === 'ready') { this.state = listener?.running ? 'listening' : 'ready'; this.device = m.device; this.model = m.model; } else if (m.status === 'loading') this.state = 'loading'; if (m.message) toast(m.message); ctx.emit('listening', this); }
+        if (m.type === 'error') { this.error = m.message; toast(`Speech engine: ${m.message}`, true); ctx.emit('listening', this); }
+      });
+      queue = new AsrQueue(worker, (m, opts) => onTranscript(m, opts));
+      ctx.semantic.attach(worker);
+    }
+    const s = ctx.settings;
+    worker.postMessage({ type: 'load', model: s.asrModel, device: s.asrDevice });
+    listener = new Listener({
+      onSegment: (audio) => {
+        const s2 = ctx.settings;
+        const opts = { model: s2.asrModel, device: s2.asrDevice, language: s2.speechLang, task: 'transcribe', prompt: promptText() };
+        if (s2.captions === 'english' && s2.speechLang !== 'en') queue.push(audio.slice(0), { ...opts, task: 'translate', captionOnly: true });
+        queue.push(audio, opts);
+      },
+      onLevel: (lvl, voiced) => { this.level = lvl; this.voiced = voiced; ctx.emit('level', this); },
+      onState: (st) => { if (st === 'listening' && this.state === 'ready') this.state = 'listening'; ctx.emit('listening', this); },
+    });
+    await listener.start(deviceId);
+    if (this.state === 'ready' || this.state === 'stopped') this.state = this.model ? 'listening' : 'loading';
+    ctx.emit('listening', this);
+  },
+  async stop() {
+    await listener?.stop();
+    listener = null;
+    this.state = 'stopped';
+    ctx.emit('listening', this);
+    api.transcript.save((await api.feed.get()).id, ctx.transcript.map((s) => s.text).join('\n'));
+  },
+  get running() { return !!listener?.running; },
+};
+
+// Whisper "prompt": recent context + vocabulary helps it spell book names and names correctly
+function promptText() {
+  const lastWords = ctx.transcript.slice(-2).map((s) => s.text).join(' ').split(/\s+/).slice(-25).join(' ');
+  const vocab = ctx.settings.speechLang === 'ml' ? 'യേശു ക്രിസ്തു, യോഹന്നാൻ 3:16, സങ്കീർത്തനം 23, റോമർ 8:28.' : 'Jesus Christ, John 3:16, Psalm 23, Romans 8:28.';
+  return `${vocab} ${lastWords}`.trim();
+}
+
+function onTranscript(m, opts) {
+  if (m.type === 'error') return;
+  const text = (m.text || '').trim();
+  if (!text) return;
+  if (opts.captionOnly) { setCaption(text); return; }
+  const seg = { t: Date.now(), text, ms: m.ms, refs: [] };
+  ctx.transcript.push(seg);
+  if (ctx.transcript.length > 600) ctx.transcript.shift();
+  if (ctx.settings.captions === 'original') setCaption(text);
+  analyse(seg);
+  ctx.emit('transcript', seg);
+}
+
+/** Feed typed/pasted text through the same pipeline as speech (testing, or a typist without a mic). */
+export function injectTranscript(text) { onTranscript({ type: 'result', text, ms: 0 }, {}); }
+ctx.injectTranscript = injectTranscript;
+
+let captionTimer = null;
+function setCaption(text) {
+  ctx.live.caption = { text };
+  if (ctx.live.captionOn) sendLive();
+  clearTimeout(captionTimer);
+  captionTimer = setTimeout(() => { ctx.live.caption = null; if (ctx.live.captionOn) sendLive(); }, 7000);
+}
+
+function windowText(words = 40) {
+  return ctx.transcript.slice(-3).map((s) => s.text).join(' ').split(/\s+/).slice(-words).join(' ');
+}
+
+function analyse(seg) {
+  const s = ctx.settings;
+  const bible = primaryBible();
+  // 1) Direct references (also across a segment boundary: "John chapter 3" | "verse 16")
+  const prevTail = ctx.transcript.length > 1 ? ctx.transcript[ctx.transcript.length - 2].text.split(/\s+/).slice(-6).join(' ') : '';
+  const lastRef = ctx.detections.find((d) => d.ref && d.kind !== 'lexicon')?.ref;
+  const refs = findReferences(`${prevTail} ${seg.text}`, { bible, context: { lastRef } });
+  for (const r of refs) {
+    seg.refs.push(r);
+    addDetection({ ref: r, kind: r.kind, confidence: r.confidence });
+  }
+  // 2) Paraphrase / quotation without a reference (keyword search over the Bible text)
+  if (s.paraphraseDetect && !refs.length) {
+    // try the sentence just spoken first, then a wider window (quotes often span two segments)
+    for (const q of [seg.text, windowText(36)]) {
+      const idx = verseIndex(hasMalayalam(q) ? 'ml' : 'en');
+      if (!idx) break;
+      const r = idx.search(q, 3);
+      const top = r[0], ratio = top && r[1] ? top.score / r[1].score : 9;
+      if (top && ((top.confidence >= 0.6 && ratio >= 1.12) || (top.confidence >= 0.5 && ratio >= 1.3))) { addDetection({ ref: top, kind: 'keyword', confidence: top.confidence }); break; }
+    }
+  }
+  // 3) Meaning-based search (optional, needs the semantic index)
+  if (s.semanticDetect && ctx.semantic.ready && !refs.length) {
+    ctx.semantic.search(windowText(40)).then((hit) => { if (hit && hit.score >= 0.86) addDetection({ ref: hit, kind: 'semantic', confidence: Math.round(hit.score * 100) / 100 }); }).catch(() => {});
+  }
+  // 4) Greek / Hebrew word studies
+  if (s.lexiconDetect && ctx.lexicon) {
+    for (const e of ctx.lexicon.detect(windowText(20))) addDetection({ lexicon: e, kind: 'lexicon', confidence: 0.9 });
+  }
+  // 5) Songs: follow the lyrics when a song is live; otherwise suggest which song is being sung
+  const L = ctx.live;
+  if (s.songFollow && L.list?.source?.type === 'song' && !L.black) {
+    const moved = follower.update(windowText(20));
+    if (moved && L.list.items[moved.index]) goLive(L.list.items[moved.index]);
+  } else if (ctx.songs.length) {
+    const sug = identifySong(ctx.songs, windowText(30), songKeys);
+    if (sug.length) { ctx.suggestions = sug; ctx.emit('suggestions', sug); }
+  }
+}
+
+export function addDetection(d) {
+  const key = d.lexicon ? `lex:${d.lexicon.id}` : refKey(d.ref);
+  const now = Date.now();
+  if (recentRefs.has(key) && now - recentRefs.get(key) < 90_000) return;
+  recentRefs.set(key, now);
+  if (d.lexicon) {
+    d.label = `${d.lexicon.l} · ${d.lexicon.t} (${d.lexicon.id})`;
+    d.item = { kind: 'lexicon', content: d.lexicon, label: d.label, short: d.lexicon.d };
+  } else {
+    const ref = { book: d.ref.book, chapter: d.ref.chapter, verse: d.ref.verse, verseEnd: d.ref.verseEnd };
+    d.ref = ref;
+    d.list = scriptureList(ref);
+    d.item = d.list.items[d.list.index] || scriptureItem(ref);
+    if (ref.verseEnd) d.item = d.list.items[0];
+    d.label = formatRef(ref, primaryBible().lang);
+  }
+  d.t = now;
+  d.id = `${key}:${now}`;
+  ctx.detections.unshift(d);
+  if (ctx.detections.length > 40) ctx.detections.pop();
+  ctx.emit('detection', d);
+  if (ctx.settings.autoBeam && d.kind === 'direct' && d.confidence >= ctx.settings.autoBeamThreshold && d.ref?.verse) {
+    goLive(d.item, d.list);
+  } else if (!ctx.live.preview || ctx.live.preview.kind === 'scripture' || ctx.live.preview.kind === 'lexicon') {
+    setPreview(d.item, d.list || null);
+  }
+  sendRemoteInfoSoon();
+}
+let remoteTimer = null;
+function sendRemoteInfoSoon() { clearTimeout(remoteTimer); remoteTimer = setTimeout(sendLive, 50); }
+
+// ---------------------------------------------------------------------------
+// Navigation & boot
+// ---------------------------------------------------------------------------
+const VIEWS = [liveView, songsView, slidesView, bibleView, lexiconView, serviceView, notesView, settingsView];
+let current = null;
+export function show(id, arg) {
+  const v = VIEWS.find((x) => x.id === id) || VIEWS[0];
+  document.querySelectorAll('#nav button[data-view]').forEach((b) => b.classList.toggle('on', b.dataset.view === v.id));
+  const el = document.getElementById('view');
+  if (current !== v) {
+    current?.unmount?.();
+    el.innerHTML = '';
+    current = v;
+    v.mount(el, ctx);
+  }
+  v.onShow?.(arg);
+}
+ctx.show = show;
+Object.assign(ctx, { setPreview, goLive, next, prev, black, clear, logo, showSpecial, sendLive, renderMonitor, itemState, scriptureItem, scriptureList, songItems, presentationItems, slideItem, addDetection, listening, primaryBible, secondaryBible, verseIndex, loadBible, follower });
+
+function buildNav() {
+  const nav = document.getElementById('nav');
+  nav.innerHTML = '';
+  nav.append(h('div', { class: 'brand', title: 'Deepam Suite' }, 'ദീ'));
+  for (const v of VIEWS) nav.append(h('button', { 'data-view': v.id, onclick: () => show(v.id) }, h('span', { class: 'ic' }, v.icon), h('span', {}, t(v.id))));
+  document.querySelectorAll('[data-t]').forEach((el) => (el.textContent = t(el.dataset.t)));
+}
+
+function keyboard() {
+  document.addEventListener('keydown', (e) => {
+    const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName) || document.activeElement?.isContentEditable;
+    if (e.key === 'Escape') { if (typing) { document.activeElement.blur(); return; } clear(); return; }
+    if (typing) return;
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    const k = e.key;
+    if (k === 'ArrowRight' || k === 'PageDown' || k === ' ' || k === 'ArrowDown') { e.preventDefault(); next(); }
+    else if (k === 'ArrowLeft' || k === 'PageUp' || k === 'ArrowUp') { e.preventDefault(); prev(); }
+    else if (k === 'Enter') { e.preventDefault(); goLive(); }
+    else if (k === 'b' || k === 'B' || k === '.') black();
+    else if (k === 'l' || k === 'L') logo();
+    else if (/^[1-8]$/.test(k)) show(VIEWS[+k - 1].id);
+  });
+}
+
+function remote() {
+  api.onRemote((m) => {
+    if (m.cmd === 'next') next();
+    else if (m.cmd === 'prev') prev();
+    else if (m.cmd === 'black') black();
+    else if (m.cmd === 'clear') clear();
+    else if (m.cmd === 'logo') logo();
+    else if (m.cmd === 'goto' && ctx.live.list?.items[m.index]) goLive(ctx.live.list.items[m.index]);
+    else if (m.cmd === 'showDetection' && ctx.detections[m.index]) { const d = ctx.detections[m.index]; goLive(d.item, d.list || null); }
+    else if (m.cmd === 'stageMessage') { ctx.live.stage = { ...ctx.live.stage, message: m.text || '' }; sendLive(); }
+    else if (m.cmd === 'timer') { ctx.live.stage = { ...ctx.live.stage, timerEnd: Date.now() + (m.minutes || 30) * 60000 }; sendLive(); }
+  });
+}
+
+async function outputsUi() {
+  const btnP = document.getElementById('btnProj'), btnS = document.getElementById('btnStage');
+  const upd = (st) => { btnP.classList.toggle('on', st.projector); btnS.classList.toggle('on', st.stage); };
+  api.output.onChange(upd);
+  upd(await api.output.status());
+  btnP.onclick = async () => { const st = await api.output.status(); if (st.projector) api.output.close('main'); else api.output.open('main', ctx.settings.projectorDisplayId); };
+  btnS.onclick = async () => { const st = await api.output.status(); if (st.stage) api.output.close('stage'); else api.output.open('stage', ctx.settings.stageDisplayId); };
+}
+
+async function statusBar() {
+  const el = document.getElementById('statusBar');
+  const draw = (c) => {
+    const u = ctx.info.urls;
+    el.innerHTML = '';
+    el.append(
+      h('div', {}, '📱 Remote: ', h('a', { onclick: () => show('settings', 'remote') }, u.remote), ` · PIN ${ctx.settings.remotePin}`),
+      h('div', {}, `👥 Notes: ${u.notes}${c ? ` · ${c.notes} connected` : ''}`),
+      h('div', { class: 'dim' }, `OBS browser source: ${u.output.replace(u.ips[0] || '127.0.0.1', '127.0.0.1')}`),
+    );
+  };
+  draw(ctx.info.clients);
+  api.onClients(draw);
+}
+
+export async function reloadSettings() {
+  ctx.settings = await api.settings.get();
+  setLang(ctx.settings.uiLang);
+  await Promise.all([loadBible(ctx.settings.primaryBible), ctx.settings.secondaryBible ? loadBible(ctx.settings.secondaryBible) : null]);
+  return ctx.settings;
+}
+ctx.reloadSettings = reloadSettings;
+ctx.refreshSongs = async () => { ctx.songs = await api.songs.list(); songKeys.clear(); ctx.emit('songs', ctx.songs); return ctx.songs; };
+
+async function boot() {
+  document.head.append(h('style', {}, FRAME_CSS));
+  await reloadSettings();
+  ctx.info = await api.app.info();
+  ctx.mediaBase = `${ctx.info.urls.local}/media/`;
+  buildNav();
+  // load remaining data in the background
+  Promise.all([loadBible('KJV'), loadBible('MAL1910')]).then(() => { verseIndex('en'); verseIndex('ml'); });
+  fetch('/data/lexicon/strongs.json').then((r) => r.json()).then((d) => { ctx.lexicon = new Lexicon(d); ctx.emit('lexicon', ctx.lexicon); });
+  ctx.semantic = new SemanticIndex(ctx);
+  await ctx.refreshSongs();
+
+  document.getElementById('btnGoLive').onclick = () => goLive();
+  document.getElementById('btnNext').onclick = next;
+  document.getElementById('btnPrev').onclick = prev;
+  document.getElementById('btnBlack').onclick = black;
+  document.getElementById('btnClear').onclick = clear;
+  document.getElementById('btnLogo').onclick = logo;
+  document.getElementById('btnCaption').onclick = () => { ctx.live.captionOn = !ctx.live.captionOn; if (ctx.live.captionOn && ctx.settings.captions === 'off') toast('Choose a caption mode in Settings → Speech.'); sendLive(); updateToggles(); };
+  setPreview(null);
+  sendLive();
+  keyboard();
+  remote();
+  outputsUi();
+  statusBar();
+  api.displays.onChange(() => ctx.emit('displays'));
+  document.fonts.ready.then(() => { renderMonitor(pvMon, itemState(ctx.live.preview)); sendLive(); });
+  show('live');
+}
+
+boot().catch((e) => { console.error(e); document.body.innerHTML = `<pre style="color:#f88;padding:20px">Startup failed: ${e.stack || e}</pre>`; });
