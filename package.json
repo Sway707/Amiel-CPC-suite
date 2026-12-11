@@ -141,5 +141,10 @@
         ]
       }
     ]
+  },
+  "overrides": {
+    "@electron/osx-sign": {
+      "isbinaryfile": "5.0.7"
+    }
   }
 }
