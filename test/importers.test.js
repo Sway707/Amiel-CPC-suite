@@ -249,5 +249,5 @@ test('zip of mixed files and a whole folder import', async () => {
   const d = fs.mkdtempSync(path.join(tmp, 'folder-'));
   fs.mkdirSync(path.join(d, 'sub'));
   for (const f of ['x.txt', 'sub/y.sng', 'Songs.db', 'SongWords.db', 'other.db', 'pic.png', 'sub/OpenSongFile']) fs.writeFileSync(path.join(d, f), 'x');
-  assert.deepEqual(listSongFiles(d).map((f) => path.relative(d, f)).sort(), ['Songs.db', 'sub/OpenSongFile', 'sub/y.sng', 'x.txt']);
+  assert.deepEqual(listSongFiles(d).map((f) => path.relative(d, f).split(path.sep).join('/')).sort(), ['Songs.db', 'sub/OpenSongFile', 'sub/y.sng', 'x.txt']);
 });
