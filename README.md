@@ -57,7 +57,7 @@ To sign properly, set `CSC_LINK`/`CSC_KEY_PASSWORD` (and Apple notarization vari
 2. **Settings → Speech**: language **Malayalam**, **English** or **Auto**; choose the model (Small is the default; *Large v3 turbo* is the most accurate if you have a good graphics card; *Moonshine* is a very fast English-only model).
    For the fastest and most accurate Malayalam on any computer, choose the **free cloud engine**: get a free key at console.groq.com/keys, paste it, press *Test connection*. It runs Whisper Large v3 Turbo and answers in well under a second (free plan: several hours of speech per day). If the internet drops, the built-in model takes over automatically. You can also point it at your own Whisper server on the church network.
 3. **Settings → Church & remote**: church name and logo. Scan the remote QR code on a phone and enter the PIN.
-4. Optional, **Settings → AI**: paste an Anthropic API key for AI slide generation, sermon summaries and song translation. The key is encrypted with the operating system's keychain. Everything else works without it.
+4. Optional, **Settings → AI**: paste an API key for AI slide generation, sermon summaries and song translation. Any of these works: Anthropic Claude, OpenAI (ChatGPT), Google Gemini, Groq, OpenRouter, Mistral, DeepSeek or xAI Grok. The app recognises the service from the key, picks a good model, and **Save & test** checks it. **List models** lets you choose another model. Gemini and Groq have free plans. For no key at all, run a model on the computer with [Ollama](https://ollama.com) (choose *Ollama* as the service). Any other OpenAI-compatible server or proxy works too: choose *Other* and enter its address. The key is encrypted with the operating system's keychain. Everything else works without AI.
 5. Allow the **microphone** when asked (macOS: System Settings → Privacy & Security → Microphone). Allow **private network** access when the Windows firewall asks, so phones and OBS can connect.
 
 ## Using it during a service
@@ -90,7 +90,7 @@ The app runs a small server on port **4517** (it picks another port if 4517 is i
 | `/output` | Full-screen output for a second computer, a smart TV browser or an **NDI** converter (for example OBS with the NDI plugin, or NDI Screen Capture). |
 | `/lower` | Transparent lower-third for **OBS / vMix** browser sources (1920×1080). |
 | `/stage` | Stage display: current and next slide, clock, timer, messages. |
-| `/remote` | Phone remote (PIN protected). |
+| `/remote` | Phone remote (PIN protected): next/previous, black, clear, logo, stage messages and timers; **Songs**: search, add, edit and delete songs and show any slide; **Bible**: find a passage by reference (English or Malayalam) or by words and show it; **Overlays**: turn overlays on and off, and add, edit or delete name, ticker and clock overlays. Changes appear on the computer and every connected phone at once. |
 | `/notes` | Congregation notes app (can be added to the phone's home screen). |
 
 Phones must be on the same Wi-Fi as the presentation computer.
@@ -132,7 +132,7 @@ In **Show → Library → Online**, type a song name — English, Malayalam or M
 
 ## Privacy
 
-With the built-in speech engine, speech is processed on the presentation computer and audio is never uploaded. If you choose the cloud speech engine, each spoken phrase is sent to that service (Groq by default) to be written out. Other network calls: the optional model downloads, online song search when you use it, and, if you turn it on, the Anthropic API for AI features (only the text you choose to send). API keys are encrypted with the operating system's keychain.
+With the built-in speech engine, speech is processed on the presentation computer and audio is never uploaded. If you choose the cloud speech engine, each spoken phrase is sent to that service (Groq by default) to be written out. Other network calls: the optional model downloads, online song search when you use it, and, if you set it up, the AI service you chose for AI features (only the text you choose to send; nothing is sent when you use Ollama on the same computer). API keys are encrypted with the operating system's keychain.
 
 ## Data and backups
 

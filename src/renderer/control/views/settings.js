@@ -179,14 +179,66 @@ export function mount(el, c) {
             h('div', { class: 'dim', style: { fontSize: '12px', marginTop: '6px' } }, `Network addresses: ${u.ips.join(', ') || 'none (offline)'}. If phones cannot connect, allow Deepam Suite through the Windows Defender firewall / macOS firewall when asked.`)))));
 
     // ---- AI
-    const key = h('input', { type: 'password', placeholder: s.hasAnthropicKey ? 'Saved (type to replace)' : 'sk-ant-…' });
-    body.append(h('h3', {}, 'AI features (optional)'),
-      h('div', { class: 'card' },
-        h('div', { class: 'muted' }, 'AI slide design, sermon summaries for the congregation and song translation use Claude. Everything else works without it. Create a key at console.anthropic.com → API keys. The key is stored encrypted on this computer.'),
-        h('div', { class: 'row', style: { marginTop: '8px' } }, h('div', { class: 'grow' }, key),
-          h('button', { onclick: async () => { await set({ anthropicKey: key.value.trim() }, true); ctx.toast('Saved'); } }, 'Save key'),
-          s.hasAnthropicKey ? h('button', { onclick: () => set({ anthropicKey: '' }, true) }, 'Remove') : null),
-        select('Language for AI slides & summaries', 'aiLanguage', [['en', 'English'], ['ml', 'മലയാളം'], ['both', 'English + മലയാളം']])));
+    body.append(h('h3', { id: 'ai' }, 'AI features (optional)'), aiCard());
+
+    function aiCard() {
+      const card = h('div', { class: 'card' }, h('div', { class: 'muted' }, 'Loading…'));
+      ctx.api.ai.providers().then((P) => {
+        const cur = s.aiProvider || s.aiDetected || '';
+        const prov = h('select', {}, h('option', { value: '' }, 'Choose automatically from the key'), ...Object.entries(P).map(([k, v]) => h('option', { value: k }, v.label)));
+        prov.value = s.aiProvider || '';
+        const info = () => P[prov.value || cur] || {};
+        const key = h('input', { type: 'password', placeholder: s.hasAiKey ? 'Key saved — paste a new one to replace it' : 'Paste an API key from any AI service' });
+        const model = h('input', { type: 'text', value: s.aiModel || '', placeholder: 'Automatic (a good model for the service)', list: 'aiModelList' });
+        const models = h('datalist', { id: 'aiModelList' });
+        const base = h('input', { type: 'text', value: s.aiBaseUrl || '', placeholder: info().base || 'https://…/v1' });
+        const status = h('span', { class: 'muted' });
+        const getKey = h('button', { onclick: () => info().keyUrl && ctx.api.app.openExternal(info().keyUrl) }, 'Get a key ↗');
+        const syncHints = () => {
+          const p = info();
+          base.placeholder = p.base || 'https://your-server/v1';
+          getKey.disabled = !p.keyUrl;
+          baseRow.style.display = ['ollama', 'custom'].includes(prov.value) || s.aiBaseUrl ? '' : 'none';
+        };
+        // pasting a key picks the matching service
+        key.addEventListener('input', () => {
+          const k = key.value.trim();
+          const guess = /^sk-ant-/.test(k) ? 'anthropic' : /^sk-or-/.test(k) ? 'openrouter' : /^AIza/.test(k) ? 'gemini' : /^gsk_/.test(k) ? 'groq' : /^xai-/.test(k) ? 'xai' : /^sk-/.test(k) && !['deepseek', 'custom'].includes(prov.value) ? 'openai' : '';
+          if (guess && prov.value !== guess) { prov.value = guess; syncHints(); status.textContent = `Looks like a ${P[guess].label} key`; }
+        });
+        prov.onchange = syncHints;
+        const baseRow = h('div', {}, h('label', {}, 'Server address (only for Ollama, other servers, or a proxy)'), base);
+        const save = async () => {
+          const patch = { aiProvider: prov.value, aiModel: model.value.trim(), aiBaseUrl: base.value.trim() };
+          if (key.value.trim()) patch.aiKey = key.value.trim();
+          await ctx.api.settings.set(patch); await ctx.reloadSettings();
+          key.value = ''; key.placeholder = 'Key saved — paste a new one to replace it';
+        };
+        card.innerHTML = '';
+        card.append(
+          h('div', { class: 'muted' }, 'AI slide design, sermon summaries for the congregation and song translation. Use a key from any of these services: Anthropic Claude, OpenAI (ChatGPT), Google Gemini, Groq, OpenRouter, Mistral, DeepSeek or xAI Grok — or a model running on this computer with Ollama (no key, works offline), or any OpenAI-compatible server. Gemini and Groq have free plans. Everything else in the app works without AI. Keys are stored encrypted on this computer.'),
+          h('div', { class: 'split', style: { marginTop: '8px' } }, h('div', {}, h('label', {}, 'AI service'), prov), h('div', {}, h('label', {}, 'Model'), model, models)),
+          h('label', {}, 'API key'), h('div', { class: 'row' }, h('div', { class: 'grow' }, key), getKey),
+          baseRow,
+          h('div', { class: 'row wrap', style: { marginTop: '10px' } },
+            h('button', { class: 'primary', onclick: async () => { await save(); ctx.toast('AI settings saved'); } }, 'Save'),
+            h('button', { onclick: async () => {
+              await save(); status.textContent = 'Testing…';
+              try { const r = await ctx.api.ai.test(); status.textContent = `✓ Working — ${P[r.provider]?.label || r.provider}, model ${r.model} (${(r.ms / 1000).toFixed(1)} s)`; }
+              catch (e) { status.textContent = `✗ ${String(e.message).replace(/^Error invoking remote method '[^']+': (Error: )?/, '')}`; }
+            } }, 'Save & test'),
+            h('button', { onclick: async () => {
+              await save(); status.textContent = 'Getting the model list…';
+              try { const ids = await ctx.api.ai.models(); models.innerHTML = ''; ids.forEach((id) => models.append(h('option', { value: id }))); status.textContent = `${ids.length} models available — click the Model box to choose one`; }
+              catch (e) { status.textContent = `✗ ${String(e.message).replace(/^Error invoking remote method '[^']+': (Error: )?/, '')}`; }
+            } }, 'List models'),
+            s.hasAiKey ? h('button', { onclick: async () => { await set({ aiKey: '', anthropicKey: '' }, true); ctx.toast('Key removed'); } }, 'Remove key') : null),
+          h('div', { style: { marginTop: '6px' } }, status),
+          select('Language for AI slides & summaries', 'aiLanguage', [['en', 'English'], ['ml', 'മലയാളം'], ['both', 'English + മലയാളം']]));
+        syncHints();
+      });
+      return card;
+    }
 
     // ---- Interface & data
     body.append(h('h3', {}, 'Interface & data'),

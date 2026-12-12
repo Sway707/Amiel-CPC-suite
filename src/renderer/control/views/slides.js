@@ -95,7 +95,7 @@ export function mount(el, c) {
       notes,
       h('div', { class: 'row wrap', style: { marginTop: '8px' } },
         h('button', { onclick: genOffline }, '⚙ ' + t('generate')),
-        h('button', { onclick: (e) => genAI(e.currentTarget), title: 'Uses Claude with your Anthropic API key (Settings → AI)' }, '✨ ' + t('generateAI')), aiLang,
+        h('button', { onclick: (e) => genAI(e.currentTarget), title: 'Uses the AI service set up in Settings → AI' }, '✨ ' + t('generateAI')), aiLang,
         h('span', { class: 'sp' }), h('label', { class: 'inline' }, mang, t('manglish')),
         h('button', { onclick: () => addSlide('title') }, '+ Title'), h('button', { onclick: () => addSlide('bullets') }, '+ Points'),
         h('button', { onclick: () => addSlide('verse') }, '+ Verse'), h('button', { onclick: () => addSlide('quote') }, '+ Quote'), h('button', { onclick: () => addSlide('text') }, '+ Text'),

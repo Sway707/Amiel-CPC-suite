@@ -56,7 +56,7 @@ export function mount(el, c) {
       h('h3', {}, 'This service'), h('label', {}, 'Title'), title, h('label', {}, 'Outline'), outline,
       h('label', {}, 'Quick excerpt'), excerpt,
       h('h3', {}, 'After the sermon'),
-      h('div', { class: 'row' }, h('button', { onclick: (e) => gen(e.currentTarget), title: 'Uses Claude with your Anthropic API key' }, '✨ Draft summary from transcript'), lang, h('span', { class: 'sp' }), h('button', { class: 'primary', onclick: save }, 'Publish to phones')),
+      h('div', { class: 'row' }, h('button', { onclick: (e) => gen(e.currentTarget), title: 'Uses the AI service set up in Settings → AI' }, '✨ Draft summary from transcript'), lang, h('span', { class: 'sp' }), h('button', { class: 'primary', onclick: save }, 'Publish to phones')),
       summary,
       h('h3', {}, 'Live feed'),
       ...(feed.items || []).slice().reverse().map((it) => h('div', { class: 'card', style: { padding: '8px 12px', marginBottom: '6px' } },

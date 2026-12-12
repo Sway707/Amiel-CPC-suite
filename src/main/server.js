@@ -120,6 +120,7 @@ export class LiveServer {
     ws.on('pong', () => { ws.isAlive = true; });
     ws.on('close', () => this.clients.delete(ws));
     ws.on('message', (data) => {
+      if (data.length > 256 * 1024) return; // a song is far smaller than this
       let msg; try { msg = JSON.parse(data); } catch { return; }
       if (msg.type === 'hello') {
         ws.role = msg.role || 'viewer';
@@ -133,6 +134,13 @@ export class LiveServer {
       } else if (msg.type === 'cmd') {
         if (!ws.authed) { ws.send(JSON.stringify({ type: 'auth', ok: false })); return; }
         this.onRemote(msg);
+      } else if (msg.type === 'req') {
+        // request/response calls from the phone remote: songs, Bible, overlays (PIN required)
+        const reply = (o) => { if (ws.readyState === 1) ws.send(JSON.stringify({ type: 'res', id: msg.id, ...o })); };
+        if (!ws.authed) { reply({ ok: false, error: 'Enter the PIN first' }); return; }
+        if (typeof msg.op !== 'string' || msg.op.length > 40) { reply({ ok: false, error: 'Bad request' }); return; }
+        Promise.resolve(this.onRequest ? this.onRequest(msg.op, msg.args || {}) : Promise.reject(new Error('Not available')))
+          .then((data) => reply({ ok: true, data }), (e) => reply({ ok: false, error: e?.message || String(e) }));
       }
     });
     if (!this.pinger) {

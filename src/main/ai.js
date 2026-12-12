@@ -1,20 +1,126 @@
-// Optional AI features powered by Claude (needs the church's own Anthropic API key, set in Settings).
-// Everything else in the app works offline without this.
+// Optional AI features (slide design, sermon summaries, song translation).
+// Works with an API key from any of these services; everything else in the app works offline without it.
+//   Anthropic Claude (native API), and through the OpenAI-compatible chat API: OpenAI, Google Gemini,
+//   Groq, OpenRouter, Mistral, DeepSeek, xAI Grok, Ollama on this computer, or any other compatible server.
 import Anthropic from '@anthropic-ai/sdk';
 
-const MODEL = 'claude-opus-5-5';
+const CLAUDE_MODEL = 'claude-opus-5-5';
 
-function client(apiKey) {
-  if (!apiKey) throw new Error('Add an Anthropic API key in Settings → AI to use this feature.');
-  return new Anthropic({ apiKey });
+// prefer: tried in order when no model is chosen; if none is offered by the service, the first
+// chat model it lists is used. Model names change often, so the list from the service wins.
+export const AI_PROVIDERS = {
+  anthropic: { label: 'Anthropic Claude', keyUrl: 'https://console.anthropic.com/settings/keys', keyHint: 'sk-ant-…', native: true },
+  openai: { label: 'OpenAI (ChatGPT)', base: 'https://api.openai.com/v1', keyUrl: 'https://platform.openai.com/api-keys', keyHint: 'sk-…', prefer: ['gpt-5-mini', 'gpt-5', 'gpt-4.1-mini', 'gpt-4o-mini'] },
+  gemini: { label: 'Google Gemini', base: 'https://generativelanguage.googleapis.com/v1beta/openai', keyUrl: 'https://aistudio.google.com/apikey', keyHint: 'AIza…', prefer: ['gemini-2.5-flash', 'gemini-2.5-pro', 'gemini-2.0-flash'] },
+  groq: { label: 'Groq', base: 'https://api.groq.com/openai/v1', keyUrl: 'https://console.groq.com/keys', keyHint: 'gsk_…', prefer: ['llama-3.3-70b-versatile', 'openai/gpt-oss-120b'] },
+  openrouter: { label: 'OpenRouter (many models)', base: 'https://openrouter.ai/api/v1', keyUrl: 'https://openrouter.ai/keys', keyHint: 'sk-or-…', prefer: ['openrouter/auto'] },
+  mistral: { label: 'Mistral', base: 'https://api.mistral.ai/v1', keyUrl: 'https://console.mistral.ai/api-keys', keyHint: '', prefer: ['mistral-large-latest', 'mistral-medium-latest', 'mistral-small-latest'] },
+  deepseek: { label: 'DeepSeek', base: 'https://api.deepseek.com/v1', keyUrl: 'https://platform.deepseek.com/api_keys', keyHint: 'sk-…', prefer: ['deepseek-chat'] },
+  xai: { label: 'xAI Grok', base: 'https://api.x.ai/v1', keyUrl: 'https://console.x.ai', keyHint: 'xai-…', prefer: ['grok-4', 'grok-3', 'grok-3-mini'] },
+  ollama: { label: 'Ollama (runs on this computer, no key)', base: 'http://localhost:11434/v1', keyUrl: 'https://ollama.com/download', keyHint: 'no key needed', prefer: [] },
+  custom: { label: 'Other OpenAI-compatible server', base: '', keyHint: '', prefer: [] },
+};
+
+/** Guess the service from the shape of a pasted key. */
+export function detectProvider(key) {
+  const k = String(key || '').trim();
+  if (/^sk-ant-/.test(k)) return 'anthropic';
+  if (/^sk-or-/.test(k)) return 'openrouter';
+  if (/^AIza/.test(k)) return 'gemini';
+  if (/^gsk_/.test(k)) return 'groq';
+  if (/^xai-/.test(k)) return 'xai';
+  if (/^sk-/.test(k)) return 'openai';
+  return '';
 }
 
-function textOf(msg) {
-  if (msg.stop_reason === 'refusal') throw new Error('The AI declined this request.');
-  return msg.content.filter((b) => b.type === 'text').map((b) => b.text).join('');
+/** cfg: {provider, key, model, baseUrl} */
+function resolve(cfg = {}) {
+  const provider = AI_PROVIDERS[cfg.provider] ? cfg.provider : detectProvider(cfg.key) || 'anthropic';
+  const p = AI_PROVIDERS[provider];
+  const base = String(cfg.baseUrl || p.base || '').trim().replace(/\/+$/, '');
+  if (!cfg.key && provider !== 'ollama' && provider !== 'custom') throw new Error('Add an AI API key in Settings → AI to use this feature.');
+  if (!p.native && !base) throw new Error('Enter the server address in Settings → AI.');
+  return { provider, p, base, key: String(cfg.key || '').trim(), model: String(cfg.model || '').trim() };
 }
 
-function describeError(e) {
+const friendly = (status, msg) => {
+  if (status === 401 || status === 403) return new Error('The AI API key was rejected. Check it in Settings → AI.');
+  if (status === 429) return new Error('The AI service is busy or the free limit was reached. Try again in a minute.');
+  if (status === 404) return new Error(`The AI model was not found (${msg}). Choose another model in Settings → AI.`);
+  return new Error(`AI service error ${status || ''}: ${msg}`.trim());
+};
+
+// ---------------------------------------------------------------------------------- OpenAI-compatible
+const modelCache = new Map();
+
+export async function listModels(cfg) {
+  const r = resolve(cfg);
+  if (r.p.native) {
+    const page = await new Anthropic({ apiKey: r.key, ...(r.base ? { baseURL: r.base } : {}) }).models.list({ limit: 100 }).catch((e) => { throw describeAnthropic(e); });
+    return page.data.map((m) => m.id);
+  }
+  const res = await fetch(`${r.base}/models`, { headers: r.key ? { Authorization: `Bearer ${r.key}` } : {}, signal: AbortSignal.timeout(15000) })
+    .catch((e) => { throw new Error(`Could not reach ${r.base} (${e.cause?.code || e.message}).`); });
+  if (!res.ok) throw friendly(res.status, await res.text().catch(() => ''));
+  const j = await res.json();
+  const ids = (j.data || j.models || []).map((m) => String(m.id || m.name || '').replace(/^models\//, '')).filter(Boolean);
+  // only models that can chat
+  return ids.filter((id) => !/embed|whisper|tts|dall-e|image|audio|realtime|moderation|transcribe|rerank|guard|vision-preview|search|computer-use|aqa|imagen|veo/i.test(id));
+}
+
+async function pickModel(r) {
+  if (r.model) return r.model;
+  const key = `${r.provider}|${r.base}`;
+  if (modelCache.has(key)) return modelCache.get(key);
+  let chosen = r.p.prefer?.[0] || '';
+  try {
+    const ids = await listModels({ provider: r.provider, key: r.key, baseUrl: r.base });
+    chosen = r.p.prefer.find((m) => ids.includes(m)) || ids[0] || chosen;
+  } catch { /* use the first preference */ }
+  if (!chosen) throw new Error('Choose a model in Settings → AI.');
+  modelCache.set(key, chosen);
+  return chosen;
+}
+
+/** Pull the first JSON object out of a reply (some models wrap it in ``` fences or add a sentence). */
+export function extractJson(text) {
+  const t = String(text || '').replace(/^\s*```(?:json)?\s*|\s*```\s*$/g, '');
+  try { return JSON.parse(t); } catch { /* look inside */ }
+  const start = t.indexOf('{');
+  for (let end = t.lastIndexOf('}'); start >= 0 && end > start; end = t.lastIndexOf('}', end - 1)) {
+    try { return JSON.parse(t.slice(start, end + 1)); } catch { /* shorter */ }
+  }
+  throw new Error('The AI reply was not in the expected format. Try again, or choose a stronger model.');
+}
+
+async function chatCompat(r, { system, user, schema, maxTokens }) {
+  const model = await pickModel(r);
+  const sys = schema ? `${system}\n\nReply with only a JSON object (no other text) that matches this JSON Schema:\n${JSON.stringify(schema)}` : system;
+  const body = { model, messages: [{ role: 'system', content: sys }, { role: 'user', content: user }], max_tokens: maxTokens };
+  if (schema) body.response_format = { type: 'json_object' };
+  const call = async (b) => fetch(`${r.base}/chat/completions`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...(r.key ? { Authorization: `Bearer ${r.key}` } : {}), ...(r.provider === 'openrouter' ? { 'X-Title': 'Deepam Suite' } : {}) },
+    body: JSON.stringify(b),
+    signal: AbortSignal.timeout(180000),
+  }).catch((e) => { throw new Error(`Could not reach the AI service (${e.cause?.code || e.message}). Check the internet connection.`); });
+  let res = await call(body);
+  if (res.status === 400) {
+    // some servers do not know response_format or max_tokens: retry with the plainest request
+    const msg = await res.text().catch(() => '');
+    if (/response_format|max_tokens|json/i.test(msg)) { const { response_format: _a, max_tokens: _b, ...plain } = body; res = await call({ ...plain, max_completion_tokens: maxTokens }); if (res.status === 400) res = await call(plain); }
+    else throw friendly(400, msg.slice(0, 300));
+  }
+  if (!res.ok) throw friendly(res.status, (await res.text().catch(() => '')).slice(0, 300));
+  const j = await res.json();
+  const choice = j.choices?.[0];
+  const text = typeof choice?.message?.content === 'string' ? choice.message.content : (choice?.message?.content || []).map((c) => c.text || '').join('');
+  if (!text && choice?.finish_reason === 'content_filter') throw new Error('The AI declined this request.');
+  return schema ? extractJson(text) : text.trim();
+}
+
+// ---------------------------------------------------------------------------------- Anthropic
+function describeAnthropic(e) {
   if (e instanceof Anthropic.AuthenticationError) return new Error('The Anthropic API key was rejected. Check it in Settings → AI.');
   if (e instanceof Anthropic.RateLimitError) return new Error('The AI service is busy (rate limited). Try again in a minute.');
   if (e instanceof Anthropic.APIConnectionError) return new Error('Could not reach the AI service. Check the internet connection.');
@@ -22,6 +128,46 @@ function describeError(e) {
   return e;
 }
 
+function claudeText(msg) {
+  if (msg.stop_reason === 'refusal') throw new Error('The AI declined this request.');
+  return msg.content.filter((b) => b.type === 'text').map((b) => b.text).join('');
+}
+
+async function chatClaude(r, { system, user, schema, maxTokens, effort }) {
+  const model = r.model || CLAUDE_MODEL;
+  const isDefault = model === CLAUDE_MODEL;
+  const params = {
+    model,
+    max_tokens: maxTokens,
+    system,
+    messages: [{ role: 'user', content: user }],
+    output_config: { ...(isDefault ? { effort } : {}), ...(schema ? { format: { type: 'json_schema', schema } } : {}) },
+  };
+  if (!Object.keys(params.output_config).length) delete params.output_config;
+  const client = new Anthropic({ apiKey: r.key, ...(r.base ? { baseURL: r.base } : {}) });
+  try {
+    const stream = isDefault
+      ? client.beta.messages.stream({ ...params, betas: ['server-side-fallback-2026-07-01'], fallbacks: 'default' })
+      : client.messages.stream(params);
+    const text = claudeText(await stream.finalMessage());
+    return schema ? extractJson(text) : text;
+  } catch (e) { throw describeAnthropic(e); }
+}
+
+/** One request to whichever service is set up. Returns text, or the parsed object when a schema is given. */
+export async function aiChat(cfg, req) {
+  const r = resolve(cfg);
+  return r.p.native ? chatClaude(r, req) : chatCompat(r, req);
+}
+
+export async function aiTest(cfg) {
+  const started = Date.now();
+  const r = resolve(cfg);
+  const out = await aiChat(cfg, { system: 'You are a connection test.', user: 'Reply with the single word OK.', maxTokens: 400, effort: 'low' });
+  return { ok: true, reply: String(out).slice(0, 40), ms: Date.now() - started, provider: r.provider, model: r.p.native ? r.model || CLAUDE_MODEL : await pickModel(r) };
+}
+
+// ---------------------------------------------------------------------------------- features
 const SLIDES_SCHEMA = {
   type: 'object',
   additionalProperties: false,
@@ -47,54 +193,44 @@ const SLIDES_SCHEMA = {
   },
 };
 
+const SLIDE_TYPES = new Set(['title', 'bullets', 'quote', 'verse', 'text']);
+function cleanSlides(list) {
+  return (Array.isArray(list) ? list : []).map((s) => ({
+    type: SLIDE_TYPES.has(s?.type) ? s.type : 'text',
+    title: String(s?.title || ''), subtitle: String(s?.subtitle || ''), body: String(s?.body || ''),
+    items: Array.isArray(s?.items) ? s.items.map(String) : [], attribution: String(s?.attribution || ''), reference: String(s?.reference || ''),
+  }));
+}
+
 /** Sermon notes -> designed slide list. language: 'en' | 'ml' | 'both' */
-export async function aiSlides({ apiKey, notes, language = 'en', style = '' }) {
+export async function aiSlides({ cfg, notes, language = 'en', style = '' }) {
   const lang = language === 'ml' ? 'Malayalam (മലയാളം, Unicode script)' : language === 'both' ? 'English, with Malayalam (Unicode script) given as the subtitle of each title slide and alongside key points' : 'English';
-  try {
-    const stream = client(apiKey).beta.messages.stream({
-      model: MODEL,
-      max_tokens: 32000,
-      betas: ['server-side-fallback-2026-07-01'],
-      fallbacks: 'default',
-      output_config: { effort: 'medium', format: { type: 'json_schema', schema: SLIDES_SCHEMA } },
-      system: 'You turn a pastor\'s sermon notes into clear projector slides for a church service. Keep every slide short enough to read from the back of a room: at most 4 bullets of a few words each, titles under 8 words. Keep the preacher\'s own wording and order. Put each scripture reference on its own slide of type "verse" with the reference in the "reference" field and nothing else (the app fills in the verse text). Use "quote" for memorable lines. Fill unused fields with empty strings or empty arrays.',
-      messages: [{ role: 'user', content: `Slide language: ${lang}.${style ? ` Style notes: ${style}.` : ''}\n\nSermon notes:\n${notes}` }],
-    });
-    const msg = await stream.finalMessage();
-    return JSON.parse(textOf(msg)).slides;
-  } catch (e) { throw describeError(e); }
+  const out = await aiChat(cfg, {
+    maxTokens: 32000, effort: 'medium', schema: SLIDES_SCHEMA,
+    system: 'You turn a pastor\'s sermon notes into clear projector slides for a church service. Keep every slide short enough to read from the back of a room: at most 4 bullets of a few words each, titles under 8 words. Keep the preacher\'s own wording and order. Put each scripture reference on its own slide of type "verse" with the reference in the "reference" field and nothing else (the app fills in the verse text). Use "quote" for memorable lines. Fill unused fields with empty strings or empty arrays.',
+    user: `Slide language: ${lang}.${style ? ` Style notes: ${style}.` : ''}\n\nSermon notes:\n${notes}`,
+  });
+  return cleanSlides(out.slides);
 }
 
 /** Live transcript -> congregation notes (summary, key points, scriptures, reflection questions). */
-export async function aiSermonNotes({ apiKey, transcript, title = '', language = 'en', scriptures = [] }) {
+export async function aiSermonNotes({ cfg, transcript, title = '', language = 'en', scriptures = [] }) {
   const lang = language === 'ml' ? 'Malayalam (Unicode script)' : language === 'both' ? 'English followed by a Malayalam (Unicode script) version' : 'English';
-  try {
-    const stream = client(apiKey).beta.messages.stream({
-      model: MODEL,
-      max_tokens: 16000,
-      betas: ['server-side-fallback-2026-07-01'],
-      fallbacks: 'default',
-      output_config: { effort: 'medium' },
-      system: 'You write sermon notes for church members to read after the service. Be faithful to what the preacher actually said; do not add doctrine or points they did not make. Use short Markdown sections: "Summary" (3-5 sentences), "Key points" (bullets), "Scriptures" (the references read), "Reflect" (3 questions for personal or small-group reflection), "This week" (one practical step). The transcript is machine speech recognition and may contain errors: silently correct obvious ones.',
-      messages: [{ role: 'user', content: `Write the notes in ${lang}.\nSermon title: ${title || '(untitled)'}\nScriptures shown during the service: ${scriptures.join('; ') || 'none'}\n\nTranscript:\n${transcript}` }],
-    });
-    return textOf(await stream.finalMessage());
-  } catch (e) { throw describeError(e); }
+  return aiChat(cfg, {
+    maxTokens: 16000, effort: 'medium',
+    system: 'You write sermon notes for church members to read after the service. Be faithful to what the preacher actually said; do not add doctrine or points they did not make. Use short Markdown sections: "Summary" (3-5 sentences), "Key points" (bullets), "Scriptures" (the references read), "Reflect" (3 questions for personal or small-group reflection), "This week" (one practical step). The transcript is machine speech recognition and may contain errors: silently correct obvious ones.',
+    user: `Write the notes in ${lang}.\nSermon title: ${title || '(untitled)'}\nScriptures shown during the service: ${scriptures.join('; ') || 'none'}\n\nTranscript:\n${transcript}`,
+  });
 }
 
 /** Translate song lyrics between Malayalam and English, keeping line structure for parallel display. */
-export async function aiTranslateLines({ apiKey, lines, to = 'en' }) {
-  try {
-    const msg = await client(apiKey).beta.messages.create({
-      model: MODEL,
-      max_tokens: 16000,
-      betas: ['server-side-fallback-2026-07-01'],
-      fallbacks: 'default',
-      output_config: { effort: 'low', format: { type: 'json_schema', schema: { type: 'object', additionalProperties: false, required: ['lines'], properties: { lines: { type: 'array', items: { type: 'string' } } } } } },
-      system: 'You translate Christian worship song lyrics for display under the original line on a projector. Return exactly one translated line per input line, natural and singable, keeping the meaning.',
-      messages: [{ role: 'user', content: `Translate into ${to === 'ml' ? 'Malayalam (Unicode script)' : 'English'}:\n${JSON.stringify(lines)}` }],
-    });
-    const out = JSON.parse(textOf(msg)).lines;
-    return lines.map((_, i) => out[i] || '');
-  } catch (e) { throw describeError(e); }
+export async function aiTranslateLines({ cfg, lines, to = 'en' }) {
+  const out = await aiChat(cfg, {
+    maxTokens: 16000, effort: 'low',
+    schema: { type: 'object', additionalProperties: false, required: ['lines'], properties: { lines: { type: 'array', items: { type: 'string' } } } },
+    system: 'You translate Christian worship song lyrics for display under the original line on a projector. Return exactly one translated line per input line, natural and singable, keeping the meaning.',
+    user: `Translate into ${to === 'ml' ? 'Malayalam (Unicode script)' : 'English'}:\n${JSON.stringify(lines)}`,
+  });
+  const arr = Array.isArray(out?.lines) ? out.lines : [];
+  return lines.map((_, i) => String(arr[i] || ''));
 }

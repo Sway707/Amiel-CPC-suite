@@ -1,0 +1,145 @@
+// What the phone remote can do (after the PIN): find, add, edit and delete songs; put songs,
+// Bible passages and overlays on the screen; create, edit and delete text overlays.
+import { searchSongs, lyricsToText } from '../../shared/songs.js';
+import { formatLyrics, guessTitle } from '../../shared/lyricsformat.js';
+import { findReferences, formatRef } from '../../shared/bible.js';
+import { OVERLAY_POSITIONS } from '../../shared/render.js';
+
+const str = (v, max = 200) => String(v ?? '').slice(0, max).trim();
+const ML = /[ഀ-ൿ]/;
+
+export function serveRemote(ctx, { goLive, songItems, scriptureList, toggleOverlay, clearOverlays, sendLive }) {
+  const api = ctx.api;
+  const songSummary = (s) => ({ id: s.id, title: s.title, author: s.author || '', language: s.language, first: s.sections?.[0]?.lines?.[0] || '' });
+  const findSong = (id) => { const s = ctx.songs.find((x) => x.id === id); if (!s) throw new Error('That song no longer exists'); return s; };
+  const overlaySummary = (o) => ({ id: o.id, name: o.name || o.text || o.type, type: o.type, text: o.text || '', sub: o.sub || '', position: o.position || 'lower', on: ctx.live.overlayIds.includes(o.id) });
+  const isLive = (source) => ctx.live.program && ctx.live.list?.source && JSON.stringify(ctx.live.list.source) === JSON.stringify(source);
+
+  const ops = {
+    // ---------------------------------------------------------------- songs
+    'songs.search': ({ q }) => searchSongs(ctx.songs, str(q), ctx.songKeys, 80).map(songSummary),
+
+    'songs.get': ({ id }) => {
+      const s = findSong(id);
+      const list = songItems(s);
+      return {
+        ...songSummary(s), ccli: s.ccli || '', key: s.key || '',
+        lyrics: lyricsToText(s, ctx.settings.uiLang === 'ml' ? 'ml' : 'en'),
+        slides: list.items.map((it) => ({ label: it.slide?.label || '', text: (it.content.lines || []).join('\n') })),
+        liveIndex: isLive(list.source) ? ctx.live.list.index : -1,
+      };
+    },
+
+    'songs.save': async ({ id, title, author, lyrics }) => {
+      const text = String(lyrics ?? '').slice(0, 30000);
+      const f = formatLyrics(text);
+      if (!f.sections.length) throw new Error('Type the words of the song first');
+      const old = id ? findSong(id) : null;
+      const saved = await api.songs.save({
+        ...(old || {}),
+        title: str(title, 200) || old?.title || guessTitle(f.sections),
+        author: str(author, 200),
+        sections: f.sections, order: f.order,
+        source: old?.source || 'remote',
+      });
+      await ctx.refreshSongs(); // tells the phones too
+      // if this song is on screen, refresh what is showing
+      const list = songItems(saved);
+      if (isLive(list.source)) { list.index = Math.min(ctx.live.list.index, list.items.length - 1); goLive(list.items[list.index], list); }
+      return songSummary(saved);
+    },
+
+    'songs.delete': async ({ id }) => {
+      const s = findSong(id);
+      await api.songs.delete(s.id);
+      await ctx.refreshSongs();
+      return { deleted: s.title };
+    },
+
+    'songs.present': ({ id, index = 0 }) => {
+      const list = songItems(findSong(id));
+      if (!list.items.length) throw new Error('This song has no words');
+      list.index = Math.max(0, Math.min(list.items.length - 1, +index || 0));
+      goLive(list.items[list.index], list);
+      return { label: list.items[list.index].label };
+    },
+
+    // ---------------------------------------------------------------- Bible
+    'bible.search': ({ q }) => {
+      const text = str(q, 300);
+      if (!text) return [];
+      const bible = ctx.primaryBible();
+      const out = [];
+      const seen = new Set();
+      const add = (ref, b) => {
+        const key = `${ref.book}.${ref.chapter}.${ref.verse || ''}.${ref.verseEnd || ''}`;
+        if (seen.has(key)) return;
+        seen.add(key);
+        out.push({ ref, label: formatRef(ref, b.lang), text: (b.verse(ref.book, ref.chapter, ref.verse || 1) || '').slice(0, 160) });
+      };
+      for (const r of findReferences(text, { bible }).slice(0, 5)) add({ book: r.book, chapter: r.chapter, verse: r.verse || null, verseEnd: r.verseEnd || null }, bible);
+      // words from a verse
+      const idx = ctx.verseIndex(ML.test(text) ? 'ml' : 'en');
+      const b = ctx.bibles[ML.test(text) ? 'MAL1910' : 'KJV'] || bible;
+      if (idx && text.split(/\s+/).length >= 2) for (const r of idx.search(text, 10, 1)) add({ book: r.book, chapter: r.chapter, verse: r.verse, verseEnd: null }, b);
+      return out.slice(0, 15);
+    },
+
+    'bible.present': ({ ref }) => {
+      const r = { book: str(ref?.book, 20), chapter: +ref?.chapter || 1, verse: ref?.verse ? +ref.verse : null, verseEnd: ref?.verseEnd ? +ref.verseEnd : null };
+      if (!ctx.primaryBible().verseCount(r.book, r.chapter)) throw new Error('That passage was not found');
+      const list = scriptureList(r);
+      goLive(list.items[list.index || 0], list);
+      return { label: list.items[list.index || 0].label };
+    },
+
+    // ---------------------------------------------------------------- overlays
+    'overlays.list': () => ({ overlays: ctx.overlays.map(overlaySummary), positions: OVERLAY_POSITIONS }),
+
+    'overlays.toggle': ({ id, on }) => {
+      if (!ctx.overlays.some((o) => o.id === id)) throw new Error('That overlay no longer exists');
+      toggleOverlay(id, on == null ? undefined : !!on);
+      return overlaySummary(ctx.overlays.find((o) => o.id === id));
+    },
+
+    'overlays.clear': () => { clearOverlays(); return true; },
+
+    'overlays.save': async ({ id, type, name, text, sub, position, show }) => {
+      const old = id ? ctx.overlays.find((o) => o.id === id) : null;
+      if (id && !old) throw new Error('That overlay no longer exists');
+      const t = ['text', 'ticker', 'clock'].includes(type) ? type : old?.type || 'text';
+      if (old && !['text', 'ticker', 'clock'].includes(old.type)) throw new Error('Edit this kind of overlay on the computer');
+      if (t !== 'clock' && !str(text, 500)) throw new Error('Type the text first');
+      const o = {
+        ...(old || { color: '#ffffff', bg: t === 'clock' ? 'transparent' : 'rgba(8,12,28,0.85)', size: t === 'clock' ? 48 : undefined }),
+        id: old?.id || `ov_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`,
+        type: t, name: str(name, 80) || str(text, 40) || t,
+        text: str(text, 500), sub: str(sub, 200),
+        position: OVERLAY_POSITIONS[position] ? position : old?.position || (t === 'ticker' ? 'top' : t === 'clock' ? 'tr' : 'lower'),
+      };
+      await api.overlays.save(o);
+      await ctx.refreshOverlays();
+      if (show) toggleOverlay(o.id, true); else sendLive();
+      return overlaySummary(o);
+    },
+
+    'overlays.delete': async ({ id }) => {
+      if (!ctx.overlays.some((o) => o.id === id)) throw new Error('That overlay no longer exists');
+      toggleOverlay(id, false);
+      await api.overlays.delete(id);
+      await ctx.refreshOverlays();
+      sendLive();
+      return true;
+    },
+  };
+
+  api.remoteApi.serve(async (op, args) => {
+    const fn = ops[op];
+    if (!fn) throw new Error(`Unknown request ${op}`);
+    return fn(args && typeof args === 'object' ? args : {});
+  });
+  // keep every phone in step when something changes on the computer
+  ctx.on('overlays', () => api.remoteApi.changed('overlays'));
+  ctx.on('songs', () => api.remoteApi.changed('songs'));
+  return ops;
+}

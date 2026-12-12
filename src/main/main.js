@@ -8,7 +8,7 @@ import { LiveServer } from './server.js';
 import { importFile, IMPORT_FILTERS, listSongFiles } from './importers/index.js';
 import { searchOnline, fetchOnline } from './online.js';
 import { cloudTranscribe, CLOUD_DEFAULTS } from './cloudasr.js';
-import { aiSlides, aiSermonNotes, aiTranslateLines } from './ai.js';
+import { aiSlides, aiSermonNotes, aiTranslateLines, aiTest, listModels, AI_PROVIDERS, detectProvider } from './ai.js';
 import { newSong } from '../shared/songs.js';
 import { DEFAULT_THEME } from '../shared/render.js';
 
@@ -55,7 +55,11 @@ const DEFAULT_SETTINGS = {
   logoImage: '',
   theme: DEFAULT_THEME,
   songTheme: null,
-  anthropicKey: '',
+  anthropicKey: '', // older versions kept the Claude key here; still used
+  aiProvider: '', // see AI_PROVIDERS in ai.js; '' = guess from the key
+  aiKey: '',
+  aiModel: '', // '' = a good default for the service
+  aiBaseUrl: '', // only for Ollama / other servers, or to override the address
   aiLanguage: 'en',
   linesPerSlide: 0,
   songFooter: true,
@@ -77,7 +81,15 @@ function saveSettings(patch) {
   store.set('settings', { ...cur, ...patch });
   return publicSettings();
 }
-const SECRET_KEYS = ['anthropicKey', 'cloudAsrKey'];
+const SECRET_KEYS = ['anthropicKey', 'cloudAsrKey', 'aiKey'];
+/** The AI service the church set up: any provider's key works (see ai.js). */
+function aiCfg() {
+  const s = settings();
+  const key = apiKey('aiKey');
+  const legacy = apiKey('anthropicKey');
+  const provider = s.aiProvider || detectProvider(key) || (legacy ? 'anthropic' : '');
+  return { provider, key: key || (provider === 'anthropic' ? legacy : ''), model: s.aiModel, baseUrl: s.aiBaseUrl };
+}
 function apiKey(name = 'anthropicKey') {
   const k = settings()[name] || '';
   if (k.startsWith('enc:')) { try { return safeStorage.decryptString(Buffer.from(k.slice(4), 'base64')); } catch { return ''; } }
@@ -85,7 +97,7 @@ function apiKey(name = 'anthropicKey') {
 }
 function publicSettings() {
   const s = settings();
-  return { ...s, anthropicKey: s.anthropicKey ? '••••••••' : '', hasAnthropicKey: !!s.anthropicKey, cloudAsrKey: s.cloudAsrKey ? '••••••••' : '', hasCloudAsrKey: !!s.cloudAsrKey };
+  return { ...s, anthropicKey: s.anthropicKey ? '••••••••' : '', hasAnthropicKey: !!s.anthropicKey, cloudAsrKey: s.cloudAsrKey ? '••••••••' : '', hasCloudAsrKey: !!s.cloudAsrKey, aiKey: s.aiKey ? '••••••••' : '', hasAiKey: !!(s.aiKey || s.anthropicKey), aiDetected: s.aiKey || s.anthropicKey ? aiCfg().provider : '' };
 }
 
 // ---------------------------------------------------------------------------
@@ -305,9 +317,12 @@ function ipc() {
 
   // AI (optional)
   h('asr:cloud', (o) => { const s = settings(); return cloudTranscribe({ url: s.cloudAsrUrl, model: s.cloudAsrModel, key: apiKey('cloudAsrKey'), ...o }); });
-  h('ai:slides', (o) => aiSlides({ apiKey: apiKey(), ...o }));
-  h('ai:notes', (o) => aiSermonNotes({ apiKey: apiKey(), ...o }));
-  h('ai:translate', (o) => aiTranslateLines({ apiKey: apiKey(), ...o }));
+  h('ai:slides', (o) => aiSlides({ ...o, cfg: aiCfg() }));
+  h('ai:notes', (o) => aiSermonNotes({ ...o, cfg: aiCfg() }));
+  h('ai:translate', (o) => aiTranslateLines({ ...o, cfg: aiCfg() }));
+  h('ai:providers', () => Object.fromEntries(Object.entries(AI_PROVIDERS).map(([k, v]) => [k, { label: v.label, keyUrl: v.keyUrl || '', keyHint: v.keyHint || '', base: v.base || '' }])));
+  h('ai:test', () => aiTest(aiCfg()));
+  h('ai:models', () => listModels(aiCfg()));
 
   // Backup / restore of everything
   h('backup:export', async () => {
@@ -364,6 +379,26 @@ async function importPaths(paths) {
   if (added > 500) store.flush('songs');
   return { added, skipped, files: files.length, warnings: warnings.slice(0, 200) };
 }
+
+// Phone remote requests are answered by the control window, which holds the songs, Bibles and overlays.
+const remotePending = new Map();
+let remoteSeq = 0;
+function remoteRequest(op, args) {
+  if (!controlWin || controlWin.isDestroyed()) return Promise.reject(new Error('Deepam is not ready'));
+  const id = ++remoteSeq;
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => { remotePending.delete(id); reject(new Error('No answer from Deepam')); }, 15000);
+    remotePending.set(id, { resolve, reject, timer });
+    controlWin.webContents.send('remote-req', { id, op, args });
+  });
+}
+ipcMain.on('remote-res', (_e, r) => {
+  const p = remotePending.get(r?.id);
+  if (!p) return;
+  remotePending.delete(r.id); clearTimeout(p.timer);
+  if (r.ok) p.resolve(r.data); else p.reject(new Error(r.error || 'Failed'));
+});
+ipcMain.on('remote-changed', (_e, what) => server?.sendRemoteExtra({ type: 'changed', what: String(what || '') }));
 
 function mediaDir() {
   const d = path.join(app.getPath('userData'), 'media');
@@ -435,6 +470,7 @@ app.whenReady().then(async () => {
     getFeed: () => feed(),
     getSettings: () => settings(),
     onRemote: (cmd) => controlWin?.webContents.send('remote', cmd),
+    onRequest: (op, args) => remoteRequest(op, args),
   });
   const port = settings().port;
   try { await server.start(port); } catch { await server.start(0); } // port busy -> pick a free one

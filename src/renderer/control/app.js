@@ -8,6 +8,7 @@ import { Listener, AsrQueue, CloudAsrQueue, adaptiveMaxSegment } from './listen.
 import { SemanticIndex } from './semantic.js';
 import { Timers } from './timers.js';
 import { AudioEngine } from './audio.js';
+import { serveRemote } from './remoteapi.js';
 import * as showView from './views/show.js';
 import * as liveView from './views/live.js';
 import * as songsView from './views/songs.js';
@@ -564,6 +565,7 @@ function keyboard() {
 }
 
 function remote() {
+  serveRemote(ctx, { goLive, songItems, scriptureList, toggleOverlay, clearOverlays, sendLive });
   api.onRemote((m) => {
     if (m.cmd === 'next') next();
     else if (m.cmd === 'prev') prev();

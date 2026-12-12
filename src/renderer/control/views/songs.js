@@ -167,7 +167,7 @@ export function mount(el, c) {
         h('button', { onclick: save }, '💾 ' + t('save')),
         h('span', { class: 'sp' }),
         h('label', { class: 'inline', title: 'Type Malayalam using English letters (Mozhi): “ente yeshu” → എന്റെ യേശു' }, mang, t('manglish')),
-        h('button', { onclick: (e) => translate(e.currentTarget), title: 'Adds an English (or Malayalam) line under each lyric line, using your Anthropic key' }, 'AI translate'),
+        h('button', { onclick: (e) => translate(e.currentTarget), title: 'Adds an English (or Malayalam) line under each lyric line, using the AI service set up in Settings → AI' }, 'AI translate'),
         selected.translation ? h('button', { onclick: () => { selected = { ...collect(), translation: null }; dirty = true; drawEditor(); } }, 'Remove translation') : null,
         h('button', { class: 'danger', onclick: del }, t('delete'))),
       h('div', { class: 'split' }, h('div', {}, h('label', {}, t('title')), f.title), h('div', {}, h('label', {}, t('author')), f.author)),

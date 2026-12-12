@@ -12,6 +12,14 @@ contextBridge.exposeInMainWorld('deepam', {
   live: { set: invoke('live:set') },
   songs: { list: invoke('songs:list'), save: invoke('songs:save'), delete: invoke('songs:delete'), import: invoke('songs:import'), importPaths: invoke('songs:importPaths'), importFolder: invoke('songs:importFolder'), onImportProgress: on('import-progress'), export: invoke('songs:export') },
   asr: { cloud: invoke('asr:cloud') },
+  remoteApi: {
+    serve: (handler) => ipcRenderer.on('remote-req', async (_e, r) => {
+      let res;
+      try { res = { id: r.id, ok: true, data: await handler(r.op, r.args) }; } catch (e) { res = { id: r.id, ok: false, error: e?.message || String(e) }; }
+      ipcRenderer.send('remote-res', res);
+    }),
+    changed: (what) => ipcRenderer.send('remote-changed', what),
+  },
   online: { search: invoke('online:search'), fetch: invoke('online:fetch') },
   presentations: { list: invoke('presentations:list'), save: invoke('presentations:save'), delete: invoke('presentations:delete') },
   services: { list: invoke('services:list'), save: invoke('services:save'), delete: invoke('services:delete') },
@@ -21,7 +29,7 @@ contextBridge.exposeInMainWorld('deepam', {
   feed: { get: invoke('feed:get'), push: invoke('feed:push'), update: invoke('feed:update'), new: invoke('feed:new'), onChange: on('feed') },
   sessions: { list: invoke('sessions:list') },
   transcript: { save: invoke('transcript:save'), get: invoke('transcript:get') },
-  ai: { slides: invoke('ai:slides'), notes: invoke('ai:notes'), translate: invoke('ai:translate') },
+  ai: { slides: invoke('ai:slides'), notes: invoke('ai:notes'), translate: invoke('ai:translate'), providers: invoke('ai:providers'), test: invoke('ai:test'), models: invoke('ai:models') },
   backup: { export: invoke('backup:export'), import: invoke('backup:import') },
   onRemote: on('remote'),
   onClients: on('clients'),
