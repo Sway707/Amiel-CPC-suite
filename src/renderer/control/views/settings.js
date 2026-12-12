@@ -75,7 +75,9 @@ export function mount(el, c) {
             slider(300, 620, 10, ui.monitorsWidth, (v) => `${v}px`, (v) => setUiSoon({ monitorsWidth: v }))),
           h('div', {}, h('label', {}, 'Spacing'), seg([['cosy', 'Comfortable'], ['compact', 'Compact']], ui.density, (v) => setUi({ density: v }))),
           h('div', {}, h('label', {}, 'Menu bar'), seg([['left', 'Left'], ['right', 'Right']], ui.rail, (v) => setUi({ rail: v }))),
-          h('div', {}, h('label', {}, 'Preview / live panel'), seg([['right', 'Right'], ['left', 'Left']], ui.monitorsSide, (v) => setUi({ monitorsSide: v })))),
+          h('div', {}, h('label', {}, 'Preview / live panel'), seg([['right', 'Right'], ['left', 'Left']], ui.monitorsSide, (v) => setUi({ monitorsSide: v }))),
+          h('div', {}, h('label', { class: 'inline', title: 'For older or slower computers. The projector still shows everything as designed.' }, h('input', { type: 'checkbox', checked: !!ui.lite, onchange: (e) => setUi({ lite: e.target.checked }) }), 'Smooth mode for slower computers'),
+            h('div', { class: 'dim', style: { fontSize: '12px' } }, 'Still previews, no glass, no animations in this window. The projector is not affected.'))),
         h('div', { class: 'row', style: { marginTop: '10px' } }, h('span', { class: 'dim', style: { fontSize: '12px' } }, 'Only changes this window. The projector look is in Design.'), h('span', { class: 'sp' }),
           h('button', { class: 'small ghost', onclick: () => set({ ui: { ...UI_DEFAULTS } }, true) }, 'Reset appearance'))));
   }
@@ -290,7 +292,7 @@ export function mount(el, c) {
           h('button', { onclick: async () => { try { if (await ctx.api.backup.import()) { ctx.toast('Restored'); setTimeout(() => location.reload(), 800); } } catch (e) { ctx.toast(e.message, true); } } }, 'Restore backup…'),
           h('button', { onclick: () => ctx.api.app.openDataFolder() }, 'Open data folder')),
         h('div', { class: 'dim', style: { fontSize: '12px', marginTop: '10px' } }, `Deepam Suite ${ctx.info.version} · ${ctx.info.platform}/${ctx.info.arch} · data: ${ctx.info.userData}`),
-        h('div', { class: 'dim', style: { fontSize: '12px' } }, 'Keyboard: → / Space next · ← previous · Enter show preview · B black · Esc clear slide · Shift+Esc clear all · F1 background · F2 slide · F3 overlays · F4 audio · L logo · Ctrl+F search · 1–9 switch tabs · Ctrl+Space converts Manglish in reference boxes')));
+        h('div', { class: 'dim', style: { fontSize: '12px' } }, 'Keyboard: → / Space next · ← previous · Enter show preview · B black · Esc clear slide · Shift+Esc clear all · F1 background · F2 slide · F3 overlays · F4 audio · L logo · Ctrl+F search · 1–9 switch tabs · Ctrl+Space converts Manglish in reference boxes · Ctrl/⌘+K quick search · ? all shortcuts')));
 
     // ---- About
     body.append(h('h3', { id: 'about' }, 'About'),
@@ -300,7 +302,12 @@ export function mount(el, c) {
           h('div', { style: { fontSize: '16px', fontWeight: 700 } }, `Deepam Suite ${ctx.info.version}`),
           h('div', { class: 'who' }, 'Made by Amiel Sam'),
           h('div', { class: 'muted' }, 'Church presentation suite with live verse detection, songs, slides and congregation notes, built for Malayalam and English.'),
-          h('div', { class: 'dim', style: { fontSize: '12px', marginTop: '4px' } }, `© ${new Date().getFullYear()} Amiel Sam. Bible texts: Malayalam 1910 and KJV (public domain). Lexicon: Strong's (CC-BY-SA).`))));
+          h('div', { class: 'dim', style: { fontSize: '12px', marginTop: '4px' } }, `© ${new Date().getFullYear()} Amiel Sam. Bible texts: Malayalam 1910 and KJV (public domain). Lexicon: Strong's (CC-BY-SA).`),
+          h('div', { class: 'row wrap', style: { marginTop: '10px' } },
+            h('button', { onclick: () => ctx.showWhatsNew(true) }, 'Version history'),
+            h('button', { onclick: () => ctx.checkForUpdate(true) }, 'Check for a new version'),
+            h('button', { onclick: () => ctx.showShortcuts() }, 'Keyboard shortcuts (?)')),
+          check('Tell me when a new version is out', 'updateCheck', 'Checks the download page at most once a day. Nothing is installed without you.'))));
   }
 }
 export function unmount() { offs.forEach((f) => f()); offs = []; }

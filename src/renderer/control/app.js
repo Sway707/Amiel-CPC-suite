@@ -1,5 +1,5 @@
 import { t, setLang } from './i18n.js';
-import { frameHtml, fitText, tickClocks, FRAME_CSS, DEFAULT_THEME, fullTheme } from '../../shared/render.js';
+import { frameHtml, frameParts, fitText, tickClocks, FRAME_CSS, DEFAULT_THEME, fullTheme } from '../../shared/render.js';
 import { Bible, BOOKS, formatRef, refKey, findReferences, VerseIndex } from '../../shared/bible.js';
 import { Lexicon } from '../../shared/lexicon.js';
 import { songSlides, SongFollower, identifySong, songSearchKey, songTrigrams } from '../../shared/songs.js';
@@ -11,6 +11,7 @@ import { Timers } from './timers.js';
 import { AudioEngine } from './audio.js';
 import { serveRemote } from './remoteapi.js';
 import { applyUi } from './appearance.js';
+import { initQol } from './qol.js';
 import * as showView from './views/show.js';
 import * as liveView from './views/live.js';
 import * as songsView from './views/songs.js';
@@ -43,12 +44,19 @@ export function h(tag, attrs = {}, ...kids) {
   return el;
 }
 
-export function toast(msg, err = false) {
+export function toast(msg, err = false, action = null) {
   const el = document.getElementById('toast');
   el.textContent = msg;
-  el.className = 'show' + (err ? ' err' : '');
+  if (action) {
+    const b = document.createElement('button');
+    b.className = 'small toast-act';
+    b.textContent = action.label;
+    b.onclick = () => { el.className = ''; action.run(); };
+    el.append(' ', b);
+  }
+  el.className = 'show' + (err ? ' err' : '') + (action ? ' act' : '');
   clearTimeout(toast.t);
-  toast.t = setTimeout(() => (el.className = ''), err ? 6000 : 2600);
+  toast.t = setTimeout(() => (el.className = ''), err ? 6000 : action ? 7000 : 2600);
 }
 
 // ---------------------------------------------------------------------------
@@ -173,16 +181,43 @@ export function presentationItems(pres) {
 const pvMon = document.getElementById('pvMon');
 const lvMon = document.getElementById('lvMon');
 
+// Only the live monitor and the designer canvas move; every other monitor (preview, thumbnails,
+// template cards) is drawn still: no animation, and a video background shows one frame instead of
+// playing. A dozen playing copies of a 1080p video were the main cause of a slow, hot computer.
+const MOVING = (el) => !document.body.classList.contains('lite') && (el.id === 'lvMon' || el.classList.contains('dz-mon'));
 export function renderMonitor(el, state, mode = 'main') {
   let scaler = el.querySelector('.scaler');
-  if (!scaler) { scaler = h('div', { class: 'scaler' }); el.append(scaler); }
-  scaler.innerHTML = frameHtml(state || { kind: 'blank', theme: themeFor('text') }, mode, { mediaBase: ctx.mediaBase });
-  const scale = () => { scaler.style.transform = `scale(${el.clientWidth / 1920})`; };
-  scale();
-  if (!el._ro) { el._ro = new ResizeObserver(scale); el._ro.observe(el); }
+  const still = !MOVING(el);
+  if (!scaler) {
+    scaler = h('div', { class: 'scaler' + (still ? ' still' : '') }, h('div', { class: 'mon-bg' }), h('div', { class: 'mon-fg' }));
+    el.append(scaler);
+  }
+  // keep the background (and a playing video) when only the words change
+  const width = el.clientWidth; // read before writing, so the browser doesn't lay out twice
+  const p = frameParts(state || { kind: 'blank', theme: themeFor('text') }, mode, { mediaBase: ctx.mediaBase, still });
+  const [bgEl, fgEl] = scaler.children;
+  scaler.classList.toggle('still', still);
+  const bgKey = p.bgKey + (still ? '|still' : '');
+  if (bgEl._key !== bgKey) { bgEl.innerHTML = p.bg; bgEl._key = bgKey; }
+  fgEl.innerHTML = p.content + p.overlays;
+  const scale = (w = el.clientWidth) => { scaler.style.transform = `scale(${w / 1920})`; };
+  scale(width);
+  if (!el._ro) { el._ro = new ResizeObserver((es) => scale(es[0]?.contentRect.width ?? el.clientWidth)); el._ro.observe(el); }
   fitText(scaler);
   tickClocks(scaler);
 }
+
+// Thumbnails are drawn when they scroll into view (a long song or a template gallery no longer
+// draws dozens of full-screen frames up front).
+const lazyIO = new IntersectionObserver((entries) => {
+  for (const e of entries) {
+    if (!e.isIntersecting) continue;
+    lazyIO.unobserve(e.target);
+    const f = e.target._lazy; e.target._lazy = null;
+    if (f && e.target.isConnected) renderMonitor(e.target, f());
+  }
+}, { rootMargin: '300px' });
+export function lazyMonitor(el, stateFn) { el._lazy = stateFn; lazyIO.observe(el); }
 
 export function itemState(item) {
   if (!item) return { kind: 'blank', theme: themeFor('text') };
@@ -515,6 +550,7 @@ export function show(id, arg) {
   document.querySelectorAll('#nav button[data-view]').forEach((b) => b.classList.toggle('on', b.dataset.view === v.id));
   const el = document.getElementById('view');
   if (current !== v) {
+    try { localStorage.setItem('deepam-view', v.id); } catch { /* ignore */ }
     current?.unmount?.();
     el.innerHTML = '';
     current = v;
@@ -524,7 +560,7 @@ export function show(id, arg) {
 }
 ctx.show = show;
 ctx.songKeys = songKeys;
-Object.assign(ctx, { themeFor, setBackground, toggleOverlay, clearBackground, clearOverlays, clearAudio, clearAll, setPreview, goLive, next, prev, black, clear, logo, showSpecial, sendLive, renderMonitor, itemState, scriptureItem, scriptureList, songItems, presentationItems, slideItem, addDetection, listening, primaryBible, secondaryBible, verseIndex, loadBible, follower });
+Object.assign(ctx, { lazyMonitor, themeFor, setBackground, toggleOverlay, clearBackground, clearOverlays, clearAudio, clearAll, setPreview, goLive, next, prev, black, clear, logo, showSpecial, sendLive, renderMonitor, itemState, scriptureItem, scriptureList, songItems, presentationItems, slideItem, addDetection, listening, primaryBible, secondaryBible, verseIndex, loadBible, follower });
 
 function buildNav() {
   const nav = document.getElementById('nav');
@@ -537,6 +573,7 @@ function buildNav() {
 
 function keyboard() {
   document.addEventListener('keydown', (e) => {
+    if (document.querySelector('.modal')) return; // quick search / dialogs own the keyboard
     const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName) || document.activeElement?.isContentEditable;
     if (e.key === 'Escape') { if (typing) { document.activeElement.blur(); return; } if (e.shiftKey) clearAll(); else clear(); return; }
     if (/^F[1-4]$/.test(e.key)) { e.preventDefault(); [clearBackground, clear, clearOverlays, clearAudio][+e.key[1] - 1](); return; }
@@ -596,7 +633,9 @@ async function statusBar() {
 export async function reloadSettings() {
   ctx.settings = await api.settings.get();
   setLang(ctx.settings.uiLang);
+  const wasLite = document.body.classList.contains('lite');
   applyUi(ctx.settings, api);
+  if (ctx.info && wasLite !== document.body.classList.contains('lite')) sendLive();
   await Promise.all([loadBible(ctx.settings.primaryBible), ctx.settings.secondaryBible ? loadBible(ctx.settings.secondaryBible) : null]);
   return ctx.settings;
 }
@@ -657,7 +696,10 @@ async function boot() {
   statusBar();
   api.displays.onChange(() => ctx.emit('displays'));
   document.fonts.ready.then(() => { renderMonitor(pvMon, itemState(ctx.live.preview)); sendLive(); });
-  show('show');
+  // reopen the screen that was in use last time (the main screens only)
+  const lastView = localStorage.getItem('deepam-view');
+  show(['show', 'live', 'songs', 'slides', 'design', 'bible', 'service', 'notes'].includes(lastView) ? lastView : 'show');
+  initQol(ctx, VIEWS);
 }
 
 boot().catch((e) => { console.error(e); document.body.innerHTML = `<pre style="color:#f88;padding:20px">Startup failed: ${e.stack || e}</pre>`; });

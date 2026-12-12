@@ -27,7 +27,7 @@ export function thumbGrid(ctx, items, { onClick, onDbl, selected = -1, live = -1
     const th = h('div', { class: 'thumb' + (i === selected ? ' sel' : '') + (i === live ? ' live' : ''), onclick: () => onClick?.(it, i), ondblclick: () => onDbl?.(it, i) }, mon,
       h('div', { class: 'cap' }, h('span', {}, captions ? captions(it, i) : `${i + 1}`), h('span', {}, i === live ? '● LIVE' : '')));
     grid.append(th);
-    requestAnimationFrame(() => ctx.renderMonitor(mon, ctx.itemState(it)));
+    ctx.lazyMonitor(mon, () => (ctx.itemState(it)));
   });
   return grid;
 }

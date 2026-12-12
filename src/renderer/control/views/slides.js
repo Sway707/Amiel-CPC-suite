@@ -101,7 +101,7 @@ export function mount(el, c) {
     body.append(h('div', { class: 'pad' },
       h('div', { class: 'row' }, h('div', { class: 'grow' }, title), themeSel,
         h('button', { class: 'primary', onclick: () => presentAll(false) }, '▶ ' + t('present')),
-        h('button', { class: 'danger', onclick: async () => { if (!confirm('Delete this presentation?')) return; await ctx.api.presentations.delete(pres.id); pres = null; draw(); loadList(); } }, t('delete'))),
+        h('button', { class: 'danger', onclick: async () => { if (!confirm('Delete this presentation?')) return; const copy = structuredClone(pres); await ctx.api.presentations.delete(pres.id); pres = null; draw(); loadList(); ctx.undoable(copy.title || 'presentation', async () => { await ctx.api.presentations.save(copy); loadList(); }); } }, t('delete'))),
       h('label', {}, 'Sermon notes —  # title  ·  ## point  ·  - bullet  ·  > quote  ·  a reference on its own line (John 3:16 / യോഹന്നാൻ 3:16) becomes a verse slide'),
       notes,
       h('div', { class: 'row wrap', style: { marginTop: '8px' } },

@@ -78,7 +78,9 @@ jobs:
         if: steps.tok.outputs.ok == 'true'
         run: |
           git clone --depth 1 "https://x-access-token:${GH_TOKEN}@github.com/${DL_REPO}.git" pages || { mkdir pages && cd pages && git init -b main && git remote add origin "https://x-access-token:${GH_TOKEN}@github.com/${DL_REPO}.git"; }
-          cp site/* pages/
+          cp -r site/. pages/
+          # the page reads the version history from the same file the app uses
+          cp src/shared/changelog.js pages/changelog.js
           cd pages
           git add -A
           if ! git diff --cached --quiet; then
@@ -91,9 +93,10 @@ jobs:
         if: steps.tok.outputs.ok == 'true'
         run: |
           VERSION=$(node -p "require('./package.json').version")
-          TAG="v${VERSION}-build${GITHUB_RUN_NUMBER}"
-          MSG=$(git log -1 --format=%s)
+          TAG="v${VERSION}"
+          # release notes come from the shared changelog
+          node --input-type=module -e "import('./src/shared/changelog.js').then(({CHANGELOG})=>{const c=CHANGELOG.find(x=>x.version==='${VERSION}');console.log(c?c.title+'\\n\\n'+c.notes.map(n=>'- '+n).join('\\n'):'Deepam Suite ${VERSION}')})" > notes.md
+          printf '\n\nDownload page: https://sway707.github.io/deepam-suite-downloads/\n' >> notes.md
           # a failed earlier attempt can leave a half-made release behind
           gh release delete "$TAG" --repo "$DL_REPO" --yes --cleanup-tag >/dev/null 2>&1 || true
-          gh release create "$TAG" out/* --target main --repo "$DL_REPO" --title "Deepam Suite $VERSION (build $GITHUB_RUN_NUMBER)" \
-            --notes "$MSG"$'\n\n'"Download page: https://sway707.github.io/deepam-suite-downloads/" --latest
+          gh release create "$TAG" out/* --target main --repo "$DL_REPO" --title "Deepam Suite $VERSION" --notes-file notes.md --latest

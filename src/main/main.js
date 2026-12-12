@@ -59,6 +59,9 @@ const DEFAULT_SETTINGS = {
   songTheme: null, // a separate look for songs (null = the main look)
   scriptureTheme: null, // a separate look for Bible passages
   ui: {}, // the operator's own window appearance (accent, glass, scale, layout)
+  updateCheck: true, // look once a day for a newer version on the download page
+  lastSeenVersion: '', // for "What's new" after an update
+  windowBounds: null, // where the main window was last time
   anthropicKey: '', // older versions kept the Claude key here; still used
   aiProvider: '', // see AI_PROVIDERS in ai.js; '' = guess from the key
   aiKey: '',
@@ -128,13 +131,21 @@ function pushFeed(item) {
 // Windows
 // ---------------------------------------------------------------------------
 function createControl() {
+  // reopen where it was last time, if that place is still on a connected screen
+  const wb = settings().windowBounds;
+  const onScreen = wb && screen.getAllDisplays().some((d) => { const a = d.workArea; return wb.x < a.x + a.width - 80 && wb.x + wb.width > a.x + 80 && wb.y >= a.y - 10 && wb.y < a.y + a.height - 80; });
   controlWin = new BrowserWindow({
     width: 1480, height: 940, minWidth: 1100, minHeight: 700,
+    ...(onScreen ? { x: wb.x, y: wb.y, width: wb.width, height: wb.height } : {}),
     title: 'Deepam Suite',
     backgroundColor: '#0f1218',
     icon: path.join(APP_ROOT, 'build', 'icon.png'),
     webPreferences: { preload: path.join(here, 'preload.cjs'), contextIsolation: true, sandbox: true, nodeIntegration: false, spellcheck: false },
   });
+  if (onScreen && wb.maximized) controlWin.maximize();
+  let saveT;
+  const keepBounds = () => { clearTimeout(saveT); saveT = setTimeout(() => { if (!controlWin || controlWin.isDestroyed() || controlWin.isMinimized() || controlWin.isFullScreen()) return; saveSettings({ windowBounds: { ...(controlWin.isMaximized() ? settings().windowBounds || controlWin.getNormalBounds() : controlWin.getBounds()), maximized: controlWin.isMaximized() } }); }, 600); };
+  for (const ev of ['resize', 'move', 'maximize', 'unmaximize']) controlWin.on(ev, keepBounds);
   controlWin.loadURL('app://deepam/src/renderer/control/index.html');
   controlWin.on('closed', () => { controlWin = null; app.quit(); });
   controlWin.webContents.setWindowOpenHandler(({ url }) => { if (/^https?:/.test(url)) shell.openExternal(url); return { action: 'deny' }; });
@@ -226,8 +237,18 @@ function ipc() {
     if (patch.theme) setLive({ ...liveState, theme: settings().theme });
     return out;
   });
-  h('app:info', () => ({ version: app.getVersion(), platform: process.platform, arch: process.arch, userData: app.getPath('userData'), urls: server.urls(), clients: server.counts() }));
+  h('app:info', () => ({ version: app.getVersion(), platform: process.platform, arch: process.arch, translated: !!app.runningUnderARM64Translation, userData: app.getPath('userData'), urls: server.urls(), clients: server.counts() }));
   h('app:openExternal', (url) => { if (/^https?:\/\//.test(url)) shell.openExternal(url); });
+  // newest version on the public download page (GitHub releases of the downloads repo)
+  h('app:latestVersion', async () => {
+    try {
+      const r = await net.fetch('https://api.github.com/repos/Sway707/deepam-suite-downloads/releases/latest', { headers: { Accept: 'application/vnd.github+json', 'User-Agent': 'DeepamSuite' } });
+      if (!r.ok) return { error: `GitHub answered ${r.status}` };
+      const j = await r.json();
+      const m = String(j.tag_name || '').match(/(\d+\.\d+\.\d+)/);
+      return { version: m ? m[1] : '', url: j.html_url };
+    } catch (e) { return { error: e.message }; }
+  });
   h('app:openDataFolder', () => shell.openPath(app.getPath('userData')));
 
   h('displays:list', () => screen.getAllDisplays().map((d, i) => ({ id: d.id, label: d.label || `Display ${i + 1}`, primary: d.id === screen.getPrimaryDisplay().id, size: `${d.size.width}×${d.size.height}` })));

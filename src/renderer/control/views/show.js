@@ -94,9 +94,9 @@ export function mount(el, c) {
       const date = h('input', { type: 'date', class: 'rs-date', value: state.project.date || '', onchange: () => { state.project.date = date.value; saveProject(); } });
       head.append(title, date);
     }
-    head.append(h('span', { class: 'sp' }), state.projects.length > 1 ? sel : null,
+    head.append(...[h('span', { class: 'sp' }), state.projects.length > 1 ? sel : null,
       h('button', { class: 'small', title: 'Start a new service', onclick: newProject }, '+ New service'),
-      state.project ? h('button', { class: 'small ghost', title: 'Delete this service', onclick: async () => { if (confirm(`Delete the service “${state.project.title}”?`)) { await ctx.api.services.delete(state.project.id); state.project = null; loadProjects(); } } }, '🗑') : null);
+      state.project ? h('button', { class: 'small ghost', title: 'Delete this service', onclick: async () => { if (confirm(`Delete the service “${state.project.title}”?`)) { await ctx.api.services.delete(state.project.id); state.project = null; loadProjects(); } } }, '🗑') : null].filter(Boolean)); // plain append() would print "null"
     runsheet.append(head);
 
     const track = h('div', { class: 'rs-track' });
@@ -241,7 +241,7 @@ export function mount(el, c) {
       mon);
       lastLabel = label;
       wrap.append(row);
-      requestAnimationFrame(() => ctx.renderMonitor(mon, ctx.itemState(item)));
+      ctx.lazyMonitor(mon, () => (ctx.itemState(item)));
     });
     if (!list.items.length) wrap.append(h('div', { class: 'empty' }, 'No slides.'));
     return wrap;
@@ -259,7 +259,7 @@ export function mount(el, c) {
         oncontextmenu: (e) => { e.preventDefault(); ctx.setPreview(item, list); } },
       mon, h('div', { class: 'gcap' }, h('span', { class: 'dot' }), h('span', { class: 'ml' }, item.slide?.label || `${i + 1}`), h('span', { class: 'n' }, i + 1)));
       grid.append(th);
-      requestAnimationFrame(() => ctx.renderMonitor(mon, ctx.itemState(item)));
+      ctx.lazyMonitor(mon, () => (ctx.itemState(item)));
     });
     if (!list.items.length) grid.append(h('div', { class: 'empty' }, 'No slides.'));
     return grid;
@@ -480,7 +480,7 @@ export function mount(el, c) {
         h('span', { class: 'switch' + (on ? ' on' : '') }), h('b', { class: 'ml' }, o.name || o.text || o.type),
         h('span', { class: 'badge' }, o.type), h('span', { class: 'dim' }, OVERLAY_POSITIONS[o.position] || ''), h('span', { class: 'tx ml dim' }, o.type === 'text' ? `${o.text || ''}${o.sub ? ' · ' + o.sub : ''}` : o.type === 'ticker' ? o.text : ''),
         h('button', { class: 'small ghost', title: 'Change it and place it on the screen', onclick: (e) => { e.stopPropagation(); ctx.show('design', { ov: o.id }); } }, '✎'),
-        h('button', { class: 'small ghost', onclick: async (e) => { e.stopPropagation(); if (confirm(`Delete overlay “${o.name}”?`)) { await ctx.api.overlays.delete(o.id); await ctx.refreshOverlays(); ctx.sendLive(); drawTab(); } } }, '🗑')));
+        h('button', { class: 'small ghost', onclick: async (e) => { e.stopPropagation(); if (confirm(`Delete overlay “${o.name}”?`)) { const copy = structuredClone(o); await ctx.api.overlays.delete(o.id); await ctx.refreshOverlays(); ctx.sendLive(); drawTab(); ctx.undoable(copy.name || 'overlay', async () => { await ctx.api.overlays.save(copy); await ctx.refreshOverlays(); if (state.tab === 'overlays') drawTab(); }); } } }, '🗑')));
     });
     if (!shown.length) list.append(h('div', { class: 'empty' }, 'Overlays sit on top of everything: a speaker’s name, your logo in the corner, a scrolling announcement, a clock or a countdown. Create one with the buttons above.'));
     const tplSel = h('select', { class: 'small', onchange: async () => { const tpl = OVERLAY_TEMPLATES[+tplSel.value]; tplSel.value = ''; if (!tpl) return; const { label, category, ...o } = tpl; if (o.type === 'image' && !o.src) { overlayForm(o); return; } o.id = uid('ov'); if (o.type === 'qr') o.svg = await ctx.api.qr(o.qrText || 'https://example.org'); await ctx.api.overlays.save(o); await ctx.refreshOverlays(); drawTab(); ctx.toast(`Added “${o.name}” — click it to show, ✎ to change it`); } },
@@ -573,7 +573,7 @@ export function mount(el, c) {
       grid.append(h('div', { class: 'thumb' + (cur === p.name ? ' sel' : ''), title: 'Click to use this look · double-click to change it in the designer', onclick: async () => {
         await ctx.api.settings.set({ theme: { ...p } }); await ctx.reloadSettings(); ctx.sendLive(); drawTab();
       }, ondblclick: () => ctx.show('design') } , mon, h('div', { class: 'cap' }, h('span', {}, p.name), h('span', {}, cur === p.name ? '✓ in use' : ''))));
-      requestAnimationFrame(() => ctx.renderMonitor(mon, { kind: 'song', theme: fullTheme(p), content: { lines: ['യേശു എന്റെ ഇടയൻ', 'The Lord is my shepherd'] } }));
+      ctx.lazyMonitor(mon, () => ({ kind: 'song', theme: fullTheme(p), content: { lines: ['യേശു എന്റെ ഇടയൻ', 'The Lord is my shepherd'] } }));
     });
     if (state.lookCat === 'Mine') ctx.api.looks.list().then((l) => { if (!l.length) grid.append(h('div', { class: 'empty' }, 'Save looks from the designer to see them here.')); render(l); });
     else render(LOOK_TEMPLATES.filter((x) => x.category === state.lookCat));
@@ -626,6 +626,9 @@ export function mount(el, c) {
   }));
   offs.push(ctx.on('tick', () => { content.querySelectorAll('[data-timer-id]').forEach((el) => (el.textContent = ctx.timers.display(el.dataset.timerId))); }));
   offs.push(ctx.on('focus-search', () => { search.focus(); search.select(); }));
+  // quick search (Ctrl/⌘ K) opens songs and verses here, like clicking them in the library
+  offs.push(ctx.on('open-item', ({ it, live }) => openItem(it, live)));
+  offs.push(ctx.on('open-online', (q) => { state.tab = 'online'; persist(); drawTabs(); search.value = q; state.query = q; drawTab(); setTimeout(() => ctx.emit('online-search', q), 0); }));
   offs.push(ctx.on('timers', () => { if (state.tab === 'timers') drawTab(); }));
 
   drawTabs();

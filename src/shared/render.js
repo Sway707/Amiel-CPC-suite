@@ -142,24 +142,27 @@ function patternCss(p, a, color = '#ffffff') {
   }
 }
 
-function bgHtml(theme, mediaBase = '', override = null) {
+function bgHtml(theme, mediaBase = '', override = null, still = false) {
   const bg = { ...DEFAULT_BG, ...(override || theme.bg || {}) };
   const media = (bg.type === 'image' || bg.type === 'video') && bg.src;
   const blur = num(bg.blur, 0), bri = num(bg.brightness, 1), sat = num(bg.saturate, 1);
   const filter = blur || bri !== 1 || sat !== 1 ? `filter:${blur ? `blur(${blur}px) ` : ''}brightness(${bri}) saturate(${sat});${blur ? 'transform:scale(1.08);' : ''}` : '';
   let inner = '';
   if (media && bg.type === 'image') inner = `<div class="bg-media" style="background-image:url('${esc(mediaBase + bg.src)}');${filter}"></div>`;
-  else if (media) inner = `<video class="bg-media" src="${esc(mediaBase + bg.src)}" autoplay muted loop playsinline style="${filter}"></video>`;
+  // still (thumbnails): one frame of the video, nothing playing
+  else if (media) inner = still ? `<video class="bg-media" src="${esc(mediaBase + bg.src)}#t=0.5" preload="auto" muted playsinline style="${filter}"></video>`
+    : `<video class="bg-media" src="${esc(mediaBase + bg.src)}" autoplay muted loop playsinline style="${filter}"></video>`;
   const stops = [bg.color, bg.color2, bg.color3].filter(Boolean).map(esc).join(', ');
   const base = bg.type === 'gradient' ? `linear-gradient(${num(bg.angle, 135)}deg, ${stops})`
     : bg.type === 'radial' ? `radial-gradient(ellipse at 50% 38%, ${[bg.color2, bg.color, bg.color3].filter(Boolean).map(esc).join(', ')})`
       : esc(bg.color || '#000');
-  const motion = bg.motion && (bg.type === 'gradient' || bg.type === 'radial') ? ' bg-motion' : '';
+  // Slow movement: an oversized copy of the gradient drifts by GPU transform (no repainting each frame)
+  const motion = bg.motion && (bg.type === 'gradient' || bg.type === 'radial') && !still ? `<div class="bg-move" style="background:${base}"></div>` : '';
   const dim = media && bg.dim ? `<div class="bg-dim" style="opacity:${num(bg.dim, 0)}"></div>` : '';
   const tint = bg.tint && num(bg.tintOpacity, 0) ? `<div class="bg-dim" style="background:${esc(bg.tint)};opacity:${num(bg.tintOpacity, 0)}"></div>` : '';
   const pat = bg.pattern && bg.pattern !== 'none' ? `<div class="bg-pat" style="${patternCss(bg.pattern, num(bg.patternOpacity, 0.12), bg.patternColor)}"></div>` : '';
   const vig = num(bg.vignette, 0) ? `<div class="bg-pat" style="background:radial-gradient(ellipse at center, transparent 45%, rgba(0,0,0,${num(bg.vignette, 0)}) 100%)"></div>` : '';
-  return `<div class="bg${motion}" style="background:${base}${motion ? ';background-size:220% 220%' : ''}">${inner}${dim}${tint}${pat}${vig}</div>`;
+  return `<div class="bg" style="background:${base}">${motion}${inner}${dim}${tint}${pat}${vig}</div>`;
 }
 
 function textStyle(theme, text, extra = '') {
@@ -261,7 +264,7 @@ export function frameParts(state, mode = 'main', opts = {}) {
   const bgTheme = state?.content?.theme ? fullTheme({ ...theme, ...state.content.theme, bg: { ...theme.bg, ...(state.content.theme.bg || {}) } }) : theme;
   // An operator-chosen background wins over the theme, except on slides that bring their own theme.
   const override = state?.background && !state?.content?.theme ? state.background : null;
-  const bg = `<div class="frame main bg-layer">${bgHtml(bgTheme, mediaBase, override)}</div>`;
+  const bg = `<div class="frame main bg-layer">${bgHtml(bgTheme, mediaBase, override, !!opts.still)}</div>`;
   const body = kind === 'blank' ? '' : contentHtml(kind, state.content, bgTheme, { mediaBase });
   const content = `<div class="frame main fg kind-${kind}">${textBox(bgTheme, body)}${captionHtml(state, bgTheme, false)}</div>`;
   return { bg, bgKey: bg, content, overlays };
@@ -348,8 +351,17 @@ function stageHtml(state, theme) {
 }
 
 /** Shrink each [data-fit] box until it fits its container. Call after inserting frame markup. */
+// Text-fit results by the exact frame markup, so the same slide in the preview, the live monitor,
+// its thumbnail and the projector is measured once. Cleared when web fonts finish loading.
+const fitCache = new Map();
+if (typeof document !== 'undefined' && document.fonts?.addEventListener) document.fonts.addEventListener('loadingdone', () => fitCache.clear());
+
 export function fitText(root) {
-  root.querySelectorAll('[data-fit]').forEach((box) => {
+  root.querySelectorAll('[data-fit]').forEach((box, i) => {
+    const frame = box.closest('.frame');
+    const fontsReady = typeof document === 'undefined' || !document.fonts || document.fonts.status === 'loaded';
+    const key = fontsReady && frame ? `${i}|${frame.outerHTML}` : null;
+    if (key && fitCache.has(key)) { box.style.fontSize = fitCache.get(key) + 'px'; return; }
     const max = +box.dataset.fit || 80;
     const min = +box.dataset.minfit || 24;
     const parent = box.closest('.content, .lt, .st-cur, .st-next, .lex') || box.parentElement;
@@ -364,6 +376,7 @@ export function fitText(root) {
       if (fits()) { best = mid; lo = mid + 1; } else hi = mid - 1;
     }
     box.style.fontSize = best + 'px';
+    if (key) { if (fitCache.size > 600) fitCache.delete(fitCache.keys().next().value); fitCache.set(key, best); }
   });
 }
 
@@ -388,8 +401,10 @@ export const FRAME_CSS = `
 .frame .content{position:relative;z-index:1;flex:1;display:flex;flex-direction:column;justify-content:center;min-height:0;min-width:0}
 .frame .panel{padding:34px 54px;display:flex;flex-direction:column;justify-content:center;max-height:100%;box-sizing:border-box;box-shadow:0 10px 40px rgba(0,0,0,.25);border:1px solid rgba(255,255,255,.12)}
 .frame .bg-pat{position:absolute;inset:0;pointer-events:none}
-.frame .bg-motion{animation:deepam-drift 26s ease-in-out infinite alternate}
-@keyframes deepam-drift{from{background-position:0% 30%}to{background-position:100% 70%}}
+.frame .bg{overflow:hidden}
+.frame .bg-move{position:absolute;inset:-18%;will-change:transform;animation:deepam-drift 26s ease-in-out infinite alternate}
+@keyframes deepam-drift{from{transform:translate3d(-9%,-6%,0) rotate(-2deg) scale(1.04)}to{transform:translate3d(9%,6%,0) rotate(2deg) scale(1.1)}}
+.still *,.still *::before,.still *::after{animation:none!important;transition:none!important}
 .frame .fit-box{font-size:80px;width:100%}
 .frame .txt sup{font-size:.5em;opacity:.7;margin:0 .15em}
 .frame .ref{font-size:46px;font-weight:600;margin-top:28px;text-align:center;position:relative}

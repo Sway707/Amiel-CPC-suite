@@ -142,9 +142,11 @@ export function mount(el, c) {
     const del = async () => {
       if (s._new) { selected = null; drawEditor(); return; }
       if (!confirm(`Delete “${s.title}”?`)) return;
+      const copy = structuredClone(s);
       await ctx.api.songs.delete(s.id);
       selected = null; dirty = false;
       await ctx.refreshSongs(); drawList(); drawEditor();
+      ctx.undoable(copy.title, async () => { await ctx.api.songs.save(copy); await ctx.refreshSongs(); drawList(); });
     };
     const translate = async (btn) => {
       const data = collect();

@@ -6,7 +6,7 @@ const on = (ch) => (fn) => { const l = (_e, d) => fn(d); ipcRenderer.on(ch, l); 
 
 contextBridge.exposeInMainWorld('deepam', {
   settings: { get: invoke('settings:get'), set: invoke('settings:set') },
-  app: { info: invoke('app:info'), openExternal: invoke('app:openExternal'), openDataFolder: invoke('app:openDataFolder') },
+  app: { info: invoke('app:info'), openExternal: invoke('app:openExternal'), openDataFolder: invoke('app:openDataFolder'), latestVersion: invoke('app:latestVersion') },
   displays: { list: invoke('displays:list'), onChange: on('displays-changed') },
   output: { open: invoke('output:open'), close: invoke('output:close'), status: invoke('output:status'), onChange: on('outputs') },
   live: { set: invoke('live:set') },

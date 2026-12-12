@@ -8,9 +8,9 @@
 <meta property="og:type" content="website">
 <meta property="og:title" content="Deepam Suite (ദീപം) — free church presentation app">
 <meta property="og:description" content="Songs, Bible verses that follow the sermon in Malayalam and English, slides and livestream overlays. Download for Windows or Mac.">
-<meta property="og:image" content="https://sway707.github.io/deepam-suite-downloads/icon.png">
+<meta property="og:image" content="https://sway707.github.io/deepam-suite-downloads/screenshots/output.jpg">
 <meta property="og:url" content="https://sway707.github.io/deepam-suite-downloads/">
-<meta name="twitter:card" content="summary">
+<meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#0e0d17">
 <link rel="icon" href="favicon.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -65,19 +65,59 @@
   code{font:13px ui-monospace,Menlo,Consolas,monospace;background:rgba(0,0,0,.35);padding:2px 6px;border-radius:6px;color:var(--ink);word-break:break-all}
   footer{margin-top:46px;text-align:center;color:var(--dim);font-size:14px}
   footer b{color:var(--gold);font-weight:600}
-  @media (max-width:720px){.dl,.feats{grid-template-columns:1fr}.wrap{padding-top:36px}}
+  .topnav{display:flex;justify-content:center;gap:6px;flex-wrap:wrap;margin:0 0 26px}
+  .topnav a{color:var(--muted);text-decoration:none;font-size:14px;padding:6px 14px;border-radius:999px;border:1px solid transparent}
+  .topnav a:hover{color:var(--ink);border-color:var(--line);background:rgba(255,255,255,.04)}
+  .shot{display:block;width:100%;border-radius:14px;border:1px solid var(--line);box-shadow:0 14px 40px rgba(0,0,0,.4);cursor:zoom-in;background:#15131f}
+  .hero-shot{margin:34px 0 0}
+  .cap{font-size:13.5px;color:var(--dim);text-align:center;margin:10px 0 0}
+  .intro{color:var(--muted);margin:-4px 0 18px}
+  .toc{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 22px}
+  .toc a{font-size:13.5px;text-decoration:none;color:var(--ink);padding:6px 12px;border-radius:999px;border:1px solid var(--line);background:rgba(255,255,255,.04)}
+  .toc a:hover{border-color:var(--gold)}
+  .guide{padding:22px;border:1px solid var(--line);border-radius:20px;background:rgba(255,255,255,.025);margin-bottom:18px;scroll-margin-top:16px}
+  .guide h3{margin:0 0 4px;font-size:21px}
+  .guide .what{color:var(--muted);margin:0 0 14px}
+  .guide .pics{display:grid;gap:10px}
+  .guide .pics.two{grid-template-columns:1fr 1fr}
+  .guide .pics.phone-pic{grid-template-columns:minmax(0,260px);justify-content:center}
+  .guide ol{margin:16px 0 0;padding-left:22px}
+  .guide li{margin:6px 0}
+  .tip{margin-top:12px;font-size:14.5px;color:var(--muted);padding:10px 14px;border-left:3px solid var(--gold);background:rgba(242,181,68,.06);border-radius:0 10px 10px 0}
+  kbd{font:600 12.5px ui-monospace,Menlo,Consolas,monospace;padding:1px 7px;border-radius:6px;border:1px solid var(--line);border-bottom-width:2px;background:rgba(255,255,255,.06);color:var(--ink)}
+  .hist{border-left:2px solid var(--line);margin-left:8px;padding-left:22px}
+  .rel{position:relative;padding:0 0 26px}
+  .rel::before{content:'';position:absolute;left:-29px;top:6px;width:12px;height:12px;border-radius:50%;background:#2b2740;border:2px solid var(--dim)}
+  .rel.latest::before{background:var(--gold);border-color:var(--gold);box-shadow:0 0 0 5px rgba(242,181,68,.18)}
+  .rel .v{display:flex;flex-wrap:wrap;align-items:baseline;gap:10px}
+  .rel .v b{font-size:19px}
+  .rel .v .d{color:var(--dim);font-size:14px}
+  .pill{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.07em;padding:2px 9px;border-radius:999px;background:var(--gold);color:#1b1406}
+  .rel .t{font-weight:600;margin:2px 0 6px}
+  .rel ul{margin:0;padding-left:20px;color:var(--muted);font-size:15px}
+  .rel li{margin:3px 0}
+  .rel .links{margin-top:8px;font-size:14px;display:flex;gap:14px;flex-wrap:wrap}
+  .rel .links span{color:var(--dim)}
+  .rel.old ul{display:none}
+  .rel.old.open ul{display:block}
+  .more{font:inherit;font-size:14px;background:none;border:0;color:var(--gold);cursor:pointer;padding:0}
+  #lb{position:fixed;inset:0;background:rgba(5,4,10,.9);display:none;align-items:center;justify-content:center;padding:3vw;z-index:10;cursor:zoom-out}
+  #lb.on{display:flex}
+  #lb img{max-width:100%;max-height:100%;border-radius:10px;box-shadow:0 20px 80px rgba(0,0,0,.6)}
+  @media (max-width:720px){.dl,.feats,.guide .pics.two{grid-template-columns:1fr}.wrap{padding-top:36px}.guide{padding:16px}}
 </style>
 </head>
 <body>
 <div class="wrap">
+  <nav class="topnav"><a href="#download">Download</a><a href="#guide">How to use it</a><a href="#history">Version history</a></nav>
   <header>
     <img class="logo" src="icon.png" alt="">
     <h1>Deepam Suite <span class="ml">ദീപം</span></h1>
     <p class="tag">A free church presentation app with real Malayalam support. Songs, Bible verses that appear as the preacher speaks, slides and livestream overlays.</p>
-    <span class="ver" id="ver">Windows 10/11 · macOS 12 or newer</span>
+    <span class="ver" id="ver">Version 7.0.0 · Windows 10/11 · macOS 12 or newer</span>
   </header>
 
-  <section class="panel">
+  <section class="panel" id="download">
     <div class="phone">
       <p>📱 Deepam Suite runs on a <b>Windows or Mac computer</b>. Open this page on the church computer to download it.</p>
       <div class="row">
@@ -106,7 +146,13 @@
       </div>
       <p class="note">Not sure which Mac you have? Click the Apple menu → <b>About This Mac</b>. If it says <b>Chip: Apple M…</b>, choose Apple chip; if it says <b>Processor: Intel</b>, choose Intel. The download is large because the speech recognition works offline, so start it on good Wi-Fi.</p>
     </div>
+    <p class="note">✨ <b>New in 7.0:</b> much faster and smoother on Mac and Windows, quick search (Ctrl/⌘ K), Undo after deleting, and more. <a href="#history">See what changed</a></p>
   </section>
+
+  <figure class="hero-shot">
+    <img class="shot" src="screenshots/show.jpg" alt="Deepam Suite running a Sunday service: the library on the left, the run sheet and cue lines in the middle, preview and live screens on the right">
+    <figcaption class="cap">Running a Sunday service: library on the left, the order of service and song lines in the middle, what's on the projector on the right.</figcaption>
+  </figure>
 
   <h2>Installing</h2>
   <details>
@@ -145,6 +191,168 @@
     <div class="feat"><b>📱 Phone remote</b><span>Change slides, add songs and show verses from any phone on the church Wi-Fi.</span></div>
   </div>
 
+  <h2 id="guide">How to use it</h2>
+  <p class="intro">Each part of the app has a button on the left-hand bar. Here is what each one is for and how to use it. Click any picture to see it full size.</p>
+  <div class="toc">
+    <a href="#g-show">✦ Show</a><a href="#g-live">📡 Live Beam</a><a href="#g-songs">🎵 Songs</a><a href="#g-slides">🖼 Slides</a><a href="#g-design">✦ Design</a><a href="#g-bible">📖 Bible &amp; Lexicon</a><a href="#g-service">🗓 Service</a><a href="#g-notes">👥 Notes</a><a href="#g-phone">📱 Phone remote</a><a href="#g-search">⌨ Quick search</a><a href="#g-settings">⚙ Settings</a>
+  </div>
+
+  <article class="guide" id="g-show">
+    <h3>✦ Show: running the service</h3>
+    <p class="what">This is the screen to use during the service. Everything you show on the projector goes through here.</p>
+    <div class="pics two">
+      <img class="shot" src="screenshots/show.jpg" alt="Show screen with a song open as cue lines" loading="lazy">
+      <img class="shot" src="screenshots/output.jpg" alt="What the congregation sees on the projector" loading="lazy">
+    </div>
+    <ol>
+      <li><b>Library (left):</b> pick a source from the narrow bar (Songs, Online, Bible, Media, Audio, Overlays, Timers, Looks, Beam), then click a song, verse or picture to open it.</li>
+      <li><b>Run sheet (top):</b> your order of service. Press <b>+ New service</b>, then the <b>+</b> next to anything in the library to add it. Drag cards to reorder them.</li>
+      <li><b>Cue lines (middle):</b> the open item split into slides. Click a line to put it on the projector.</li>
+      <li><b>Preview and Live (right):</b> the top screen is what's next, the bottom is what the congregation sees now. Use <b>Go live</b>, <b>Prev</b>, <b>Next</b>, <b>Black</b> and <b>Logo</b>.</li>
+      <li>Press <b>Projector</b> to open the full-screen output on the second screen, and <b>Stage display</b> for the worship team's monitor.</li>
+    </ol>
+    <p class="tip">Keys: <kbd>→</kbd> / <kbd>Space</kbd> next, <kbd>←</kbd> previous, <kbd>B</kbd> black, <kbd>Esc</kbd> clear the words, <kbd>Shift</kbd>+<kbd>Esc</kbd> clear everything, <kbd>F1</kbd>–<kbd>F4</kbd> clear background, words, overlays or audio.</p>
+  </article>
+
+  <article class="guide" id="g-live">
+    <h3>📡 Live Beam: verses that follow the sermon</h3>
+    <p class="what">Deepam listens to the preacher and finds every Bible reference they say, in Malayalam or English, ready to show with one click.</p>
+    <img class="shot" src="screenshots/live.jpg" alt="Live Beam with a transcript and detected scriptures" loading="lazy">
+    <ol>
+      <li>Choose the microphone and the language (Malayalam or English), then press <b>Start listening</b>. The first time, allow the microphone.</li>
+      <li>What the preacher says appears under <b>Transcript</b>. References like “John chapter 3 verse 16” or “സങ്കീർത്തനം 23” are highlighted.</li>
+      <li>Each verse found appears under <b>Detected scriptures</b>. Press <b>Go live</b> to show it, or <b>Preview</b> to check it first.</li>
+      <li>Tick <b>Auto-show confident references</b> if you want clear references to go on screen by themselves.</li>
+      <li>To show a sentence the preacher said as a quote, select the words in the transcript and press <b>Show selection as quote</b>.</li>
+    </ol>
+    <p class="tip">No microphone? Type or paste what is being said into the box at the bottom and press Enter; it works the same way. The speech recognition runs on the computer, so it works without internet.</p>
+  </article>
+
+  <article class="guide" id="g-songs">
+    <h3>🎵 Songs: your song library</h3>
+    <p class="what">Add, edit and import songs in Malayalam and English.</p>
+    <img class="shot" src="screenshots/songs.jpg" alt="Songs screen editing a Malayalam song" loading="lazy">
+    <ol>
+      <li>Search at the top left in Malayalam, English or Manglish (for example <i>idayan</i> finds “ഇടയൻ”).</li>
+      <li>Press <b>+ New song</b>, type a title, and paste the lyrics. Separate parts with a blank line and label them <i>Verse 1</i>, <i>Chorus</i>, <i>Bridge</i>. Tick <b>Manglish typing</b> to type Malayalam with an English keyboard.</li>
+      <li>Set the <b>Order</b> (for example <code>v1 c v2 c</code>) and how many lines go on each slide; the thumbnails at the bottom show the result.</li>
+      <li>Press <b>Save</b>, then <b>Present</b> to open it in Show.</li>
+      <li><b>Import</b> or <b>Import folder</b> brings in song files from other programs, in bulk; <b>Export</b> backs them up.</li>
+    </ol>
+    <p class="tip">Can't find a song? In Show, open <b>Online</b> in the library and search the internet for its lyrics, including Malayalam songs. Deleted one by mistake? Press <b>Undo</b> on the message that appears.</p>
+  </article>
+
+  <article class="guide" id="g-slides">
+    <h3>🖼 Slides: sermon slides and announcements</h3>
+    <p class="what">Make slides for sermons, announcements and events.</p>
+    <img class="shot" src="screenshots/slides.jpg" alt="Slides screen with a sermon presentation" loading="lazy">
+    <ol>
+      <li>Press <b>+ New presentation</b>, or <b>From a template</b> for ready-made welcome, offering, communion, Christmas and Easter sets.</li>
+      <li>Paste the sermon notes into the big box and press <b>Generate slides</b>: headings become title slides, lists become bullet slides, and Bible references become verse slides automatically.</li>
+      <li>Or add slides one by one with <b>+ Points</b>, <b>+ Verse</b>, <b>+ Quote</b>, <b>+ Text</b> and <b>+ Image</b>. Click a slide to edit it underneath.</li>
+      <li>Choose a look for the whole presentation at the top, then press <b>Present</b>.</li>
+    </ol>
+    <p class="tip">With an AI key added in Settings, <b>Generate with AI</b> can turn rough notes into neat slides.</p>
+  </article>
+
+  <article class="guide" id="g-design">
+    <h3>✦ Design: how the screen looks</h3>
+    <p class="what">Choose and change the look of the words on the projector: backgrounds, fonts, colours and overlays.</p>
+    <div class="pics two">
+      <img class="shot" src="screenshots/templates.jpg" alt="Design templates" loading="lazy">
+      <img class="shot" src="screenshots/design.jpg" alt="Look designer" loading="lazy">
+    </div>
+    <ol>
+      <li>Open <b>Templates</b> and click a look (Worship, Scripture, Seasons, Kerala and more), or open <b>Overlays</b> for name tags, announcements, giving QR codes and clocks.</li>
+      <li>In <b>Designer</b>, drag the dashed box to move the words and its corners to resize it. Drag overlays anywhere on the screen.</li>
+      <li>On the right, change the background (colour, gradient, picture or video), slow movement, fonts for English and Malayalam, sizes and colours.</li>
+      <li>Use <b>Preview with</b> to check it with a song, a verse or Malayalam text.</li>
+      <li>Choose what it's for under <b>Look for</b> (everything, songs or Bible), then press <b>Apply look</b>. <b>Save to my looks</b> keeps it for later.</li>
+    </ol>
+  </article>
+
+  <article class="guide" id="g-bible">
+    <h3>📖 Bible and α Lexicon</h3>
+    <p class="what">Look up any verse in the Malayalam (1910) and English (KJV) Bible, and find what Greek and Hebrew words mean.</p>
+    <div class="pics two">
+      <img class="shot" src="screenshots/bible.jpg" alt="Bible screen showing Psalm 23 in Malayalam and English" loading="lazy">
+      <img class="shot" src="screenshots/lexicon.jpg" alt="Lexicon showing the Greek word agape" loading="lazy">
+    </div>
+    <ol>
+      <li>Type a reference (<i>John 3:16</i>, <i>യോഹന്നാൻ 3:16</i>, <i>Ps 23</i>) or a few words of the verse into the search box.</li>
+      <li>Or pick a book on the left and a chapter number at the top.</li>
+      <li>Click a verse to preview it, double-click (or press Enter) to show it. Type a range such as <i>Psalm 23:1-6</i> to show a passage; long passages are split over several slides.</li>
+      <li>Tick <b>Show both</b> to show Malayalam and English together.</li>
+      <li>In <b>Lexicon</b>, search a word like <i>agape</i>, <i>grace</i> or a Strong's number like <i>G26</i>, then press <b>Show on screen</b>.</li>
+    </ol>
+  </article>
+
+  <article class="guide" id="g-service">
+    <h3>🗓 Service: plan ahead</h3>
+    <p class="what">Plan the order of service during the week, then click through it on Sunday.</p>
+    <img class="shot" src="screenshots/service.jpg" alt="Service plan" loading="lazy">
+    <ol>
+      <li>Press <b>+ New service</b> and set the name and date.</li>
+      <li>Add songs, readings (type a reference and press Enter), slides, and announcements or section headings.</li>
+      <li>Reorder with the arrows. Press <b>▶</b> on an item to show it.</li>
+      <li>The same plan appears as the run sheet at the top of <b>Show</b>.</li>
+    </ol>
+  </article>
+
+  <article class="guide" id="g-notes">
+    <h3>👥 Notes: sermon notes on everyone's phone</h3>
+    <p class="what">Members can follow the sermon on their own phones: the outline, the verses as they are read, and a summary afterwards.</p>
+    <img class="shot" src="screenshots/notes.jpg" alt="Congregation notes screen with a QR code" loading="lazy">
+    <ol>
+      <li>Press <b>Show QR code on the projector</b>. Members scan it with their phone camera (they need to be on the church Wi-Fi).</li>
+      <li>Fill in the sermon title and an outline; members see it at the top.</li>
+      <li>Verses you show appear on their phones as you go. Use <b>Quick excerpt</b> to send a key line without putting it on the projector.</li>
+      <li>After the sermon, press <b>Draft summary from transcript</b>, check it, then <b>Publish to phones</b>. Members can keep or download their notes.</li>
+    </ol>
+  </article>
+
+  <article class="guide" id="g-phone">
+    <h3>📱 Phone remote</h3>
+    <p class="what">Control the slides from your phone, from anywhere in the hall.</p>
+    <div class="pics phone-pic"><img class="shot" src="screenshots/phone.jpg" alt="Phone remote" loading="lazy"></div>
+    <ol>
+      <li>The remote's address and PIN are shown at the bottom right of the app (<b>Remote: http://…/remote · PIN</b>), and under <b>Settings</b>.</li>
+      <li>On a phone connected to the same Wi-Fi, open that address and type the PIN.</li>
+      <li>Use <b>Prev</b> and <b>Next</b>, <b>Black</b>, <b>Clear</b> and <b>Logo</b>, and tap a detected scripture to show it.</li>
+      <li>The tabs at the bottom let you add and edit songs, find Bible verses and turn overlays on and off.</li>
+    </ol>
+  </article>
+
+  <article class="guide" id="g-search">
+    <h3>⌨ Quick search and shortcuts <span class="pill" style="vertical-align:middle">New in 7.0</span></h3>
+    <p class="what">Jump to anything without leaving the keyboard.</p>
+    <img class="shot" src="screenshots/palette.jpg" alt="Quick search finding a Malayalam song from Manglish" loading="lazy">
+    <ol>
+      <li>Press <kbd>Ctrl</kbd>+<kbd>K</kbd> (Windows) or <kbd>⌘</kbd>+<kbd>K</kbd> (Mac) anywhere.</li>
+      <li>Type a song name, a Bible reference, a screen (“settings”) or an action (“black screen”).</li>
+      <li>Press <kbd>Enter</kbd> to open it, or <kbd>Shift</kbd>+<kbd>Enter</kbd> to put it straight on the projector.</li>
+      <li>Press <kbd>?</kbd> to see every keyboard shortcut.</li>
+    </ol>
+  </article>
+
+  <article class="guide" id="g-settings">
+    <h3>⚙ Settings</h3>
+    <p class="what">Screens, livestream, speech, AI, backups and how the app itself looks.</p>
+    <img class="shot" src="screenshots/settings.jpg" alt="Settings screen" loading="lazy">
+    <ol>
+      <li><b>Screens &amp; outputs:</b> choose which screen is the projector and which is the stage display.</li>
+      <li><b>Live streaming:</b> copy the addresses into OBS (or vMix, Wirecast) as a browser source for full-screen words, a see-through lower third, or a stage view.</li>
+      <li><b>Appearance of this app:</b> accent colour, wallpaper, frosted glass and the size of everything.</li>
+      <li>On an older or slower computer, tick <b>Smooth mode for slower computers</b>. The projector is not affected.</li>
+      <li><b>About</b> has the version history, <b>Check for a new version</b>, and backup and restore.</li>
+    </ol>
+    <p class="tip">Is the app slow on a Mac? Make sure you downloaded the right version for your chip. Deepam Suite now warns you if it's running the wrong one.</p>
+  </article>
+
+  <h2 id="history">Version history</h2>
+  <p class="intro">Every update since the first version. The download buttons at the top always give you the newest one.</p>
+  <div class="hist" id="hist"><p class="intro">Loading…</p></div>
+
   <footer>Free to use · Made by <b>Amiel Sam</b></footer>
 </div>
 <script>
@@ -180,6 +388,37 @@
     }
   }).catch(() => {});
 })();
+</script>
+<div id="lb"><img alt=""></div>
+<script>
+// click a screenshot to see it full size
+(() => {
+  const lb = document.getElementById('lb'), img = lb.querySelector('img');
+  document.addEventListener('click', (e) => { const s = e.target.closest('img.shot'); if (s) { img.src = s.src; img.alt = s.alt; lb.classList.add('on'); } });
+  lb.onclick = () => lb.classList.remove('on');
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') lb.classList.remove('on'); });
+})();
+</script>
+<script type="module">
+// version history: the same list the app shows under Settings → About → Version history
+import { CHANGELOG } from './changelog.js';
+const DL = 'https://github.com/Sway707/deepam-suite-downloads/releases/download/';
+const FILES = [['Windows', 'Deepam-Suite-Windows.exe'], ['Mac · Apple chip', 'Deepam-Suite-Mac-Apple-Silicon.dmg'], ['Mac · Intel', 'Deepam-Suite-Mac-Intel.dmg']];
+const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+document.getElementById('hist').innerHTML = CHANGELOG.map((c, i) => {
+  const d = new Date(c.date).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
+  const links = c.tag
+    ? FILES.map(([n, f]) => `<a href="${DL}${c.tag}/${f}">${n}</a>`).join('')
+    : '<span>Not published as a separate download; included in later versions.</span>';
+  return `<div class="rel${i === 0 ? ' latest' : ' old'}">
+    <div class="v"><b>Version ${esc(c.version)}</b>${i === 0 ? '<span class="pill">Latest</span>' : ''}<span class="d">${d}</span></div>
+    <div class="t">${esc(c.title)}</div>
+    <ul>${c.notes.map((n) => `<li>${esc(n)}</li>`).join('')}</ul>
+    ${i === 0 ? '' : '<button class="more">Show changes</button>'}
+    <div class="links">${links}</div>
+  </div>`;
+}).join('');
+document.querySelectorAll('.rel .more').forEach((b) => (b.onclick = () => { const r = b.parentElement; r.classList.toggle('open'); b.textContent = r.classList.contains('open') ? 'Hide changes' : 'Show changes'; }));
 </script>
 </body>
 </html>

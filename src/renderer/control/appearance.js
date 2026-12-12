@@ -33,6 +33,7 @@ export const UI_DEFAULTS = {
   radius: 10,
   monitorsWidth: 400,
   monitorsSide: 'right', // right | left
+  lite: false, // smooth mode for slower computers: no moving monitors, no glass, no UI animation
 };
 
 export const uiOf = (s) => ({ ...UI_DEFAULTS, ...(s?.ui || {}) });
@@ -60,7 +61,8 @@ export function applyUi(settings, api) {
   root.setProperty('--r', `${Math.max(0, Math.min(18, +ui.radius))}px`);
   root.setProperty('--mon-w', `${Math.max(300, Math.min(620, +ui.monitorsWidth || 400))}px`);
   const b = document.body.classList;
-  b.toggle('glass', !!ui.glass);
+  b.toggle('glass', !!ui.glass && !ui.lite);
+  b.toggle('lite', !!ui.lite);
   b.toggle('compact', ui.density === 'compact');
   b.toggle('rail-right', ui.rail === 'right');
   b.toggle('mon-left', ui.monitorsSide === 'left');

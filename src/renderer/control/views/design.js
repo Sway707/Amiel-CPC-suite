@@ -81,7 +81,7 @@ function lookCard(theme, onUse, extra) {
   const mon = h('div', { class: 'monitor' });
   const card = h('div', { class: 'thumb look-card', onclick: () => onUse(theme), title: 'Click to open it in the designer' }, mon,
     h('div', { class: 'cap' }, h('span', {}, theme.name), extra || h('span', { class: 'dim' }, theme.category || '')));
-  requestAnimationFrame(() => ctx.renderMonitor(mon, sampleState(theme, theme.category === 'Scripture' ? 'scripture' : S.sample)));
+  ctx.lazyMonitor(mon, () => (sampleState(theme, theme.category === 'Scripture' ? 'scripture' : S.sample)));
   return card;
 }
 function drawTemplates(body) {
@@ -102,7 +102,7 @@ function drawTemplates(body) {
       const mon = h('div', { class: 'monitor' });
       grid.append(h('div', { class: 'thumb look-card', onclick: () => addOverlay(tpl) }, mon, h('div', { class: 'cap' }, h('span', {}, tpl.label), h('span', { class: 'dim' }, '+ Add'))));
       const o = { ...tpl, svg: tpl.type === 'qr' ? QR_PREVIEW : '' };
-      requestAnimationFrame(() => ctx.renderMonitor(mon, { kind: 'blank', theme: fullTheme(ctx.settings.theme), overlays: [o] }));
+      ctx.lazyMonitor(mon, () => ({ kind: 'blank', theme: fullTheme(ctx.settings.theme), overlays: [o] }));
     });
     wrap.append(h('p', { class: 'muted' }, 'Click one to add it to your overlays. Change the words, colours and position in the designer.'), grid);
   } else {
@@ -111,7 +111,7 @@ function drawTemplates(body) {
     SLIDE_TEMPLATES.filter((t) => t.category === S.slCat).forEach((tpl) => {
       const mon = h('div', { class: 'monitor' });
       grid.append(h('div', { class: 'thumb look-card', onclick: () => addSlideSet(tpl) }, mon, h('div', { class: 'cap' }, h('span', { class: 'ml' }, tpl.title), h('span', { class: 'dim' }, `${tpl.slides.length} slide${tpl.slides.length > 1 ? 's' : ''}`))));
-      requestAnimationFrame(() => ctx.renderMonitor(mon, { kind: 'slide', content: { ...tpl.slides[0], theme: tpl.theme }, theme: fullTheme(ctx.settings.theme) }));
+      ctx.lazyMonitor(mon, () => ({ kind: 'slide', content: { ...tpl.slides[0], theme: tpl.theme }, theme: fullTheme(ctx.settings.theme) }));
     });
     wrap.append(h('p', { class: 'muted' }, 'Click one to make it a presentation in Slides, ready to edit.'), grid);
   }
@@ -454,7 +454,7 @@ function overlayInspector(o) {
     field('Appears with', sel({ none: 'No animation', fade: 'Fade in', rise: 'Rise up' }, o.anim || 'none', (v) => set({ anim: v })))));
   insp.append(h('div', { class: 'row', style: { marginTop: '10px' } },
     h('button', { class: 'small', onclick: async () => { const c = { ...o, id: uid('ov'), name: `${o.name || o.type} copy`, x: Math.min(100, (o.x ?? 50) + 5) }; await ctx.api.overlays.save(c); S.showOv.add(c.id); S.sel = { type: 'ov', id: c.id }; await ctx.refreshOverlays(); draw(); } }, 'Duplicate'),
-    h('button', { class: 'small danger', onclick: async () => { if (!confirm(`Delete overlay “${o.name}”?`)) return; ctx.toggleOverlay(o.id, false); await ctx.api.overlays.delete(o.id); S.sel = null; await ctx.refreshOverlays(); draw(); } }, 'Delete')));
+    h('button', { class: 'small danger', onclick: async () => { if (!confirm(`Delete overlay “${o.name}”?`)) return; ctx.toggleOverlay(o.id, false); const copy = structuredClone(o); await ctx.api.overlays.delete(o.id); S.sel = null; await ctx.refreshOverlays(); draw(); ctx.undoable(copy.name || 'overlay', async () => { await ctx.api.overlays.save(copy); await ctx.refreshOverlays(); if (S.root.isConnected) draw(); }); } }, 'Delete')));
 }
 
 function imagePicker(o, on) {

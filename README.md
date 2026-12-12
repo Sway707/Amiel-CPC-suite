@@ -11,6 +11,10 @@ A church presentation suite for Windows 10/11 and macOS, with full **Malayalam**
 
 The **Show** workspace (key `1`, opens first) puts it together: a **Library** on the left (songs, online song search, Bible, media, audio, overlays, timers, looks, Live Beam), the **Run sheet** of the service across the top, and the open item as a **cue list** — one row per slide with its words, colour-coded by section. Output is layered: a **background** (picture, looping video or colour) stays under every slide, the **slide** fades/slides/zooms in, and **overlays** (speaker name, logo, scrolling ticker, clock, countdown) sit on top. Each layer is cleared on its own. There is also a music/effects player with a metronome and countdown/stopwatch timers.
 
+**Download:** https://sway707.github.io/deepam-suite-downloads/ (installers, a how-to guide for every screen, and the version history).
+
+**Version numbers.** The major version counts the rounds of changes asked for so far; the current version is **7.0.0**. The list of changes lives in `src/shared/changelog.js`. The app shows it under *Settings → About → Version history*, and the download page shows it too.
+
 Also included: Bible reader with Malayalam (1910) and KJV in parallel, Greek/Hebrew lexicon (Strong's) with spoken detection ("ഗ്രീക്കിൽ അഗാപ്പെ…"), service plans, a stage display, an OBS lower-third, a phone remote, and live captions.
 
 ---
@@ -44,7 +48,7 @@ Other options: `npm run fetch-models -- --all` saves every speech model, includi
 | Windows 10/11 (x64; also runs on ARM PCs) | `npm run dist:win` | `Deepam-Suite-Setup-<ver>.exe` |
 | macOS (Apple Silicon + Intel) | `npm run dist:mac` | `Deepam-Suite-<ver>-arm64.dmg`, `Deepam-Suite-<ver>-x64.dmg` |
 
-Run `npm run fetch-models:bundle` first so the models are packed in (each installer is then roughly 1 GB). Build Windows installers on Windows and macOS installers on a Mac. The included GitHub Actions workflow (`.github/workflows/build.yml`) builds both on every push to `main`, on `v*` tags, or from the Actions tab by hand. Download the installers from the run's **Artifacts** section.
+Run `npm run fetch-models:bundle` first so the models are packed in (each installer is then roughly 1 GB). Build Windows installers on Windows and macOS installers on a Mac. The included GitHub Actions workflow (`.github/workflows/build.yml`) builds both on every push to `main`, on `v*` tags, or from the Actions tab by hand. Download the installers from the run's **Artifacts** section. On `main`, the workflow also publishes them as release `v<version>` in the public `Sway707/deepam-suite-downloads` repository and updates the download page from `site/`, copying `src/shared/changelog.js` next to it. This needs the `DOWNLOADS_TOKEN` secret. Bump `version` in `package.json` and add a changelog entry (with `tag: 'v<version>'`) for each release.
 
 **Unsigned builds.** These builds are not code-signed with a paid certificate:
 - *Windows*: SmartScreen may say "Windows protected your PC". Click **More info → Run anyway**.
@@ -179,7 +183,23 @@ Use **Settings → Backup** to export everything to one file and restore it on a
 | "Listening" shows no text | Check the microphone choice and the level meter. On macOS, allow the microphone in Privacy settings and restart the app. |
 | Slow transcription | Choose the *Base* model, or use a computer with a WebGPU-capable graphics card. The Live Beam view shows *Listening · GPU* or *CPU*. |
 | Phones can't open `/notes` | Same Wi-Fi network; allow the app in the firewall; try the IP address shown in Settings. |
+| The app feels slow | Use the right download for the computer: a Mac with an Apple chip needs the *Apple chip* version (the app warns if it is running the Intel one). On older computers, tick *Settings → Appearance → Smooth mode for slower computers*. |
 | Large v3 Turbo download fails | Check the internet connection or set `HF_ENDPOINT` to a mirror, then run `npm run fetch-models -- --model onnx-community/whisper-large-v3-turbo`. |
+
+## Handy shortcuts
+
+- **Ctrl/⌘ K** opens quick search: songs (Malayalam, English or Manglish), Bible references, screens and actions. Press **Enter** to open, or **Shift+Enter** to show it straight away.
+- **?** shows every keyboard shortcut.
+- Deleting a song, overlay or presentation shows an **Undo** button for a few seconds.
+- The app remembers its window size, position and screen, and reopens on the screen you were last using.
+
+## Performance notes
+
+- Thumbnails and the preview are drawn *still*: videos show a single frame and moving backgrounds don't move. Only the live monitor and the projector animate.
+- Moving backgrounds drift with a GPU `transform` on a separate layer (`.bg-move`) instead of animating `background-position`, which forced a full repaint every frame.
+- Thumbnails are drawn only when scrolled into view (`ctx.lazyMonitor`), text fitting is cached (`fitCache` in `src/shared/render.js`), and long lists use `content-visibility`.
+- Frosted glass blur is limited to small floating elements. *Smooth mode* (`ui.lite`) turns off glass, animations and moving previews in the control window.
+- Measured with Playwright under Xvfb: start-up went from 3.1 s to 1.7 s, idle GPU use from about 20% to 0%, and stepping through slides with a video background from 116 ms to 28 ms.
 
 ## Development
 
