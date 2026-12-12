@@ -74,14 +74,6 @@ jobs:
           cp dl/Deepam-Suite-*-arm64.dmg out/Deepam-Suite-Mac-Apple-Silicon.dmg
           cp dl/Deepam-Suite-*-x64.dmg out/Deepam-Suite-Mac-Intel.dmg
           ls -la out
-      - name: Create the release
-        if: steps.tok.outputs.ok == 'true'
-        run: |
-          VERSION=$(node -p "require('./package.json').version")
-          TAG="v${VERSION}-build${GITHUB_RUN_NUMBER}"
-          MSG=$(git log -1 --format=%s)
-          gh release create "$TAG" out/* --repo "$DL_REPO" --title "Deepam Suite $VERSION (build $GITHUB_RUN_NUMBER)" \
-            --notes "$MSG"$'\n\n'"Download page: https://sway707.github.io/deepam-suite-downloads/" --latest
       - name: Update the download page
         if: steps.tok.outputs.ok == 'true'
         run: |
@@ -95,3 +87,13 @@ jobs:
           fi
           # turn GitHub Pages on the first time (already on: ignore)
           gh api -X POST "repos/${DL_REPO}/pages" -f "source[branch]=main" -f "source[path]=/" >/dev/null 2>&1 || true
+      - name: Create the release
+        if: steps.tok.outputs.ok == 'true'
+        run: |
+          VERSION=$(node -p "require('./package.json').version")
+          TAG="v${VERSION}-build${GITHUB_RUN_NUMBER}"
+          MSG=$(git log -1 --format=%s)
+          # a failed earlier attempt can leave a half-made release behind
+          gh release delete "$TAG" --repo "$DL_REPO" --yes --cleanup-tag >/dev/null 2>&1 || true
+          gh release create "$TAG" out/* --target main --repo "$DL_REPO" --title "Deepam Suite $VERSION (build $GITHUB_RUN_NUMBER)" \
+            --notes "$MSG"$'\n\n'"Download page: https://sway707.github.io/deepam-suite-downloads/" --latest
