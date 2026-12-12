@@ -1,11 +1,14 @@
-// Online song search. Finds lyrics on free, key-less sources and returns plain text; the
-// control window formats it into slides and the operator checks it before saving.
+// Online song search. Finds lyrics on the web and on free, key-less sources and returns plain
+// text; the control window formats it into slides and the operator checks it before saving.
+//   web        - the whole web through Google (Bing / DuckDuckGo if Google is unavailable), see websearch.js
 //   lrclib     - LRCLIB, a free open lyrics database (many Malayalam film and Christian songs)
 //   wsml       - Malayalam Wikisource (public-domain hymns and keerthanams)
 //   wsen       - English Wikisource (public-domain hymns)
 //   url        - any web page: paste a link to a lyrics page and the lyrics are lifted out
 import { mozhi, hasMalayalam } from '../shared/malayalam.js';
 import { wikitextToText, htmlToLyrics } from '../shared/lyricsformat.js';
+// loaded on first use: it needs Electron's browser windows
+const web = () => import('./websearch.js');
 
 const UA = 'DeepamSuite/1.0 (church presentation app; lyrics search)';
 const TIMEOUT = 12000;
@@ -17,6 +20,7 @@ async function getJson(url) {
 }
 
 export const PROVIDERS = {
+  web: 'Web search (Google)',
   lrclib: 'LRCLIB (song lyrics)',
   wsml: 'Malayalam Wikisource',
   wsen: 'English Wikisource',
@@ -83,6 +87,7 @@ export async function searchOnline(query, providers = Object.keys(PROVIDERS)) {
     try { const page = await fetchUrl(q); return { results: [{ provider: 'url', id: q, title: page.title || new URL(q).host, artist: new URL(q).host, text: page.text, snippet: page.text.split('\n').filter(Boolean).slice(0, 2).join(' / '), url: q }], errors: [] }; } catch (e) { return { results: [], errors: [`${q}: ${e.message}`] }; }
   }
   const jobs = providers.map(async (p) => {
+    if (p === 'web') { const w = await (await web()).webSearch(q); if (!w.results.length && w.errors.length) throw new Error(w.errors.join('; ')); return w.results; }
     if (p === 'lrclib') return searchLrclib(q);
     if (p === 'wsml') return searchWikisource('ml', q);
     if (p === 'wsen') return searchWikisource('en', q);
@@ -102,7 +107,8 @@ export async function searchOnline(query, providers = Object.keys(PROVIDERS)) {
   });
   // Malayalam results first when the search was Malayalam or Manglish that converted
   const wantMl = hasMalayalam(q) || queryVariants(q).length > 1;
-  results.sort((a, b) => (wantMl ? hasMalayalam(b.title + b.snippet) - hasMalayalam(a.title + a.snippet) : 0));
+  // and results that already carry the words before pages that still need opening
+  results.sort((a, b) => (wantMl ? hasMalayalam(b.title + b.snippet) - hasMalayalam(a.title + a.snippet) : 0) || (!!b.text - !!a.text));
   return { results: results.slice(0, 40), errors };
 }
 
@@ -111,5 +117,6 @@ export async function fetchOnline(r) {
   if (r.text) return { title: r.title, author: r.artist || '', text: r.text, source: r.url || r.provider };
   if (r.provider === 'wsml' || r.provider === 'wsen') { const p = await fetchWikisource(r.provider === 'wsml' ? 'ml' : 'en', r.id); return { ...p, author: r.artist || '' }; }
   if (r.provider === 'url') return fetchUrl(r.id);
+  if (r.provider === 'web') { const p = await (await web()).lyricsFromPage(r.url || r.id); return { ...p, title: p.title || r.title, author: '' }; }
   throw new Error('Unknown source');
 }

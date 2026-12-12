@@ -140,6 +140,9 @@ export function parseMlNumber(token) {
   const m = t.match(/^(\d{1,3})(?:-?\s*(?:ാം|ആം|ാമത്തെ|ആമത്തെ|ാമത്|ാമതു|ആമത്|st|nd|rd|th))?$/i);
   if (m) return parseInt(m[1], 10);
   if (NUMBER_WORDS.has(t)) return NUMBER_WORDS.get(t);
+  // spoken compounds double the consonant at the join: നൂറ്റിപ്പത്തൊമ്പതാം = നൂറ്റി + പത്തൊമ്പതാം
+  const single = t.replace(/ി([കചതപ])്\1/g, 'ി$1').replace(/ൻപ/g, 'മ്പ');
+  if (single !== t && NUMBER_WORDS.has(single)) return NUMBER_WORDS.get(single);
   // strip common case endings: ൽ / ിൽ (locative), ന്റെ, ഉം
   for (const suf of ['ിൽ', 'ൽ', 'ഉം', 'ും']) {
     if (t.endsWith(suf)) {

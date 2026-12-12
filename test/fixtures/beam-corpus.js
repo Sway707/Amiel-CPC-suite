@@ -1,0 +1,173 @@
+// Live-beam stress corpus: sermon phrases the way a speech engine writes them, with the passages each
+// phrase should bring up. Phrases run in order, so later ones can lean on the passage before them
+// ("verse 17", "the next verse"). `[]` means nothing should be detected (no false alarms).
+// A leading ? marks an optional match (the preacher reading out the verse just named).
+// A trailing ~ marks a quotation without a reference (found by word search, not by a spoken reference).
+
+export const MALAYALAM_SERMONS = [
+  {
+    name: 'Sunday sermon – God’s love (Malayalam, spelled-out numbers)',
+    segs: [
+      ['പ്രിയ ദൈവമക്കളേ, ഇന്ന് നമ്മൾ ദൈവത്തിന്റെ സ്നേഹത്തെക്കുറിച്ചാണ് ചിന്തിക്കുന്നത്.', []],
+      ['യോഹന്നാൻ മൂന്നാം അദ്ധ്യായം പതിനാറാം വാക്യം നമുക്ക് വായിക്കാം.', ['John 3:16']],
+      ['തന്റെ ഏകജാതനായ പുത്രനിൽ വിശ്വസിക്കുന്ന ഏവനും നശിച്ചുപോകാതെ നിത്യജീവൻ പ്രാപിക്കേണ്ടതിന്', ['?John 3:16~']],
+      ['പതിനേഴാം വാക്യം കൂടി നോക്കാം.', ['John 3:17']],
+      ['അടുത്ത വാക്യം ശ്രദ്ധിക്കുക.', ['John 3:18']],
+      ['ഇനി റോമർ അഞ്ചാം അദ്ധ്യായം എട്ടാം വാക്യം.', ['Romans 5:8']],
+      ['നാം പാപികൾ ആയിരിക്കുമ്പോൾ തന്നേ ക്രിസ്തു നമുക്കുവേണ്ടി മരിക്കയാൽ ദൈവം നമ്മോടുള്ള തന്റെ സ്നേഹത്തെ പ്രദർശിപ്പിക്കുന്നു.', ['?Romans 5:8~']],
+      ['ഒന്നാം യോഹന്നാൻ നാലാം അദ്ധ്യായം എട്ടാം വാക്യം പറയുന്നു ദൈവം സ്നേഹം തന്നേ.', ['1 John 4:8']],
+      ['നമ്മുടെ സഭയിൽ മൂന്നു കുടുംബങ്ങൾ പുതുതായി വന്നിട്ടുണ്ട്.', []],
+      ['ആമേൻ. ഹല്ലേലൂയ്യാ.', []],
+    ],
+  },
+  {
+    name: 'Sermon with digits and ordinal suffixes',
+    segs: [
+      ['ബൈബിൾ തുറന്ന് യോഹന്നാൻ 3:16 എടുക്കുക.', ['John 3:16']],
+      ['റോമർ 8:28 നമ്മോട് പറയുന്നത് എന്താണ്?', ['Romans 8:28']],
+      ['യെശയ്യാവ് 53-ാം അദ്ധ്യായം 5-ാം വാക്യം.', ['Isaiah 53:5']],
+      ['ഫിലിപ്പിയർ 4:13 എന്നെ ശക്തനാക്കുന്നവൻ മുഖാന്തരം ഞാൻ സകലത്തിന്നും മതിയാകുന്നു.', ['Philippians 4:13']],
+      ['എബ്രായർ 11-ാം അധ്യായം 1-ാം വാക്യം വിശ്വാസം എന്നതോ', ['Hebrews 11:1']],
+      ['യിരെമ്യാവ് 29:11 വായിക്കാം.', ['Jeremiah 29:11']],
+      ['സദൃശ്യവാക്യങ്ങൾ 3:5,6 നിന്റെ പൂർണ്ണഹൃദയത്തോടെ യഹോവയിൽ ആശ്രയിക്ക.', ['Proverbs 3:5-6']],
+      ['മത്തായി 28:19-20 ൽ മഹാനിയോഗം കാണാം.', ['Matthew 28:19-20']],
+      ['2 തിമൊഥെയൊസ് 3:16 എല്ലാ തിരുവെഴുത്തും ദൈവശ്വാസീയം ആകുന്നു.', ['2 Timothy 3:16']],
+      ['വെളിപ്പാട് 21:4 അവൻ അവരുടെ കണ്ണിൽനിന്നു കണ്ണുനീർ എല്ലാം തുടെച്ചുകളയും.', ['Revelation 21:4']],
+    ],
+  },
+  {
+    name: 'Book names in speech forms (case endings, “letter to”, prophets)',
+    segs: [
+      ['യോഹന്നാന്റെ സുവിശേഷം പതിനാലാം അദ്ധ്യായം ആറാം വാക്യം.', ['John 14:6']],
+      ['മത്തായിയുടെ സുവിശേഷം അഞ്ചാം അദ്ധ്യായം മൂന്നാം വാക്യം.', ['Matthew 5:3']],
+      ['റോമർക്ക് എഴുതിയ ലേഖനം പന്ത്രണ്ടാം അദ്ധ്യായം ഒന്നാം വാക്യം.', ['Romans 12:1']],
+      ['എഫെസ്യർക്ക് എഴുതിയ ലേഖനം രണ്ടാം അദ്ധ്യായം എട്ടാം വാക്യം.', ['Ephesians 2:8']],
+      ['യെശയ്യാ പ്രവാചകന്റെ പുസ്തകം നാല്പതാം അദ്ധ്യായം മുപ്പത്തൊന്നാം വാക്യം.', ['Isaiah 40:31']],
+      ['സങ്കീർത്തനം ഇരുപത്തിമൂന്നാം അദ്ധ്യായം ഒന്നാം വാക്യം.', ['Psalms 23:1']],
+      ['സങ്കീർത്തനങ്ങൾ 91 ഒന്നാം വാക്യം', ['Psalms 91:1']],
+      ['അപ്പൊസ്തലപ്രവൃത്തികൾ രണ്ടാം അദ്ധ്യായം മുപ്പത്തെട്ടാം വാക്യം.', ['Acts 2:38']],
+      ['അപ്പോസ്തല പ്രവർത്തികൾ 1:8 പരിശുദ്ധാത്മാവ് നിങ്ങളുടെമേൽ വരുമ്പോൾ', ['Acts 1:8']],
+      ['ഉല്പത്തി ഒന്നാം അദ്ധ്യായം ഒന്നാം വാക്യം ആദിയിൽ ദൈവം ആകാശവും ഭൂമിയും സൃഷ്ടിച്ചു.', ['Genesis 1:1']],
+      ['ഉൽപത്തി 12:2 അബ്രാഹാമിനോടുള്ള വാഗ്ദത്തം.', ['Genesis 12:2']],
+      ['ഒന്നാം കൊരിന്ത്യർ പതിമൂന്നാം അദ്ധ്യായം നാലാം വാക്യം.', ['1 Corinthians 13:4']],
+      ['രണ്ടാം കൊരിന്ത്യർ അഞ്ചാം അദ്ധ്യായം പതിനേഴാം വാക്യം.', ['2 Corinthians 5:17']],
+      ['യോശുവ ഒന്നാം അദ്ധ്യായം ഒൻപതാം വാക്യം ബലവും ധൈര്യവും ഉള്ളവനായിരിക്ക.', ['Joshua 1:9']],
+      ['ലൂക്കോസ് പതിനഞ്ചാം അദ്ധ്യായം.', ['Luke 15']],
+      ['മർക്കോസ് പതിനാറാം അദ്ധ്യായം പതിനഞ്ചാം വാക്യം.', ['Mark 16:15']],
+      ['ഗലാത്യർ അഞ്ചാം അദ്ധ്യായം ഇരുപത്തിരണ്ടാം വാക്യം ആത്മാവിന്റെ ഫലമോ', ['Galatians 5:22']],
+      ['യാക്കോബ് ഒന്നാം അദ്ധ്യായം അഞ്ചാം വാക്യം.', ['James 1:5']],
+      ['ഒന്നാം പത്രൊസ് അഞ്ചാം അദ്ധ്യായം ഏഴാം വാക്യം.', ['1 Peter 5:7']],
+      ['ദാനീയേൽ മൂന്നാം അദ്ധ്യായം.', ['Daniel 3']],
+      ['യോനാ രണ്ടാം അദ്ധ്യായം.', ['Jonah 2']],
+      ['മലാഖി മൂന്നാം അദ്ധ്യായം പത്താം വാക്യം ദശാംശം.', ['Malachi 3:10']],
+    ],
+  },
+  {
+    name: 'Word order and number forms',
+    segs: [
+      ['യോഹന്നാൻ സുവിശേഷം മൂന്നാമത്തെ അദ്ധ്യായം പതിനാറാമത്തെ വാക്യം.', ['John 3:16']],
+      ['റോമർ അദ്ധ്യായം എട്ട് വാക്യം ഇരുപത്തിയെട്ട്.', ['Romans 8:28']],
+      ['സങ്കീർത്തനം നൂറ്റിപ്പത്തൊമ്പതാം അദ്ധ്യായം നൂറ്റഞ്ചാം വാക്യം.', ['Psalms 119:105']],
+      ['യെശയ്യാവ് 9 ആം അദ്ധ്യായം 6 ആം വാക്യം.', ['Isaiah 9:6']],
+      ['മത്തായി 6 33', ['Matthew 6:33']],
+      ['എഫെസ്യർ 6 ആം അദ്ധ്യായം 10 മുതൽ 18 വരെയുള്ള വാക്യങ്ങൾ.', ['Ephesians 6:10-18']],
+      ['റോമർ 12 ഒന്നും രണ്ടും വാക്യങ്ങൾ.', ['Romans 12:1-2']],
+      ['ഇതേ അദ്ധ്യായത്തിന്റെ ഒൻപതാം വാക്യം.', ['Romans 12:9']],
+      ['ഇരുപത്തിയൊന്നാം വാക്യം', ['Romans 12:21']],
+    ],
+  },
+  {
+    name: 'Mixed English book names in a Malayalam sermon',
+    segs: [
+      ['John 3:16 ൽ പറയുന്നത് ദൈവം ലോകത്തെ സ്നേഹിച്ചു എന്നാണ്.', ['John 3:16']],
+      ['Psalm 23 നമുക്ക് ഒരുമിച്ച് വായിക്കാം.', ['Psalms 23']],
+      ['Romans 8 verse 1 അതുകൊണ്ട് ഇപ്പോൾ ക്രിസ്തുയേശുവിലുള്ളവർക്കു ശിക്ഷാവിധി ഇല്ല.', ['Romans 8:1']],
+    ],
+  },
+  {
+    name: 'Malayalam quotations without a reference (Bible 1910 wording)',
+    segs: [
+      ['യഹോവ എന്റെ ഇടയനാകുന്നു എനിക്കു മുട്ടുണ്ടാകയില്ല.', ['Psalms 23:1~']],
+      ['ഇതാ, ഞാൻ വാതില്ക്കൽ നിന്നു മുട്ടുന്നു; ആരെങ്കിലും എന്റെ ശബ്ദം കേട്ടു വാതിൽ തുറന്നാൽ ഞാൻ അവന്റെ അടുക്കൽ ചെല്ലും', ['Revelation 3:20~']],
+      ['അദ്ധ്വാനിക്കുന്നവരും ഭാരം ചുമക്കുന്നവരുമായുള്ളോരേ, എല്ലാവരും എന്റെ അടുക്കൽ വരുവിൻ; ഞാൻ നിങ്ങളെ ആശ്വസിപ്പിക്കും.', ['Matthew 11:28~']],
+      ['ഞാൻ തന്നേ വഴിയും സത്യവും ജീവനും ആകുന്നു; ഞാൻ മുഖാന്തരമല്ലാതെ ആരും പിതാവിന്റെ അടുക്കൽ എത്തുന്നില്ല', ['John 14:6~']],
+    ],
+  },
+  {
+    name: 'Everyday talk that must not trigger anything',
+    segs: [
+      ['ഞാൻ മൂന്നു ദിവസം മുമ്പ് ആശുപത്രിയിൽ ആയിരുന്നു.', []],
+      ['നമ്മുടെ സൺഡേ സ്കൂളിൽ ഇരുപത് കുട്ടികൾ ഉണ്ട്.', []],
+      ['അടുത്ത ആഴ്ച വൈകുന്നേരം ആറു മണിക്ക് പ്രാർത്ഥനാ യോഗം ഉണ്ട്.', []],
+      ['ഇന്ന് രണ്ടാം ഞായറാഴ്ചയാണ്, സ്തോത്രകാഴ്ച എടുക്കും.', []],
+      ['ജോലി കഴിഞ്ഞ് 5 മണിക്ക് വീട്ടിൽ വന്നു.', []],
+      ['ദാനിയേൽ ബ്രദർ 2 വർഷമായി ഗൾഫിലാണ്.', []],
+      ['യോഹന്നാൻ അച്ചൻ 3 പ്രാവശ്യം വിളിച്ചു.', []],
+    ],
+  },
+];
+
+export const ENGLISH_SERMONS = [
+  {
+    name: 'English sermon – faith',
+    segs: [
+      ['Good morning church, it is so good to be in the house of the Lord today.', []],
+      ['Turn with me in your Bibles to Hebrews chapter eleven, verse one.', ['Hebrews 11:1']],
+      ['Now faith is the substance of things hoped for, the evidence of things not seen.', ['?Hebrews 11:1~']],
+      ['Look at verse six.', ['Hebrews 11:6']],
+      ['And the next verse says', ['Hebrews 11:7']],
+      ['Romans 10:17 tells us faith comes by hearing.', ['Romans 10:17']],
+      ['In Mark 11 verse 22 Jesus said have faith in God.', ['Mark 11:22']],
+      ['James chapter 2 verse 26, faith without works is dead.', ['James 2:26']],
+      ['We had 3 baptisms last Sunday and 12 new members.', []],
+      ['Amen. Let us pray.', []],
+    ],
+  },
+  {
+    name: 'English spoken forms',
+    segs: [
+      ['John three sixteen.', ['John 3:16']],
+      ['First John one nine, if we confess our sins', ['1 John 1:9']],
+      ['Psalm twenty-three, the Lord is my shepherd.', ['Psalms 23']],
+      ['Proverbs 3 5 and 6.', ['Proverbs 3:5-6']],
+      ['Isaiah 40, 31.', ['Isaiah 40:31']],
+      ['Second Chronicles seven fourteen.', ['2 Chronicles 7:14']],
+      ['Ephesians two eight through nine.', ['Ephesians 2:8-9']],
+      ['Philippians 4.13', ['Philippians 4:13']],
+      ['Jeremiah 29 11', ['Jeremiah 29:11']],
+      ['Galatians 5:22-23', ['Galatians 5:22-23']],
+      ['Song of Solomon 2:4', ['Song of Solomon 2:4']],
+      ['Acts 2 38', ['Acts 2:38']],
+      ['1 Thessalonians 5:16 to 18', ['1 Thessalonians 5:16-18']],
+      ['Revelation 3:20, behold I stand at the door and knock.', ['Revelation 3:20']],
+      ['Matthew chapter 5.', ['Matthew 5']],
+      ['Go back to chapter 6 verse 33.', ['Matthew 6:33']],
+      ['Psalm 119 verse 105', ['Psalms 119:105']],
+      ['the book of Romans chapter twelve verses one and two', ['Romans 12:1-2']],
+      ['John chapter 3', ['John 3']],
+      ['verse sixteen', ['John 3:16']],
+    ],
+  },
+  {
+    name: 'English quotations without a reference',
+    segs: [
+      ['For God so loved the world, that he gave his only begotten Son', ['John 3:16~']],
+      ['I can do all things through Christ which strengtheneth me.', ['Philippians 4:13~']],
+      ['Trust in the Lord with all thine heart; and lean not unto thine own understanding.', ['Proverbs 3:5~']],
+      ['And we know that all things work together for good to them that love God', ['Romans 8:28~']],
+      ['They that wait upon the Lord shall renew their strength; they shall mount up with wings as eagles', ['Isaiah 40:31~']],
+    ],
+  },
+  {
+    name: 'English talk that must not trigger anything',
+    segs: [
+      ['He is 5 years old and so 10 people came.', []],
+      ['Mark my words, 2 things will happen.', []],
+      ['I have a job 2 days a week.', []],
+      ['John 3 days later called me back.', []],
+      ['Brother Daniel 2 years ago went to Dubai.', []],
+      ['Acts of kindness, 3 of them.', []],
+      ['We start at 10 and the kids go to room 4.', []],
+    ],
+  },
+];

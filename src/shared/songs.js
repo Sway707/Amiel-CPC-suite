@@ -237,21 +237,33 @@ function containment(qSet, dSet) {
 }
 
 export class SongFollower {
-  constructor() { this.slides = []; this.grams = []; this.current = 0; }
+  constructor() { this.slides = []; this.grams = []; this.lineGrams = []; this.current = 0; this.atEnd = false; }
   load(slides, current = 0) {
     this.slides = slides;
     this.grams = slides.map((s) => trigrams(phoneticKey(s.lines.join(' '))));
+    this.lineGrams = slides.map((s) => s.lines.map((l) => trigrams(phoneticKey(l))));
     this.current = current;
+    this.atEnd = false;
   }
   /**
    * Given the most recent sung words, decide whether to move. Returns {index, score} or null.
    * Only looks at the current slide and the next two (and the first slide of each section for jumps),
-   * and requires a clear margin so it never flickers.
+   * and requires a clear margin so it never flickers. `latest` (the phrase just heard) tells where in
+   * the current slide the singing is: once its last line has been sung, the next slide needs less.
    */
-  update(recentText) {
+  update(recentText, latest = '') {
     if (!this.slides.length) return null;
     const q = trigrams(phoneticKey(recentText).split(' ').slice(-14).join(' '));
     if (q.size < 8) return null;
+    if (latest) {
+      const lq = trigrams(phoneticKey(latest));
+      const lines = this.lineGrams[this.current] || [];
+      if (lq.size >= 6 && lines.length > 1) {
+        const sc = lines.map((g) => containment(lq, g));
+        const at = sc.indexOf(Math.max(...sc));
+        if (sc[at] > 0.5) this.atEnd = at === lines.length - 1;
+      }
+    }
     const scores = this.grams.map((g) => containment(q, g));
     const cur = scores[this.current] || 0;
     let best = this.current, bestScore = cur;
@@ -259,10 +271,12 @@ export class SongFollower {
     this.slides.forEach((s, i) => { if (i !== this.current && (i === 0 || this.slides[i - 1].sectionId !== s.sectionId)) candidates.add(i); });
     for (const i of candidates) {
       if (i < 0 || i >= scores.length) continue;
-      const bonus = i === this.current + 1 ? 0.05 : 0;
-      if (scores[i] + bonus > bestScore + 0.12 && scores[i] > 0.45) { best = i; bestScore = scores[i]; }
+      const next = i === this.current + 1;
+      const margin = next && this.atEnd ? -0.04 : 0.12;
+      const bonus = next ? 0.05 : 0;
+      if (scores[i] + bonus > bestScore + margin && scores[i] > 0.45) { best = i; bestScore = scores[i]; }
     }
-    if (best !== this.current) { this.current = best; return { index: best, score: bestScore }; }
+    if (best !== this.current) { this.current = best; this.atEnd = false; return { index: best, score: bestScore }; }
     return null;
   }
 }

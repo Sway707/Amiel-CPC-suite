@@ -1,18 +1,21 @@
 import { t, setLang } from './i18n.js';
-import { frameHtml, fitText, tickClocks, FRAME_CSS, DEFAULT_THEME } from '../../shared/render.js';
+import { frameHtml, fitText, tickClocks, FRAME_CSS, DEFAULT_THEME, fullTheme } from '../../shared/render.js';
 import { Bible, BOOKS, formatRef, refKey, findReferences, VerseIndex } from '../../shared/bible.js';
 import { Lexicon } from '../../shared/lexicon.js';
 import { songSlides, SongFollower, identifySong, songSearchKey, songTrigrams } from '../../shared/songs.js';
 import { hasMalayalam } from '../../shared/malayalam.js';
 import { Listener, AsrQueue, CloudAsrQueue, adaptiveMaxSegment } from './listen.js';
 import { SemanticIndex } from './semantic.js';
+import { detectScripture } from '../../shared/detect.js';
 import { Timers } from './timers.js';
 import { AudioEngine } from './audio.js';
 import { serveRemote } from './remoteapi.js';
+import { applyUi } from './appearance.js';
 import * as showView from './views/show.js';
 import * as liveView from './views/live.js';
 import * as songsView from './views/songs.js';
 import * as slidesView from './views/slides.js';
+import * as designView from './views/design.js';
 import * as bibleView from './views/bible.js';
 import * as lexiconView from './views/lexicon.js';
 import * as serviceView from './views/service.js';
@@ -91,10 +94,10 @@ export function verseIndex(lang) {
 // ---------------------------------------------------------------------------
 // Item builders: everything that can be shown becomes an "item" {kind, content, label, short}
 // ---------------------------------------------------------------------------
-function themeFor(kind) {
-  const base = { ...DEFAULT_THEME, ...(ctx.settings.theme || {}) };
-  if (kind === 'song' && ctx.settings.songTheme) return { ...base, ...ctx.settings.songTheme };
-  return base;
+/** The look for a kind of content: the main look, or the song / scripture look when one is chosen. */
+export function themeFor(kind) {
+  const own = kind === 'song' ? ctx.settings.songTheme : kind === 'scripture' || kind === 'lexicon' ? ctx.settings.scriptureTheme : null;
+  return fullTheme(own || ctx.settings.theme || DEFAULT_THEME);
 }
 
 export function scriptureContent(ref) {
@@ -447,25 +450,11 @@ function windowText(words = 40) {
 function analyse(seg) {
   const s = ctx.settings;
   const bible = primaryBible();
-  // 1) Direct references (also across a segment boundary: "John chapter 3" | "verse 16")
-  const prevTail = ctx.transcript.length > 1 ? ctx.transcript[ctx.transcript.length - 2].text.split(/\s+/).slice(-6).join(' ') : '';
+  // 1) References said aloud, 2) quotations without a reference (keyword search over the Bible text)
   const lastRef = ctx.detections.find((d) => d.ref && d.kind !== 'lexicon')?.ref;
-  const refs = findReferences(`${prevTail} ${seg.text}`, { bible, context: { lastRef } });
-  for (const r of refs) {
-    seg.refs.push(r);
-    addDetection({ ref: r, kind: r.kind, confidence: r.confidence });
-  }
-  // 2) Paraphrase / quotation without a reference (keyword search over the Bible text)
-  if (s.paraphraseDetect && !refs.length) {
-    // try the sentence just spoken first, then a wider window (quotes often span two segments)
-    for (const q of [seg.text, windowText(36)]) {
-      const idx = verseIndex(hasMalayalam(q) ? 'ml' : 'en');
-      if (!idx) break;
-      const r = idx.search(q, 3);
-      const top = r[0], ratio = top && r[1] ? top.score / r[1].score : 9;
-      if (top && ((top.confidence >= 0.6 && ratio >= 1.12) || (top.confidence >= 0.5 && ratio >= 1.3))) { addDetection({ ref: top, kind: 'keyword', confidence: top.confidence }); break; }
-    }
-  }
+  const found = detectScripture(ctx.transcript.slice(-3).map((x) => x.text), { bible, lastRef, verseIndex, paraphrase: s.paraphraseDetect });
+  for (const d of found) { if (d.kind !== 'keyword') seg.refs.push(d.ref); addDetection(d); }
+  const refs = seg.refs;
   // 3) Meaning-based search (optional, needs the semantic index)
   if (s.semanticDetect && ctx.semantic.ready && !refs.length) {
     ctx.semantic.search(windowText(40)).then((hit) => { if (hit && hit.score >= 0.86) addDetection({ ref: hit, kind: 'semantic', confidence: Math.round(hit.score * 100) / 100 }); }).catch(() => {});
@@ -477,7 +466,7 @@ function analyse(seg) {
   // 5) Songs: follow the lyrics when a song is live; otherwise suggest which song is being sung
   const L = ctx.live;
   if (s.songFollow && L.list?.source?.type === 'song' && !L.black) {
-    const moved = follower.update(windowText(20));
+    const moved = follower.update(windowText(20), seg.text);
     if (moved && L.list.items[moved.index]) goLive(L.list.items[moved.index]);
   } else if (ctx.songs.length) {
     const sug = identifySong(ctx.songs, windowText(30), songKeys);
@@ -519,7 +508,7 @@ function sendRemoteInfoSoon() { clearTimeout(remoteTimer); remoteTimer = setTime
 // ---------------------------------------------------------------------------
 // Navigation & boot
 // ---------------------------------------------------------------------------
-const VIEWS = [showView, liveView, songsView, slidesView, bibleView, lexiconView, serviceView, notesView, settingsView];
+const VIEWS = [showView, liveView, songsView, slidesView, designView, bibleView, lexiconView, serviceView, notesView, settingsView];
 let current = null;
 export function show(id, arg) {
   const v = VIEWS.find((x) => x.id === id) || VIEWS[0];
@@ -535,7 +524,7 @@ export function show(id, arg) {
 }
 ctx.show = show;
 ctx.songKeys = songKeys;
-Object.assign(ctx, { setBackground, toggleOverlay, clearBackground, clearOverlays, clearAudio, clearAll, setPreview, goLive, next, prev, black, clear, logo, showSpecial, sendLive, renderMonitor, itemState, scriptureItem, scriptureList, songItems, presentationItems, slideItem, addDetection, listening, primaryBible, secondaryBible, verseIndex, loadBible, follower });
+Object.assign(ctx, { themeFor, setBackground, toggleOverlay, clearBackground, clearOverlays, clearAudio, clearAll, setPreview, goLive, next, prev, black, clear, logo, showSpecial, sendLive, renderMonitor, itemState, scriptureItem, scriptureList, songItems, presentationItems, slideItem, addDetection, listening, primaryBible, secondaryBible, verseIndex, loadBible, follower });
 
 function buildNav() {
   const nav = document.getElementById('nav');
@@ -607,6 +596,7 @@ async function statusBar() {
 export async function reloadSettings() {
   ctx.settings = await api.settings.get();
   setLang(ctx.settings.uiLang);
+  applyUi(ctx.settings, api);
   await Promise.all([loadBible(ctx.settings.primaryBible), ctx.settings.secondaryBible ? loadBible(ctx.settings.secondaryBible) : null]);
   return ctx.settings;
 }

@@ -1,6 +1,7 @@
 // Settings: displays & outputs, theme, speech, detection, songs, remote, AI, language, backup.
 import { THEME_PRESETS, FONT_STACKS, DEFAULT_THEME } from '../../../shared/render.js';
 import { debounce } from './util.js';
+import { ACCENTS, WALLPAPERS, UI_DEFAULTS, uiOf } from '../appearance.js';
 
 export const id = 'settings';
 export const icon = '⚙';
@@ -42,6 +43,43 @@ export function mount(el, c) {
     return h('div', {}, h('label', {}, label), i);
   }
 
+  // The operator's own window: accent colour, frosted glass, wallpaper, size and layout.
+  function appearance() {
+    const ui = uiOf(ctx.settings);
+    const setUi = (patch, redraw = true) => set({ ui: { ...uiOf(ctx.settings), ...patch } }, redraw);
+    const setUiSoon = debounce((patch) => setUi(patch, false), 120);
+    const seg = (opts, value, on) => h('div', { class: 'seg' }, ...opts.map(([k, l]) => h('button', { class: value === k ? 'on' : '', onclick: () => on(k) }, l)));
+    const slider = (min, max, step, value, fmt, on) => {
+      const out = h('span', { class: 'rv' }, fmt(value));
+      const r = h('input', { type: 'range', min, max, step, value });
+      r.addEventListener('input', () => { out.textContent = fmt(+r.value); on(+r.value); });
+      return h('div', { class: 'rng' }, r, out);
+    };
+    const custom = h('input', { type: 'color', value: ui.accent, title: 'Any colour' });
+    custom.addEventListener('input', () => setUiSoon({ accent: custom.value }));
+    return h('div', { class: 'appearance' },
+      h('h3', { style: { marginTop: 0 } }, 'Appearance of this app'),
+      h('div', { class: 'card' },
+        h('div', { class: 'ap-grid' },
+          h('div', {}, h('label', {}, 'Accent colour'),
+            h('div', { class: 'row wrap' }, ...Object.entries(ACCENTS).map(([n, c]) => h('button', { class: 'acc-dot' + (ui.accent.toLowerCase() === c ? ' on' : ''), title: n, style: { '--c': c }, onclick: () => setUi({ accent: c }) })), custom)),
+          h('div', {}, h('label', {}, 'Wallpaper behind the panels'),
+            h('div', { class: 'row wrap' }, ...Object.entries(WALLPAPERS).map(([k, w]) => h('button', { class: 'wall-sw' + (ui.wallpaper === k ? ' on' : ''), title: w.label, style: { background: w.css }, onclick: () => setUi({ wallpaper: k }) }, w.label)))),
+          h('div', {}, h('label', { class: 'inline' }, h('input', { type: 'checkbox', checked: ui.glass, onchange: (e) => setUi({ glass: e.target.checked }) }), 'Frosted glass panels'),
+            slider(0, 1, 0.05, ui.glassStrength, (v) => (v < 0.3 ? 'subtle' : v < 0.7 ? 'medium' : 'clear'), (v) => setUiSoon({ glassStrength: v }))),
+          h('div', {}, h('label', {}, 'Size of everything'),
+            slider(0.8, 1.3, 0.05, ui.zoom, (v) => `${Math.round(v * 100)}%`, (v) => setUiSoon({ zoom: v }))),
+          h('div', {}, h('label', {}, 'Corner roundness'),
+            slider(0, 18, 1, ui.radius, (v) => `${v}px`, (v) => setUiSoon({ radius: v }))),
+          h('div', {}, h('label', {}, 'Preview / live panel width'),
+            slider(300, 620, 10, ui.monitorsWidth, (v) => `${v}px`, (v) => setUiSoon({ monitorsWidth: v }))),
+          h('div', {}, h('label', {}, 'Spacing'), seg([['cosy', 'Comfortable'], ['compact', 'Compact']], ui.density, (v) => setUi({ density: v }))),
+          h('div', {}, h('label', {}, 'Menu bar'), seg([['left', 'Left'], ['right', 'Right']], ui.rail, (v) => setUi({ rail: v }))),
+          h('div', {}, h('label', {}, 'Preview / live panel'), seg([['right', 'Right'], ['left', 'Left']], ui.monitorsSide, (v) => setUi({ monitorsSide: v })))),
+        h('div', { class: 'row', style: { marginTop: '10px' } }, h('span', { class: 'dim', style: { fontSize: '12px' } }, 'Only changes this window. The projector look is in Design.'), h('span', { class: 'sp' }),
+          h('button', { class: 'small ghost', onclick: () => set({ ui: { ...UI_DEFAULTS } }, true) }, 'Reset appearance'))));
+  }
+
   async function draw() {
     const s = ctx.settings;
     const displays = await ctx.api.displays.list();
@@ -49,8 +87,11 @@ export function mount(el, c) {
     body.innerHTML = '';
     const dispOpts = [['', 'Automatic (second screen)'], ...displays.map((d) => [String(d.id), `${d.label} · ${d.size}${d.primary ? ' · main' : ''}`])];
 
+    // ---- Appearance of this app
+    body.append(appearance());
+
     // ---- Outputs
-    body.append(h('h3', { style: { marginTop: 0 } }, 'Screens & outputs'),
+    body.append(h('h3', {}, 'Screens & outputs'),
       h('div', { class: 'split' },
         h('div', {}, select('Projector / TV screen', 'projectorDisplayId', dispOpts), h('div', { class: 'row', style: { marginTop: '6px' } }, h('button', { onclick: () => ctx.api.output.open('main', ctx.settings.projectorDisplayId) }, 'Open projector'), h('button', { onclick: () => ctx.api.output.close('main') }, 'Close'))),
         h('div', {}, select('Stage display (confidence monitor)', 'stageDisplayId', dispOpts), h('div', { class: 'row', style: { marginTop: '6px' } }, h('button', { onclick: () => ctx.api.output.open('stage', ctx.settings.stageDisplayId) }, 'Open stage display'), h('button', { onclick: () => ctx.api.output.close('stage') }, 'Close')))),

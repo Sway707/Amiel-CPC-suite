@@ -5,7 +5,8 @@
 //   right   - (shared panel) preview, live output and layer controls
 import { uid, searchSongs, SECTION_TYPES } from '../../../shared/songs.js';
 import { findReferences, formatRef } from '../../../shared/bible.js';
-import { GROUP_COLORS, THEME_PRESETS, TRANSITIONS, OVERLAY_POSITIONS, DEFAULT_THEME } from '../../../shared/render.js';
+import { GROUP_COLORS, TRANSITIONS, OVERLAY_POSITIONS, fullTheme } from '../../../shared/render.js';
+import { LOOK_TEMPLATES, LOOK_CATEGORIES, OVERLAY_TEMPLATES, OVERLAY_CATEGORIES } from '../../../shared/templates.js';
 import { mediaKind, mediaTitle } from '../audio.js';
 import { TIMER_TYPES } from '../timers.js';
 import { attachManglish, debounce } from './util.js';
@@ -478,18 +479,14 @@ export function mount(el, c) {
       list.append(h('div', { class: 'drow' + (on ? ' on' : ''), 'data-first': i === 0 ? '' : null, onclick: () => ctx.toggleOverlay(o.id) },
         h('span', { class: 'switch' + (on ? ' on' : '') }), h('b', { class: 'ml' }, o.name || o.text || o.type),
         h('span', { class: 'badge' }, o.type), h('span', { class: 'dim' }, OVERLAY_POSITIONS[o.position] || ''), h('span', { class: 'tx ml dim' }, o.type === 'text' ? `${o.text || ''}${o.sub ? ' · ' + o.sub : ''}` : o.type === 'ticker' ? o.text : ''),
-        h('button', { class: 'small ghost', onclick: (e) => { e.stopPropagation(); overlayForm(o); } }, '✎'),
+        h('button', { class: 'small ghost', title: 'Change it and place it on the screen', onclick: (e) => { e.stopPropagation(); ctx.show('design', { ov: o.id }); } }, '✎'),
         h('button', { class: 'small ghost', onclick: async (e) => { e.stopPropagation(); if (confirm(`Delete overlay “${o.name}”?`)) { await ctx.api.overlays.delete(o.id); await ctx.refreshOverlays(); ctx.sendLive(); drawTab(); } } }, '🗑')));
     });
     if (!shown.length) list.append(h('div', { class: 'empty' }, 'Overlays sit on top of everything: a speaker’s name, your logo in the corner, a scrolling announcement, a clock or a countdown. Create one with the buttons above.'));
-    const presets = [
-      ['Speaker name', { type: 'text', name: 'Speaker', text: 'Pastor Name', sub: 'Sunday message', position: 'lower' }],
-      ['Logo in corner', { type: 'image', name: 'Logo', position: 'tr', size: 120 }],
-      ['Scrolling ticker', { type: 'ticker', name: 'Announcements', text: 'Welcome! Tea and fellowship after the service in the hall.', position: 'top' }],
-      ['Clock', { type: 'clock', name: 'Clock', position: 'tr', size: 48 }],
-      ['Countdown', { type: 'timer', name: 'Countdown', text: 'Service starts in', position: 'center', size: 150 }],
-    ];
-    content.append(h('div', { class: 'dtools' }, h('b', {}, 'New:'), ...presets.map(([label, p]) => h('button', { class: 'small', onclick: () => overlayForm({ ...p }) }, '+ ' + label)), h('span', { class: 'sp' }), h('button', { class: 'small', onclick: () => ctx.clearOverlays() }, 'Turn all off (F3)')), list);
+    const tplSel = h('select', { class: 'small', onchange: async () => { const tpl = OVERLAY_TEMPLATES[+tplSel.value]; tplSel.value = ''; if (!tpl) return; const { label, category, ...o } = tpl; if (o.type === 'image' && !o.src) { overlayForm(o); return; } o.id = uid('ov'); if (o.type === 'qr') o.svg = await ctx.api.qr(o.qrText || 'https://example.org'); await ctx.api.overlays.save(o); await ctx.refreshOverlays(); drawTab(); ctx.toast(`Added “${o.name}” — click it to show, ✎ to change it`); } },
+      h('option', { value: '' }, '+ Add from a template…'), ...OVERLAY_CATEGORIES.map((cat) => h('optgroup', { label: cat }, ...OVERLAY_TEMPLATES.map((x, i) => [x, i]).filter(([x]) => x.category === cat).map(([x, i]) => h('option', { value: i }, x.label)))));
+    tplSel.value = '';
+    content.append(h('div', { class: 'dtools' }, tplSel, h('button', { class: 'small', onclick: () => overlayForm({ type: 'text', name: '', text: '', position: 'lower' }) }, '+ Blank'), h('button', { class: 'small', title: 'Drag overlays to any place on the screen', onclick: () => ctx.show('design') }, '✦ Arrange on screen'), h('span', { class: 'sp' }), h('button', { class: 'small', onclick: () => ctx.clearOverlays() }, 'Turn all off (F3)')), list);
   }
 
   async function overlayForm(o) {
@@ -567,21 +564,27 @@ export function mount(el, c) {
 
   // ---- themes & transitions
   function tabThemes() {
-    const cur = { ...DEFAULT_THEME, ...(ctx.settings.theme || {}) };
+    const cur = ctx.settings.theme?.name;
+    const cats = ['Mine', ...LOOK_CATEGORIES];
+    state.lookCat ||= 'Worship';
     const grid = h('div', { class: 'thumbs theme-grid' });
-    THEME_PRESETS.forEach((p) => {
+    const render = (list) => list.forEach((p) => {
       const mon = h('div', { class: 'monitor' });
-      grid.append(h('div', { class: 'thumb' + (cur.name === p.name ? ' sel' : ''), onclick: async () => {
+      grid.append(h('div', { class: 'thumb' + (cur === p.name ? ' sel' : ''), title: 'Click to use this look · double-click to change it in the designer', onclick: async () => {
         await ctx.api.settings.set({ theme: { ...p } }); await ctx.reloadSettings(); ctx.sendLive(); drawTab();
-      } }, mon, h('div', { class: 'cap' }, h('span', {}, p.name), h('span', {}, cur.name === p.name ? '✓ in use' : ''))));
-      requestAnimationFrame(() => ctx.renderMonitor(mon, { kind: 'song', theme: p, content: { lines: ['യേശു എന്റെ ഇടയൻ', 'The Lord is my shepherd'] } }));
+      }, ondblclick: () => ctx.show('design') } , mon, h('div', { class: 'cap' }, h('span', {}, p.name), h('span', {}, cur === p.name ? '✓ in use' : ''))));
+      requestAnimationFrame(() => ctx.renderMonitor(mon, { kind: 'song', theme: fullTheme(p), content: { lines: ['യേശു എന്റെ ഇടയൻ', 'The Lord is my shepherd'] } }));
     });
+    if (state.lookCat === 'Mine') ctx.api.looks.list().then((l) => { if (!l.length) grid.append(h('div', { class: 'empty' }, 'Save looks from the designer to see them here.')); render(l); });
+    else render(LOOK_TEMPLATES.filter((x) => x.category === state.lookCat));
     const tr = ctx.settings.transition || { type: 'fade', ms: 400 };
     const trSel = h('select', {}, ...Object.entries(TRANSITIONS).map(([v, l]) => h('option', { value: v, selected: tr.type === v }, l)));
     const trMs = h('input', { type: 'number', min: 0, max: 3000, step: 50, value: tr.ms, style: { width: '90px' } });
     const saveTr = async () => { await ctx.api.settings.set({ transition: { type: trSel.value, ms: +trMs.value || 0 } }); await ctx.reloadSettings(); ctx.sendLive(); };
     trSel.onchange = saveTr; trMs.onchange = saveTr;
-    content.append(h('div', { class: 'dtools' }, h('b', {}, 'Transition'), trSel, trMs, h('span', { class: 'dim' }, 'ms'), h('span', { class: 'sp' }), h('button', { class: 'small', onclick: () => ctx.show('settings') }, 'Edit theme in detail')), grid);
+    const catSel = h('select', { onchange: () => { state.lookCat = catSel.value; persist(); drawTab(); } }, ...cats.map((c) => h('option', { value: c }, c === 'Mine' ? 'My looks' : c)));
+    catSel.value = state.lookCat;
+    content.append(h('div', { class: 'dtools' }, catSel, h('b', {}, 'Transition'), trSel, trMs, h('span', { class: 'dim' }, 'ms'), h('span', { class: 'sp' }), h('button', { class: 'small primary', onclick: () => ctx.show('design') }, '✦ Open designer')), grid);
   }
 
   // ---- live beam (detections)

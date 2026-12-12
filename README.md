@@ -81,6 +81,29 @@ To sign properly, set `CSC_LINK`/`CSC_KEY_PASSWORD` (and Apple notarization vari
 | Ctrl+F | Search the library |
 | 1–9 | Switch module |
 
+## Design: looks, templates and free layout
+
+The **Design** view (✦) changes how the screen looks.
+
+- **Templates**: 42 church looks (Worship, Scripture, Seasons such as Christmas, Lent and Easter, Occasions such as weddings, baptisms and funerals, Kerala, Streaming, Minimal), 20 overlays (speaker names, Malayalam and English tickers, offering QR/UPI codes, bank details, LIVE badge, follow us, logos, clocks, countdowns) and 23 ready slide sets (welcome, announcements, offering, communion, baptism, Christmas, Easter, and Malayalam sets such as സ്വാഗതം, സ്തോത്രകാഴ്ച, തിരുവത്താഴം, ആശീർവാദം). Preview them with a song, an English or Malayalam verse, or a slide.
+- **Designer**: drag the dashed box to place the words anywhere and drag its corners to resize. Drag any overlay or logo to any spot, and drag its corner to make it bigger. Positions snap to the edges, quarters and centre; hold Shift to place freely. The inspector on the right covers:
+  - Background: colour, gradient with three colours and an angle, radial glow, picture or video, slow movement, blur, brightness, saturation, tint, patterns (light rays, glow, bokeh, cross, dots, grid, lines, waves, stars) and vignette.
+  - Text: separate English and Malayalam fonts (12 new ones, including Gayathri, Chilanka, Baloo Chettan and Anek Malayalam), weight, italic, size range, line and letter spacing, alignment, shadow strength and colour, and outline.
+  - A frosted panel behind the words, a separate look for Bible passages, and the livestream lower third.
+- A look can be used for everything, for songs only, or for Bible passages only. Save your own in **My looks**. Turn on *Update the screen while I edit* to see changes live.
+
+## Making the app your own
+
+**Settings → Appearance of this app** changes only the operator's window: accent colour, wallpaper, frosted-glass panels and how see-through they are, size of everything (80–130%), corner roundness, comfortable or compact spacing, the menu bar on the left or right, and the preview/live panel's side and width.
+
+## Live Beam testing
+
+Live Beam is stress-tested against sermon transcripts (`npm test`, `test/beam.test.js`):
+
+- **Curated sermons**: Malayalam sermons give 54 of 55 references exact, 1 partly right, none missed and no false alarms. English sermons give 32 of 32 exact with no false alarms. They include spoken Malayalam numbers (*നൂറ്റിപ്പത്തൊമ്പതാം സങ്കീർത്തനം*), "അടുത്ത വാക്യം" / "next verse", "chapter 6 verse 33" in the current book, ranges, quoted verses without a reference, and traps like "John 3 days later" or "brother John".
+- **Generated sermons**: every book with random passages in 7 Malayalam and 6 English phrasings. Malayalam has 0 failures in 1,848; English has 4, all bare spoken "Job" forms, left alone on purpose so the name Job doesn't trigger verses.
+- **Songs** sung with simulated speech-recognition errors: Malayalam and English songs are recognised 60 of 60 times in a library of 2,361 songs. The lyrics follow the singer line by line, with at most one wrong jump in about 240 slides at the heaviest noise.
+
 ## Outputs on the local network
 
 The app runs a small server on port **4517** (it picks another port if 4517 is in use). The URLs are listed in Settings:
@@ -119,7 +142,14 @@ Text typed with old ASCII Malayalam fonts (ML-TT, FML and similar), rather than 
 
 ### Finding songs online
 
-In **Show → Library → Online**, type a song name — English, Malayalam or Manglish (`yeshu ente idayan`) — and press Enter. It searches LRCLIB (a free lyrics database) and Malayalam and English Wikisource (public-domain hymns and keerthanams). You can also paste a link to any lyrics web page. Pick a result, check the words, and **Save & open as slides**: labels like പല്ലവി / അനുപല്ലവി / ചരണം / Chorus / 1. 2. 3. are understood, chord lines and page clutter are removed, and a repeated block becomes the chorus. **Paste lyrics** does the same for copied text. Song lyrics are usually copyrighted, so make sure your church has a licence (for example CCLI).
+In **Show → Library → Online**, type a song name — English, Malayalam or Manglish (`yeshu ente idayan`) — and press Enter.
+
+- **Web search (Google)** searches the whole web through a hidden browser window, with Bing and then DuckDuckGo as backups if Google is unavailable or asks for a captcha. It skips video, shop and social sites, opens the most promising lyrics pages, and lifts the words out. Results that already carry the words are marked **✓ words**.
+- Manglish is also searched in Malayalam script with *വരികൾ* ("lyrics") and as "… malayalam christian song lyrics", and Malayalam pages are listed first. Malayalam-script searches work directly.
+- **🌐 Open browser** opens a built-in browser on the search. Look around freely, select the lyrics if you like, and press **Use these lyrics in Deepam** on the page. The words open in Deepam ready to check.
+- LRCLIB (a free lyrics database) and Malayalam and English Wikisource (public-domain hymns and keerthanams) are still searched alongside the web. You can also paste a link to any lyrics page.
+
+Pick a result, check the words, and **Save & open as slides**: labels like പല്ലവി / അനുപല്ലവി / ചരണം / Chorus / 1. 2. 3. are understood, chord lines and page clutter are removed, and a repeated block becomes the chorus. **Paste lyrics** does the same for copied text. Song lyrics are usually copyrighted, so make sure your church has a licence (for example CCLI).
 
 ## How Malayalam is handled
 
@@ -132,7 +162,7 @@ In **Show → Library → Online**, type a song name — English, Malayalam or M
 
 ## Privacy
 
-With the built-in speech engine, speech is processed on the presentation computer and audio is never uploaded. If you choose the cloud speech engine, each spoken phrase is sent to that service (Groq by default) to be written out. Other network calls: the optional model downloads, online song search when you use it, and, if you set it up, the AI service you chose for AI features (only the text you choose to send; nothing is sent when you use Ollama on the same computer). API keys are encrypted with the operating system's keychain.
+With the built-in speech engine, speech is processed on the presentation computer and audio is never uploaded. If you choose the cloud speech engine, each spoken phrase is sent to that service (Groq by default) to be written out. Other network calls: the optional model downloads, online song search when you use it (the web search sends the song name to Google, or Bing/DuckDuckGo as backups, and opens the lyrics pages it finds), and, if you set it up, the AI service you chose for AI features (only the text you choose to send; nothing is sent when you use Ollama on the same computer). API keys are encrypted with the operating system's keychain.
 
 ## Data and backups
 

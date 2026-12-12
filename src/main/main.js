@@ -4,13 +4,15 @@ import fs from 'node:fs';
 import crypto from 'node:crypto';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { Store } from './store.js';
+import QRCode from 'qrcode';
 import { LiveServer } from './server.js';
 import { importFile, IMPORT_FILTERS, listSongFiles } from './importers/index.js';
 import { searchOnline, fetchOnline } from './online.js';
+import { openBrowser } from './websearch.js';
 import { cloudTranscribe, CLOUD_DEFAULTS } from './cloudasr.js';
 import { aiSlides, aiSermonNotes, aiTranslateLines, aiTest, listModels, AI_PROVIDERS, detectProvider } from './ai.js';
 import { newSong } from '../shared/songs.js';
-import { DEFAULT_THEME } from '../shared/render.js';
+import { DEFAULT_THEME, fullTheme } from '../shared/render.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const APP_ROOT = path.resolve(here, '..', '..');
@@ -54,7 +56,9 @@ const DEFAULT_SETTINGS = {
   logoText: '',
   logoImage: '',
   theme: DEFAULT_THEME,
-  songTheme: null,
+  songTheme: null, // a separate look for songs (null = the main look)
+  scriptureTheme: null, // a separate look for Bible passages
+  ui: {}, // the operator's own window appearance (accent, glass, scale, layout)
   anthropicKey: '', // older versions kept the Claude key here; still used
   aiProvider: '', // see AI_PROVIDERS in ai.js; '' = guess from the key
   aiKey: '',
@@ -68,7 +72,7 @@ const DEFAULT_SETTINGS = {
 
 function settings() {
   const s = { ...DEFAULT_SETTINGS, ...(store.get('settings', {}) || {}) };
-  s.theme = { ...DEFAULT_THEME, ...(s.theme || {}) };
+  s.theme = fullTheme(s.theme || {});
   return s;
 }
 function saveSettings(patch) {
@@ -257,6 +261,7 @@ function ipc() {
   });
   h('online:search', (q, providers) => searchOnline(q, providers));
   h('online:fetch', (r) => fetchOnline(r));
+  h('web:open', (target) => openBrowser(String(target || ''), (page) => { controlWin?.webContents.send('web:lyrics', page); controlWin?.show(); }));
   h('songs:export', async () => {
     const r = await dialog.showSaveDialog(controlWin, { title: 'Export song library', defaultPath: 'deepam-songs.json', filters: [{ name: 'JSON', extensions: ['json'] }] });
     if (r.canceled) return false;
@@ -265,7 +270,7 @@ function ipc() {
   });
 
   // Presentations (Slides) and service plans
-  for (const coll of ['presentations', 'services', 'overlays', 'timers']) {
+  for (const coll of ['presentations', 'services', 'overlays', 'timers', 'looks']) {
     h(`${coll}:list`, () => store.get(coll, []));
     h(`${coll}:save`, (doc) => {
       const list = store.get(coll, []);
@@ -329,7 +334,7 @@ function ipc() {
     const r = await dialog.showSaveDialog(controlWin, { title: 'Back up Deepam library', defaultPath: `deepam-backup-${new Date().toISOString().slice(0, 10)}.json`, filters: [{ name: 'JSON', extensions: ['json'] }] });
     if (r.canceled) return false;
     const s = { ...settings() }; delete s.anthropicKey;
-    fs.writeFileSync(r.filePath, JSON.stringify({ app: 'Deepam Suite', version: app.getVersion(), exported: new Date().toISOString(), settings: s, songs: store.get('songs', []), presentations: store.get('presentations', []), services: store.get('services', []), overlays: store.get('overlays', []), timers: store.get('timers', []), sessions: store.get('sessions', []) }));
+    fs.writeFileSync(r.filePath, JSON.stringify({ app: 'Deepam Suite', version: app.getVersion(), exported: new Date().toISOString(), settings: s, songs: store.get('songs', []), presentations: store.get('presentations', []), services: store.get('services', []), overlays: store.get('overlays', []), timers: store.get('timers', []), looks: store.get('looks', []), sessions: store.get('sessions', []) }));
     return r.filePath;
   });
   h('backup:import', async () => {
@@ -337,7 +342,7 @@ function ipc() {
     if (r.canceled) return false;
     const d = JSON.parse(fs.readFileSync(r.filePaths[0], 'utf8'));
     if (d.app !== 'Deepam Suite') throw new Error('Not a Deepam Suite backup file');
-    for (const k of ['songs', 'presentations', 'services', 'overlays', 'timers', 'sessions']) if (Array.isArray(d[k])) store.set(k, d[k]);
+    for (const k of ['songs', 'presentations', 'services', 'overlays', 'timers', 'looks', 'sessions']) if (Array.isArray(d[k])) store.set(k, d[k]);
     if (d.settings) saveSettings(Object.fromEntries(Object.entries(d.settings).filter(([k]) => k !== 'anthropicKey')));
     return true;
   });
@@ -379,6 +384,12 @@ async function importPaths(paths) {
   if (added > 500) store.flush('songs');
   return { added, skipped, files: files.length, warnings: warnings.slice(0, 200) };
 }
+
+// QR codes for overlays (offering / UPI links, livestream, website), made once when the overlay is saved
+ipcMain.handle('qr:svg', async (_e, text) => {
+  const svg = await QRCode.toString(String(text || '').slice(0, 1200), { type: 'svg', margin: 1, errorCorrectionLevel: 'M' });
+  return `data:image/svg+xml;base64,${Buffer.from(svg).toString('base64')}`;
+});
 
 // Phone remote requests are answered by the control window, which holds the songs, Bibles and overlays.
 const remotePending = new Map();

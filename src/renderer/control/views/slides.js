@@ -1,5 +1,6 @@
 // Slides: turn sermon notes into slides (offline rules or AI), edit them, present them.
 import { generateSlides } from '../../../shared/slidegen.js';
+import { LOOK_TEMPLATES } from '../../../shared/templates.js';
 import { uid } from '../../../shared/songs.js';
 import { findReferences, formatRef } from '../../../shared/bible.js';
 import { THEME_PRESETS } from '../../../shared/render.js';
@@ -23,12 +24,17 @@ Ephesians 6:10-11
 എഫെസ്യർ 6:14
 `;
 
+let openById = () => {};
+let myLooks = [];
+
 export function mount(el, c) {
+  c.api.looks.list().then((l) => { myLooks = l; });
   ctx = c; h = c.h; t = c.t;
   const list = h('div', { class: 'list scroll' });
   const body = h('div', { class: 'scroll' });
   el.append(
     h('div', { class: 'view-head' }, h('h2', {}, t('slides')), h('span', { class: 'sp' }),
+      h('button', { onclick: () => ctx.show('design', 'templates'), title: 'Welcome, offering, communion, Christmas, Easter, Malayalam slides…' }, '✦ From a template'),
       h('button', { onclick: () => open({ id: uid('pres'), title: 'New sermon', notes: SAMPLE, slides: [], created: Date.now() }) }, '+ New presentation')),
     h('div', { class: 'view-body' },
       h('div', { class: 'pane', style: { width: '240px', flex: 'none' } }, list),
@@ -49,6 +55,7 @@ export function mount(el, c) {
   const autosave = debounce(save, 800);
 
   function open(p) { pres = JSON.parse(JSON.stringify(p)); sel = 0; draw(); loadList(); }
+  openById = async (id) => { const p = (await ctx.api.presentations.list()).find((x) => x.id === id); if (p) open(p); };
 
   function draw() {
     body.innerHTML = '';
@@ -59,9 +66,13 @@ export function mount(el, c) {
     attachManglish(notes, () => mang.checked);
     const aiLang = h('select', { style: { width: '150px' } }, h('option', { value: 'en' }, 'English'), h('option', { value: 'ml' }, 'മലയാളം'), h('option', { value: 'both' }, 'English + മലയാളം'));
     aiLang.value = ctx.settings.aiLanguage || 'en';
-    const themeSel = h('select', { style: { width: '170px' }, onchange: () => { pres.theme = themeSel.value === '' ? null : THEME_PRESETS[+themeSel.value]; autosave(); draw(); } },
-      h('option', { value: '' }, 'Theme: default'), ...THEME_PRESETS.map((th, i) => h('option', { value: i }, `Theme: ${th.name}`)));
-    themeSel.value = pres.theme ? String(THEME_PRESETS.findIndex((x) => x.name === pres.theme.name)) : '';
+    const looks = [...LOOK_TEMPLATES, ...myLooks];
+    const themeSel = h('select', { style: { width: '190px' }, onchange: () => { if (themeSel.value === 'keep') return; pres.theme = themeSel.value === '' ? null : looks[+themeSel.value]; autosave(); draw(); } },
+      h('option', { value: '' }, 'Look: same as the main look'),
+      myLooks.length ? h('optgroup', { label: 'My looks' }, ...myLooks.map((th) => h('option', { value: looks.indexOf(th) }, th.name))) : null,
+      ...[...new Set(LOOK_TEMPLATES.map((x) => x.category))].map((cat) => h('optgroup', { label: cat }, ...LOOK_TEMPLATES.filter((x) => x.category === cat).map((th) => h('option', { value: looks.indexOf(th) }, th.name)))));
+    themeSel.value = pres.theme ? String(looks.findIndex((x) => x.name === pres.theme.name)) : '';
+    if (pres.theme && themeSel.value === '-1') { themeSel.append(h('option', { value: 'keep' }, pres.theme.name)); themeSel.value = 'keep'; }
 
     const genOffline = () => {
       if ((pres.slides || []).length && !confirm('Replace the current slides?')) return;
@@ -177,4 +188,4 @@ export function mount(el, c) {
 }
 
 export function unmount() { offs.forEach((f) => f()); offs = []; }
-export function onShow(arg) {}
+export function onShow(arg) { if (arg) openById(arg); }

@@ -1,5 +1,5 @@
 // Bridge between the operator UI and the main process. Only these calls are exposed.
-const { contextBridge, ipcRenderer, webUtils } = require('electron');
+const { contextBridge, ipcRenderer, webUtils, webFrame } = require('electron');
 
 const invoke = (ch) => (...a) => ipcRenderer.invoke(ch, ...a);
 const on = (ch) => (fn) => { const l = (_e, d) => fn(d); ipcRenderer.on(ch, l); return () => ipcRenderer.removeListener(ch, l); };
@@ -20,11 +20,14 @@ contextBridge.exposeInMainWorld('deepam', {
     }),
     changed: (what) => ipcRenderer.send('remote-changed', what),
   },
-  online: { search: invoke('online:search'), fetch: invoke('online:fetch') },
+  online: { search: invoke('online:search'), fetch: invoke('online:fetch'), browser: invoke('web:open'), onLyrics: on('web:lyrics') },
   presentations: { list: invoke('presentations:list'), save: invoke('presentations:save'), delete: invoke('presentations:delete') },
   services: { list: invoke('services:list'), save: invoke('services:save'), delete: invoke('services:delete') },
   media: { add: invoke('media:add'), addPaths: invoke('media:addPaths'), list: invoke('media:list'), delete: invoke('media:delete') },
   overlays: { list: invoke('overlays:list'), save: invoke('overlays:save'), delete: invoke('overlays:delete') },
+  looks: { list: invoke('looks:list'), save: invoke('looks:save'), delete: invoke('looks:delete') },
+  qr: invoke('qr:svg'),
+  zoom: (f) => webFrame.setZoomFactor(Math.max(0.7, Math.min(1.5, +f || 1))),
   timers: { list: invoke('timers:list'), save: invoke('timers:save'), delete: invoke('timers:delete') },
   feed: { get: invoke('feed:get'), push: invoke('feed:push'), update: invoke('feed:update'), new: invoke('feed:new'), onChange: on('feed') },
   sessions: { list: invoke('sessions:list') },

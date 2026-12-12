@@ -1,19 +1,22 @@
 // Online song search panel (used inside the Show library).
 // Type a song name (English, Malayalam, or Manglish like "yeshu ente idayan") or paste a link to
-// a lyrics page. Pick a result, check the words, and save: the song is split into verses and
+// a lyrics page. The web search goes through Google (Bing / DuckDuckGo as backups) and opens the
+// best lyrics pages; "Open browser" lets the operator look around and send any page to Deepam. Pick a result, check the words, and save: the song is split into verses and
 // chorus and opens as slides straight away. "Paste lyrics" does the same for copied text.
 import { formatLyrics, cleanLyricsText, guessTitle, titleFromText } from '../../../shared/lyricsformat.js';
 import { sectionLabel } from '../../../shared/songs.js';
 import { debounce } from './util.js';
 
-const PROVIDERS = [['lrclib', 'Song lyrics (LRCLIB)'], ['wsml', 'മലയാളം Wikisource'], ['wsen', 'English Wikisource']];
-let offSearch = null;
+const PROVIDERS = [['web', '🌐 Web (Google)'], ['lrclib', 'LRCLIB'], ['wsml', 'മലയാളം Wikisource'], ['wsen', 'English Wikisource']];
+const BADGE = { lrclib: 'LRCLIB', wsml: 'Wikisource മല', wsen: 'Wikisource', url: 'web page', web: 'web' };
+let offSearch = null, offLyrics = null, pending = null, openEditor = null, current = null, liveRoot = null, busy = '';
 let last = { query: '', results: [], errors: [] };
 
 export function onlinePanel(ctx, hooks) {
   const { h } = ctx;
   const root = h('div', { class: 'online' });
-  const enabled = new Set(JSON.parse(localStorage.getItem('deepam-online') || '["lrclib","wsml","wsen"]'));
+  const enabled = new Set(JSON.parse(localStorage.getItem('deepam-online') || '["web","lrclib","wsml","wsen"]'));
+  if (!localStorage.getItem('deepam-online-web')) { enabled.add('web'); localStorage.setItem('deepam-online-web', '1'); localStorage.setItem('deepam-online', JSON.stringify([...enabled])); }
   const status = h('div', { class: 'dim on-status' });
   const results = h('div', { class: 'dlist' });
 
@@ -23,25 +26,34 @@ export function onlinePanel(ctx, hooks) {
   const go = async (q = hooks.query()) => {
     q = (q || '').trim();
     if (!q) { status.textContent = 'Type a song name above and press Enter.'; return; }
-    status.textContent = /^https?:/i.test(q) ? 'Reading the page…' : 'Searching…';
+    busy = /^https?:/i.test(q) ? 'Reading the page…' : enabled.has('web') ? 'Searching the web and opening the best lyrics pages… (5–15 seconds)' : 'Searching…';
+    status.textContent = busy;
     results.innerHTML = '';
+    let got;
     try {
-      last = { query: q, ...(await ctx.api.online.search(q, [...enabled])) };
-    } catch (e) { last = { query: q, results: [], errors: [e.message] }; }
-    drawResults();
+      got = { query: q, ...(await ctx.api.online.search(q, [...enabled])) };
+    } catch (e) { got = { query: q, results: [], errors: [e.message] }; }
+    busy = '';
+    last = got;
+    // the library may have redrawn this panel while searching: show results in the one on screen
+    (current?.isConnected() ? current : { drawResults }).drawResults();
   };
 
   function drawResults() {
     results.innerHTML = '';
     const { results: rs, errors } = last;
     status.textContent = last.query ? `${rs.length} result${rs.length === 1 ? '' : 's'} for “${last.query}”` : '';
-    if (errors.length) status.append(h('div', { class: 'on-err' }, '⚠ ', errors.join(' · '), ' — check the internet connection.'));
+    if (errors.length) status.append(rs.length ? h('div', { class: 'dim' }, 'Some sources did not answer: ', errors.map((e) => e.split(':')[0]).join(', '))
+      : h('div', { class: 'on-err' }, '⚠ ', errors.join(' · '), ' — check the internet connection.'));
     rs.forEach((r, i) => results.append(h('div', { class: 'drow on-res', 'data-first': i === 0 ? '' : null, onclick: () => pick(r) },
       h('div', { class: 'grow' },
-        h('div', { class: 'row' }, h('b', { class: 'ml tx' }, r.title), h('span', { class: 'badge' }, { lrclib: 'LRCLIB', wsml: 'Wikisource മല', wsen: 'Wikisource', url: 'web page' }[r.provider] || r.provider)),
+        h('div', { class: 'row' }, h('b', { class: 'ml tx' }, r.title),
+          r.provider === 'web' && r.text ? h('span', { class: 'badge ok', title: 'The words were found on this page' }, '✓ words') : null,
+          h('span', { class: 'badge', title: r.engine ? `found with ${r.engine}` : '' }, BADGE[r.provider] || r.provider)),
         h('div', { class: 'dim ml tx' }, [r.artist, r.album].filter(Boolean).join(' · ')),
         r.snippet ? h('div', { class: 'ml tx snip' }, r.snippet) : null))));
     if (last.query && !rs.length && !errors.length) results.append(h('div', { class: 'empty' }, 'Nothing found. Try fewer words, the first line of the song, Malayalam script, or paste a link to a lyrics page.'));
+    if (last.query) results.append(h('div', { class: 'drow web', onclick: () => browse(last.query) }, h('span', {}, '🌐'), h('span', { class: 'tx' }, `Look for “${last.query}” myself in the browser`)));
   }
 
   async function pick(r) {
@@ -98,15 +110,29 @@ export function onlinePanel(ctx, hooks) {
   }
 
   function back() { root.innerHTML = ''; build(); drawResults(); }
+  async function browse(q = hooks.query()) {
+    await ctx.api.online.browser(q || '');
+    ctx.toast('Browser opened. Find the lyrics, select them if you like, and press “Use these lyrics in Deepam”.');
+  }
 
   function build() {
     root.append(
-      h('div', { class: 'dtools' }, h('button', { class: 'small primary', onclick: () => go() }, '🔍 Search online'), h('button', { class: 'small', onclick: () => editor({}) }, '📋 Paste lyrics'), h('span', { class: 'sp' })),
-      h('div', { class: 'on-help dim' }, 'Type a song name in the search box — English, മലയാളം or Manglish (e.g. “yeshu ente idayan”) — and press Enter. Or paste a link to any lyrics page.'),
+      h('div', { class: 'dtools' }, h('button', { class: 'small primary', onclick: () => go() }, '🔍 Search online'), h('button', { class: 'small', title: 'Open a browser window to look for lyrics yourself', onclick: () => browse() }, '🌐 Open browser'), h('button', { class: 'small', onclick: () => editor({}) }, '📋 Paste lyrics'), h('span', { class: 'sp' })),
+      h('div', { class: 'on-help dim' }, 'Type a song name in the search box — English, മലയാളം or Manglish (e.g. “yeshu ente idayan”) — and press Enter. The web search uses Google and opens the best lyrics pages for you. Or paste a link to any lyrics page.'),
       chips, status, results);
   }
   build();
   if (last.query) drawResults();
+  if (busy) status.textContent = busy;
+  current = { drawResults, isConnected: () => root.isConnected && !root.querySelector('.on-edit') };
+  openEditor = editor;
+  liveRoot = root;
+  if (pending) { const p = pending; pending = null; editor(p); }
+  offLyrics ||= ctx.api.online.onLyrics((page) => {
+    if (!page?.text?.trim()) { ctx.toast('No words were found on that page. Select the lyrics first, then press the button again.', true); return; }
+    if (liveRoot?.isConnected && openEditor) openEditor(page);
+    else { pending = page; ctx.toast('Lyrics received — open Show › Online to check and save them.'); }
+  });
 
   offSearch?.();
   offSearch = ctx.on('online-search', (q) => { if (root.isConnected) go(q); });

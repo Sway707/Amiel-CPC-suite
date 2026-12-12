@@ -71,13 +71,17 @@ function parseEnNumber(tokens, i) {
   return used ? [n, used] : [null, 0];
 }
 
+const ORD_SUFFIX = new Set(['ആം', 'ാം', 'ആമത്തെ', 'ാമത്തെ', 'ആമത്', '-ാം', '-ആം']);
 function parseNumberAt(tokens, i) {
   if (!tokens[i]) return [null, 0];
-  if (tokens[i].ml) {
-    const r = parseMlNumberTokens(tokens.map((t) => t.raw), i);
-    if (r[0] != null) return r;
-  }
-  return parseEnNumber(tokens, i);
+  let r = [null, 0];
+  const d = tokens[i].w.match(/^(\d{1,3})-?(?:ാം|ആം|ാമത്തെ|ആമത്തെ)$/);
+  if (d) r = [parseInt(d[1], 10), 1];
+  else if (tokens[i].ml) r = parseMlNumberTokens(tokens.map((t) => t.raw), i);
+  if (r[0] == null) r = parseEnNumber(tokens, i);
+  // a detached ordinal ending: "9 ആം"
+  if (r[0] != null && tokens[i + r[1]] && ORD_SUFFIX.has(tokens[i + r[1]].raw)) r = [r[0], r[1] + 1];
+  return r;
 }
 
 // ---------------------------------------------------------------------------
@@ -148,7 +152,7 @@ function matchBookAt(tokens, i) {
         return { book: al.book, next: j, weak: al.weak, tiny: al.toks.length === 1 && al.toks[0].length <= 3, start: tok.start, end: tokens[j - 1].end };
       }
     }
-    return null;
+    if (!(/^[123]$/.test(tok.w) && tokens[i + 1]?.ml)) return null;
   }
   // Malayalam: compare consonant skeletons; the spoken word may carry case endings, so prefix-match.
   for (const al of ML_ALIASES) {
@@ -177,7 +181,13 @@ function matchBookAt(tokens, i) {
 const CH_WORDS = new Set(['chapter', 'chapters', 'chap', 'ch', 'അദ്ധ്യായം', 'അധ്യായം', 'അദ്ധ്യായത്തിൽ', 'അധ്യായത്തിൽ', 'അദ്ധ്യായത്തിന്റെ', 'അധ്യായത്തിന്റെ', 'അദ്ധ്യായം,']);
 const V_WORDS = new Set(['verse', 'verses', 'v', 'vs', 'vv', 'വാക്യം', 'വാക്യങ്ങൾ', 'വചനം', 'വാക്യത്തിൽ', 'വചനത്തിൽ', 'വാക്യമുതൽ', 'വാക്യം,']);
 const RANGE_WORDS = new Set(['-', '–', '—', 'to', 'through', 'thru', 'till', 'until', 'മുതൽ']);
-const FILLER = new Set(['the', 'of', 'in', 'at', 'gospel', 'book', 'letter', 'epistle', 'from', 'സുവിശേഷം', 'സുവിശേഷത്തിൽ', 'പുസ്തകം', 'പുസ്തകത്തിൽ', 'ലേഖനം', 'ലേഖനത്തിൽ', 'നമുക്ക്', 'നോക്കാം']);
+const FILLER = new Set(['the', 'of', 'in', 'at', 'gospel', 'book', 'letter', 'epistle', 'from', ',', 'സുവിശേഷം', 'സുവിശേഷത്തിൽ', 'സുവിശേഷത്തിന്റെ', 'സുവിശേഷത്തിലെ', 'പുസ്തകം', 'പുസ്തകത്തിൽ', 'പുസ്തകത്തിന്റെ', 'പുസ്തകത്തിലെ', 'ലേഖനം', 'ലേഖനത്തിൽ', 'ലേഖനത്തിന്റെ', 'ലേഖനത്തിലെ',
+  'എഴുതിയ', 'എഴുതിയിരിക്കുന്ന', 'പ്രവാചകൻ', 'പ്രവാചകന്റെ', 'പ്രവാചകനായ', 'പ്രവചനം', 'നമുക്ക്', 'നോക്കാം', 'നിന്ന്', 'നിന്നും']);
+// words after a number that show it is not a chapter ("John 3 days later", "ദാനിയേൽ 2 വർഷം")
+const UNIT_WORDS = /^(days?|weeks?|months?|years?|hours?|minutes?|times?|people|persons?|members?|kids|children|o'?clock|am|pm|of|things?|pounds?|dollars?|rupees?|kilometers?|miles?|ദിവസ|ആഴ്ച|മാസ|വർഷ|വർഷം|മണി|മിനിറ്റ|പ്രാവശ്യ|തവണ|പേര|കുട്ടിക|രൂപ|കിലോ)/;
+const TITLE_WORDS = new Set(['brother', 'sister', 'pastor', 'uncle', 'aunty', 'mr', 'mrs', 'dr', 'bro', 'sis', 'ബ്രദർ', 'സിസ്റ്റർ', 'പാസ്റ്റർ', 'അച്ചൻ', 'ചേട്ടൻ', 'സാർ', 'അങ്കിൾ']);
+const NEXT_WORDS = new Set(['next', 'following', 'അടുത്ത', 'തുടർന്നുള്ള', 'തുടർന്ന്', 'തുടര്ന്നുള്ള']);
+const PREV_WORDS = new Set(['previous', 'preceding', 'മുമ്പത്തെ', 'മുൻപത്തെ', 'കഴിഞ്ഞ']);
 const ML_V_ENDING = /^(വാക്യ|വചന)/;
 const ML_C_ENDING = /^(അദ്ധ്യായ|അധ്യായ)/;
 
@@ -201,6 +211,54 @@ export function findReferences(text, opts = {}) {
   for (let i = 0; i < tokens.length; i++) {
     const bm = matchBookAt(tokens, i);
     if (!bm) {
+      const t = tokens[i];
+      const ctxRef = (chapter, verse, end, confidence = 0.8) => {
+        const ref = { book: lastRef.book, chapter, verse, verseEnd: null, start: t.start, end, confidence, kind: 'context' };
+        out.push(ref); lastRef = ref;
+      };
+      if (lastRef && t) {
+        // "next verse", "അടുത്ത വാക്യം", "previous verse", "next chapter"
+        if ((NEXT_WORDS.has(t.w) || PREV_WORDS.has(t.w)) && tokens[i + 1]) {
+          const step = NEXT_WORDS.has(t.w) ? 1 : -1;
+          const n = tokens[i + 1];
+          if (isVerseWord(n) && lastRef.verse && !parseNumberAt(tokens, i + 2)[0]) {
+            const v = (step > 0 ? lastRef.verseEnd || lastRef.verse : lastRef.verse) + step;
+            if (v >= 1 && (!bible || v <= bible.verseCount(lastRef.book, lastRef.chapter))) { ctxRef(lastRef.chapter, v, n.end, 0.8); i++; continue; }
+          }
+          if (isChapterWord(n) && !parseNumberAt(tokens, i + 2)[0]) {
+            const c = lastRef.chapter + step;
+            if (c >= 1 && (!bible || c <= bible.chapterCount(lastRef.book))) { ctxRef(c, null, n.end, 0.7); i++; continue; }
+          }
+        }
+        // "chapter 6 verse 33", "chapter 5" — another chapter of the book just read
+        if (isChapterWord(t)) {
+          const [c, cu] = parseNumberAt(tokens, i + 1);
+          let k = i + 1 + cu;
+          const mlVerseNext = isVerseWord(tokens[k]) && !parseNumberAt(tokens, k + 1)[0]; // "അദ്ധ്യായത്തിന്റെ ഒൻപതാം വാക്യം" = verse 9
+          if (c && !mlVerseNext && (!bible || c <= bible.chapterCount(lastRef.book))) {
+            let v = null;
+            if (tokens[k] && (isVerseWord(tokens[k]) || tokens[k].w === ':')) {
+              const [vv, vu] = parseNumberAt(tokens, k + 1);
+              if (vv && (!bible || vv <= bible.verseCount(lastRef.book, c))) { v = vv; k += 1 + vu; }
+            }
+            ctxRef(c, v, tokens[k - 1].end, v ? 0.8 : 0.7);
+            i = k - 1;
+            continue;
+          }
+        }
+        // Malayalam order without a book: "പന്ത്രണ്ടാം അദ്ധ്യായം ഒന്നാം വാക്യം"
+        if (t.ml || /\d/.test(t.w)) {
+          const [c, cu] = parseNumberAt(tokens, i);
+          if (c && isChapterWord(tokens[i + cu]) && (!bible || c <= bible.chapterCount(lastRef.book))) {
+            let k = i + cu + 1, v = null;
+            const [vv, vu] = parseNumberAt(tokens, k);
+            if (vv && isVerseWord(tokens[k + vu]) && (!bible || vv <= bible.verseCount(lastRef.book, c))) { v = vv; k += vu + 1; }
+            ctxRef(c, v, tokens[k - 1].end, v ? 0.8 : 0.7);
+            i = k - 1;
+            continue;
+          }
+        }
+      }
       // bare "verse 17" continuing the last reference
       if (lastRef && isVerseWord(tokens[i])) {
         const [v, used] = parseNumberAt(tokens, i + 1);
@@ -235,7 +293,7 @@ export function findReferences(text, opts = {}) {
     if (tokens[k] && (tokens[k].w === ':' || tokens[k].w === '.' || tokens[k].w === ',')) { k++; sawSep = true; }
     if (isVerseWord(tokens[k])) { k++; sawSep = true; }
     const [v, vUsed] = parseNumberAt(tokens, k);
-    const acceptVerse = v != null && (sawSep || isVerseWord(tokens[k + vUsed]) || tokens[k].ml || !sawChapterWord);
+    const acceptVerse = v != null && (sawSep || isVerseWord(tokens[k + vUsed]) || tokens[k].ml || !sawChapterWord || RANGE_WORDS.has(tokens[k + vUsed]?.w));
     if (acceptVerse) {
       // "John 3:16", "John 3 16", "John three sixteen", "യോഹന്നാൻ മൂന്നാം അദ്ധ്യായം പതിനാറാം വാക്യം"
       verse = v;
@@ -260,7 +318,12 @@ export function findReferences(text, opts = {}) {
       }
     }
     let chapter = ch;
-    if (SINGLE_CHAPTER.has(bm.book) && verse == null) { verse = ch; chapter = 1; }
+    // "1 Samuel thirty three": no chapter 33, so it was chapter 30 verse 3
+    if (bible && verse == null && chUsed === 2 && ch > bible.chapterCount(bm.book) && !tokens[j - 1].ml) {
+      const tens = EN_TENS[tokens[j - 2]?.w] || 0;
+      if (tens && tens <= bible.chapterCount(bm.book) && ch - tens <= bible.verseCount(bm.book, tens)) { chapter = tens; verse = ch - tens; }
+    }
+    if (SINGLE_CHAPTER.has(bm.book) && verse == null) { verse = chapter; chapter = 1; }
     // validation against the text
     if (bible) {
       if (chapter > bible.chapterCount(bm.book)) continue;
@@ -270,12 +333,32 @@ export function findReferences(text, opts = {}) {
     }
     // Ambiguous names ("Mark", "Job", "he", "is") need more than a bare number after them.
     if (bm.weak && !sawChapterWord && !(verse != null && (sawSep || !bm.tiny))) continue;
+    // "John 3 days later", "Brother Daniel 2 years ago": a person, not a book
+    if (verse == null && !sawChapterWord) {
+      if (tokens[j] && UNIT_WORDS.test(tokens[j].w)) continue;
+      if (i > 0 && TITLE_WORDS.has(tokens[i - 1].w)) continue;
+    }
     const confidence = verse != null ? (sawSep || sawChapterWord ? 0.99 : 0.9) : (sawChapterWord ? 0.9 : 0.8);
     const end = tokens[Math.max(j - 1, bm.next)]?.end ?? bm.end;
     const ref = { book: bm.book, chapter, verse, verseEnd, start: bm.start, end, confidence, kind: 'direct' };
     out.push(ref);
     lastRef = ref;
     i = Math.max(i, j - 1);
+  }
+  return mergeAdjacent(out, text);
+}
+
+/** "Romans 12:1" + "12:2" said together ("ഒന്നും രണ്ടും വാക്യങ്ങൾ") become Romans 12:1-2. */
+function mergeAdjacent(refs, text) {
+  const out = [];
+  for (const r of refs) {
+    const p = out[out.length - 1];
+    if (p && r.book === p.book && r.chapter === p.chapter && p.verse && r.verse === (p.verseEnd || p.verse) + 1 && r.start - p.end <= 12 && !/[.!?]/.test(text.slice(p.end, r.start))) {
+      p.verseEnd = r.verseEnd || r.verse;
+      p.end = r.end;
+      continue;
+    }
+    out.push(r);
   }
   return out;
 }
@@ -334,6 +417,7 @@ export class VerseIndex {
     this.bible = bible;
     this.docs = []; // [book, chapter, verse]
     this.lens = [];
+    this.distinct = [];
     this.post = new Map(); // term -> [[doc, tf], ...]
     let total = 0;
     bible.books.forEach((chs, b) => chs.forEach((vs, c) => vs.forEach((text, v) => {
@@ -342,6 +426,7 @@ export class VerseIndex {
       this.docs.push([b, c + 1, v + 1]);
       const terms = searchTerms(text);
       this.lens.push(terms.length);
+      this.distinct.push(new Set(terms).size);
       total += terms.length;
       const tf = new Map();
       for (const t of terms) tf.set(t, (tf.get(t) || 0) + 1);
@@ -358,6 +443,7 @@ export class VerseIndex {
     if (terms.length < minTerms) return [];
     const N = this.docs.length, k1 = 1.2, b = 0.75;
     const scores = new Map();
+    const hits = new Map();
     let maxPossible = 0;
     for (const t of terms) {
       const p = this.post.get(t);
@@ -369,6 +455,7 @@ export class VerseIndex {
         const d = p[i], tf = p[i + 1];
         const s = idf * (tf * (k1 + 1)) / (tf + k1 * (1 - b + b * this.lens[d] / this.avg));
         scores.set(d, (scores.get(d) || 0) + s);
+        hits.set(d, (hits.get(d) || 0) + 1);
       }
     }
     const ranked = [...scores.entries()].sort((a, b) => b[1] - a[1]).slice(0, limit);
@@ -376,7 +463,8 @@ export class VerseIndex {
       const [book, chapter, verse] = this.docs[d];
       // confidence: share of the verse's own content matched, tempered by the query coverage
       const coverage = Math.min(1, s / Math.max(1e-6, maxPossible));
-      return { book, chapter, verse, verseEnd: null, score: s, confidence: Math.round(coverage * 100) / 100, kind: 'keyword' };
+      const matched = hits.get(d) || 0;
+      return { book, chapter, verse, verseEnd: null, score: s, confidence: Math.round(coverage * 100) / 100, matched, verseCoverage: Math.round((matched / Math.max(1, this.distinct[d])) * 100) / 100, kind: 'keyword' };
     });
   }
 }

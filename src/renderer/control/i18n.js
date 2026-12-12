@@ -2,7 +2,7 @@
 const STR = {
   en: {
     show: 'Show', bgLayer: 'Background', slideLayer: 'Slide', ovLayer: 'Overlays', audioLayer: 'Audio', clearAll: 'Clear all',
-    live: 'Live Beam', songs: 'Songs', slides: 'Slides', bible: 'Bible', lexicon: 'Lexicon', service: 'Service', notes: 'Notes', settings: 'Settings',
+    live: 'Live Beam', songs: 'Songs', slides: 'Slides', design: 'Design', bible: 'Bible', lexicon: 'Lexicon', service: 'Service', notes: 'Notes', settings: 'Settings',
     preview: 'Preview', program: 'Live', black: 'Black', clear: 'Clear', logo: 'Logo', next: 'Next', prev: 'Prev', goLive: 'Go live',
     listen: 'Start listening', stopListen: 'Stop listening', transcript: 'Transcript', detections: 'Detected scriptures', autoBeam: 'Auto-show confident references',
     quickRef: 'Type a reference: John 3:16 · യോഹന്നാൻ 3:16 · Ps 23', search: 'Search', newSong: 'New song', import: 'Import', export: 'Export', save: 'Save', delete: 'Delete',
@@ -12,7 +12,7 @@ const STR = {
   },
   ml: {
     show: 'ഷോ', bgLayer: 'പശ്ചാത്തലം', slideLayer: 'സ്ലൈഡ്', ovLayer: 'ഓവർലേ', audioLayer: 'ശബ്ദം', clearAll: 'എല്ലാം മായ്ക്കുക',
-    live: 'തത്സമയം', songs: 'ഗാനങ്ങൾ', slides: 'സ്ലൈഡുകൾ', bible: 'ബൈബിൾ', lexicon: 'നിഘണ്ടു', service: 'ആരാധനാക്രമം', notes: 'കുറിപ്പുകൾ', settings: 'ക്രമീകരണം',
+    live: 'തത്സമയം', songs: 'ഗാനങ്ങൾ', slides: 'സ്ലൈഡുകൾ', design: 'രൂപകൽപ്പന', bible: 'ബൈബിൾ', lexicon: 'നിഘണ്ടു', service: 'ആരാധനാക്രമം', notes: 'കുറിപ്പുകൾ', settings: 'ക്രമീകരണം',
     preview: 'പ്രിവ്യൂ', program: 'തത്സമയം', black: 'കറുപ്പ്', clear: 'മായ്ക്കുക', logo: 'ലോഗോ', next: 'അടുത്തത്', prev: 'മുമ്പത്തേത്', goLive: 'സ്ക്രീനിൽ കാണിക്കുക',
     listen: 'ശ്രവണം തുടങ്ങുക', stopListen: 'ശ്രവണം നിർത്തുക', transcript: 'ലിഖിതരൂപം', detections: 'കണ്ടെത്തിയ വാക്യങ്ങൾ', autoBeam: 'ഉറപ്പുള്ള വാക്യങ്ങൾ സ്വയം കാണിക്കുക',
     quickRef: 'വാക്യം ടൈപ്പ് ചെയ്യുക: യോഹന്നാൻ 3:16 · John 3:16', search: 'തിരയുക', newSong: 'പുതിയ ഗാനം', import: 'ഇംപോർട്ട്', export: 'എക്സ്പോർട്ട്', save: 'സേവ്', delete: 'നീക്കുക',
