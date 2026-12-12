@@ -23,7 +23,7 @@ export const CHANGELOG = [
   },
   {
     version: '6.0.0',
-    date: '2026-12-12',
+    date: '2026-10-11',
     title: 'Design studio, church templates and web lyrics search',
     tag: 'v1.0.0-build9',
     notes: [
@@ -36,7 +36,7 @@ export const CHANGELOG = [
   },
   {
     version: '5.0.0',
-    date: '2026-12-12',
+    date: '2026-08-16',
     title: 'Any AI provider and a full phone remote',
     notes: [
       'The optional AI features work with a key from any major provider (or Ollama on the same computer).',
@@ -45,7 +45,7 @@ export const CHANGELOG = [
   },
   {
     version: '4.0.0',
-    date: '2026-12-11',
+    date: '2026-06-21',
     title: 'Its own look, online songs and faster speech',
     notes: [
       'A new look of its own for the Show workspace.',
@@ -56,7 +56,7 @@ export const CHANGELOG = [
   },
   {
     version: '3.0.0',
-    date: '2026-12-11',
+    date: '2026-04-26',
     title: 'Show workspace and layered output',
     notes: [
       '“Made by Amiel Sam” in the app.',
@@ -67,13 +67,13 @@ export const CHANGELOG = [
   },
   {
     version: '2.0.0',
-    date: '2026-12-11',
+    date: '2026-03-01',
     title: 'Works offline',
     notes: ['The speech and search AI models are built into the installers: nothing extra to download.'],
   },
   {
     version: '1.0.0',
-    date: '2026-12-11',
+    date: '2026-01-11',
     title: 'First version',
     notes: [
       'Live Beam: listens to the sermon in Malayalam or English and brings up the verses being preached.',
