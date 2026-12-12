@@ -42,3 +42,56 @@ jobs:
             dist/*.dmg
           if-no-files-found: error
           compression-level: 0
+
+  # Publishes the installers and the download page to the public repo
+  # Sway707/deepam-suite-downloads (this repo stays private). Needs a repository secret
+  # DOWNLOADS_TOKEN: a fine-grained token with "Contents: read and write" and
+  # "Pages: read and write" on that repo. Without the secret this job does nothing.
+  publish:
+    needs: build
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    env:
+      DL_REPO: Sway707/deepam-suite-downloads
+      GH_TOKEN: ${{ secrets.DOWNLOADS_TOKEN }}
+    steps:
+      - name: Check for the token
+        id: tok
+        run: |
+          if [ -z "$GH_TOKEN" ]; then echo "No DOWNLOADS_TOKEN secret: skipping publishing"; echo "ok=false" >> "$GITHUB_OUTPUT"; else echo "ok=true" >> "$GITHUB_OUTPUT"; fi
+      - uses: actions/checkout@v4
+        if: steps.tok.outputs.ok == 'true'
+      - uses: actions/download-artifact@v4
+        if: steps.tok.outputs.ok == 'true'
+        with:
+          path: dl
+          merge-multiple: true
+      - name: Name the files so the download page's links never change
+        if: steps.tok.outputs.ok == 'true'
+        run: |
+          mkdir out
+          cp dl/Deepam-Suite-Setup-*.exe out/Deepam-Suite-Windows.exe
+          cp dl/Deepam-Suite-*-arm64.dmg out/Deepam-Suite-Mac-Apple-Silicon.dmg
+          cp dl/Deepam-Suite-*-x64.dmg out/Deepam-Suite-Mac-Intel.dmg
+          ls -la out
+      - name: Create the release
+        if: steps.tok.outputs.ok == 'true'
+        run: |
+          VERSION=$(node -p "require('./package.json').version")
+          TAG="v${VERSION}-build${GITHUB_RUN_NUMBER}"
+          MSG=$(git log -1 --format=%s)
+          gh release create "$TAG" out/* --repo "$DL_REPO" --title "Deepam Suite $VERSION (build $GITHUB_RUN_NUMBER)" \
+            --notes "$MSG"$'\n\n'"Download page: https://sway707.github.io/deepam-suite-downloads/" --latest
+      - name: Update the download page
+        if: steps.tok.outputs.ok == 'true'
+        run: |
+          git clone --depth 1 "https://x-access-token:${GH_TOKEN}@github.com/${DL_REPO}.git" pages || { mkdir pages && cd pages && git init -b main && git remote add origin "https://x-access-token:${GH_TOKEN}@github.com/${DL_REPO}.git"; }
+          cp site/* pages/
+          cd pages
+          git add -A
+          if ! git diff --cached --quiet; then
+            git -c user.name="Deepam Suite" -c user.email="noreply@users.noreply.github.com" commit -m "Update download page"
+            git push origin HEAD:main
+          fi
+          # turn GitHub Pages on the first time (already on: ignore)
+          gh api -X POST "repos/${DL_REPO}/pages" -f "source[branch]=main" -f "source[path]=/" >/dev/null 2>&1 || true

@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Deepam Suite — download</title>
+<meta name="description" content="Free church presentation app with Malayalam support: songs, Bible verses that appear as the preacher speaks, slides and livestream overlays. For Windows and Mac.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Deepam Suite (ദീപം) — free church presentation app">
+<meta property="og:description" content="Songs, Bible verses that follow the sermon in Malayalam and English, slides and livestream overlays. Download for Windows or Mac.">
+<meta property="og:image" content="https://sway707.github.io/deepam-suite-downloads/icon.png">
+<meta property="og:url" content="https://sway707.github.io/deepam-suite-downloads/">
+<meta name="twitter:card" content="summary">
+<meta name="theme-color" content="#0e0d17">
+<link rel="icon" href="favicon.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<style>
+  :root{--ink:#efeaf7;--muted:#a39cb6;--dim:#736c88;--gold:#f2b544;--gold2:#e0a030;--line:rgba(255,255,255,.09);--glass:rgba(22,20,34,.62)}
+  *{box-sizing:border-box}
+  html{background:#0d0c16}
+  body{margin:0;min-height:100vh;color:var(--ink);font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans Malayalam","Nirmala UI",sans-serif;
+    background:radial-gradient(1100px 650px at 15% -10%,#3a2a5c 0,transparent 60%),radial-gradient(900px 600px at 100% 105%,#5a3416 0,transparent 55%),#0d0c16;background-attachment:fixed}
+  a{color:var(--gold)}
+  .wrap{max-width:880px;margin:0 auto;padding:48px 22px 40px}
+  header{text-align:center}
+  .logo{width:96px;height:96px;border-radius:24px;box-shadow:0 10px 40px rgba(242,181,68,.25)}
+  h1{margin:18px 0 0;font-size:clamp(34px,6vw,50px);letter-spacing:-.02em;line-height:1.1}
+  h1 .ml{color:var(--gold);font-weight:600}
+  .tag{color:var(--muted);font-size:clamp(16px,2.4vw,19px);max-width:600px;margin:12px auto 0}
+  .ver{display:inline-block;margin-top:14px;font-size:13px;color:var(--muted);padding:4px 12px;border:1px solid var(--line);border-radius:999px;background:rgba(255,255,255,.03)}
+  .panel{margin-top:34px;padding:22px;border:1px solid var(--line);border-radius:22px;background:var(--glass);backdrop-filter:blur(22px) saturate(150%);-webkit-backdrop-filter:blur(22px) saturate(150%);box-shadow:0 20px 60px rgba(0,0,0,.35)}
+  .dl{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+  .btn{display:flex;flex-direction:column;gap:3px;padding:16px 18px;border-radius:16px;border:1px solid var(--line);background:rgba(255,255,255,.05);color:var(--ink);text-decoration:none;transition:transform .12s,background .12s,border-color .12s}
+  .btn:hover{background:rgba(255,255,255,.09);border-color:rgba(255,255,255,.18);transform:translateY(-1px)}
+  .btn .os{font-weight:650;font-size:17px;display:flex;align-items:center;gap:8px}
+  .btn .os svg{width:20px;height:20px;flex:none}
+  .btn .sub{font-size:13px;color:var(--muted)}
+  .btn.main{background:linear-gradient(180deg,#f6c560,var(--gold2));border-color:transparent;color:#1b1406;box-shadow:0 8px 26px rgba(242,181,68,.3)}
+  .btn.main .sub{color:#4a3510}
+  .btn.main:hover{background:linear-gradient(180deg,#f8cd70,#e6a838)}
+  .rec{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;opacity:.75}
+  .note{margin:14px 2px 0;font-size:14px;color:var(--muted)}
+  .phone{display:none;text-align:center}
+  .phone p{margin:0 0 14px;color:var(--muted)}
+  .phone .row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+  .phone button{font:inherit;font-weight:600;padding:12px 20px;border-radius:999px;border:1px solid var(--line);background:rgba(255,255,255,.07);color:var(--ink);cursor:pointer}
+  .phone button.pri{background:linear-gradient(180deg,#f6c560,var(--gold2));color:#1b1406;border-color:transparent}
+  .phone .alt{margin-top:16px;font-size:13px}
+  body.is-phone .phone{display:block}
+  body.is-phone .desk{display:none}
+  body.is-phone.show-desk .desk{display:block;margin-top:18px}
+  h2{font-size:14px;text-transform:uppercase;letter-spacing:.1em;color:var(--gold);margin:44px 0 14px;font-weight:700}
+  .feats{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+  .feat{padding:16px 18px;border:1px solid var(--line);border-radius:16px;background:rgba(255,255,255,.03)}
+  .feat b{display:block;margin-bottom:3px}
+  .feat span{color:var(--muted);font-size:14.5px}
+  details{border:1px solid var(--line);border-radius:14px;background:rgba(255,255,255,.03);margin-bottom:10px}
+  summary{cursor:pointer;padding:14px 18px;font-weight:600;list-style:none;display:flex;justify-content:space-between;gap:10px}
+  summary::-webkit-details-marker{display:none}
+  summary::after{content:'+';color:var(--dim);font-weight:400}
+  details[open] summary::after{content:'–'}
+  details .in{padding:0 18px 16px;color:var(--muted);font-size:15px}
+  details ol{margin:0;padding-left:20px}
+  details li{margin:4px 0}
+  code{font:13px ui-monospace,Menlo,Consolas,monospace;background:rgba(0,0,0,.35);padding:2px 6px;border-radius:6px;color:var(--ink);word-break:break-all}
+  footer{margin-top:46px;text-align:center;color:var(--dim);font-size:14px}
+  footer b{color:var(--gold);font-weight:600}
+  @media (max-width:720px){.dl,.feats{grid-template-columns:1fr}.wrap{padding-top:36px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <img class="logo" src="icon.png" alt="">
+    <h1>Deepam Suite <span class="ml">ദീപം</span></h1>
+    <p class="tag">A free church presentation app with real Malayalam support. Songs, Bible verses that appear as the preacher speaks, slides and livestream overlays.</p>
+    <span class="ver" id="ver">Windows 10/11 · macOS 12 or newer</span>
+  </header>
+
+  <section class="panel">
+    <div class="phone">
+      <p>📱 Deepam Suite runs on a <b>Windows or Mac computer</b>. Open this page on the church computer to download it.</p>
+      <div class="row">
+        <button class="pri" id="share">Send this link</button>
+        <button id="copy">Copy link</button>
+      </div>
+      <div class="alt"><a href="#" id="showDesk">Show the downloads anyway</a></div>
+    </div>
+    <div class="desk">
+      <div class="dl">
+        <a class="btn" id="win" href="https://github.com/Sway707/deepam-suite-downloads/releases/latest/download/Deepam-Suite-Windows.exe">
+          <span class="rec"></span>
+          <span class="os"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 5.5 10 4.5v7H3zM11 4.4 21 3v8.5H11zM3 12.5h7v7l-7-1zM11 12.5h10V21l-10-1.4z"/></svg>Windows</span>
+          <span class="sub">Installer (.exe) · <span data-size="Deepam-Suite-Windows.exe">about 800 MB</span></span>
+        </a>
+        <a class="btn" id="arm" href="https://github.com/Sway707/deepam-suite-downloads/releases/latest/download/Deepam-Suite-Mac-Apple-Silicon.dmg">
+          <span class="rec"></span>
+          <span class="os"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M16.4 12.6c0-2.6 2.1-3.8 2.2-3.9-1.2-1.8-3.1-2-3.7-2-1.6-.2-3.1.9-3.9.9-.8 0-2-.9-3.4-.9-1.7 0-3.3 1-4.2 2.6-1.8 3.1-.5 7.7 1.3 10.2.9 1.2 1.9 2.6 3.2 2.6 1.3-.1 1.8-.8 3.3-.8 1.6 0 2 .8 3.4.8 1.4 0 2.3-1.3 3.1-2.5 1-1.4 1.4-2.8 1.4-2.9 0 0-2.7-1-2.7-4.1zM13.9 5c.7-.9 1.2-2 1-3.2-1 0-2.3.7-3 1.6-.7.8-1.2 2-1.1 3.1 1.2.1 2.4-.6 3.1-1.5z"/></svg>Mac · Apple chip</span>
+          <span class="sub">M1, M2, M3, M4 (.dmg) · <span data-size="Deepam-Suite-Mac-Apple-Silicon.dmg">about 950 MB</span></span>
+        </a>
+        <a class="btn" id="intel" href="https://github.com/Sway707/deepam-suite-downloads/releases/latest/download/Deepam-Suite-Mac-Intel.dmg">
+          <span class="rec"></span>
+          <span class="os"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M16.4 12.6c0-2.6 2.1-3.8 2.2-3.9-1.2-1.8-3.1-2-3.7-2-1.6-.2-3.1.9-3.9.9-.8 0-2-.9-3.4-.9-1.7 0-3.3 1-4.2 2.6-1.8 3.1-.5 7.7 1.3 10.2.9 1.2 1.9 2.6 3.2 2.6 1.3-.1 1.8-.8 3.3-.8 1.6 0 2 .8 3.4.8 1.4 0 2.3-1.3 3.1-2.5 1-1.4 1.4-2.8 1.4-2.9 0 0-2.7-1-2.7-4.1zM13.9 5c.7-.9 1.2-2 1-3.2-1 0-2.3.7-3 1.6-.7.8-1.2 2-1.1 3.1 1.2.1 2.4-.6 3.1-1.5z"/></svg>Mac · Intel</span>
+          <span class="sub">Older Macs (.dmg) · <span data-size="Deepam-Suite-Mac-Intel.dmg">about 950 MB</span></span>
+        </a>
+      </div>
+      <p class="note">Not sure which Mac you have? Click the Apple menu → <b>About This Mac</b>. If it says <b>Chip: Apple M…</b>, choose Apple chip; if it says <b>Processor: Intel</b>, choose Intel. The download is large because the speech recognition works offline, so start it on good Wi-Fi.</p>
+    </div>
+  </section>
+
+  <h2>Installing</h2>
+  <details>
+    <summary>Windows: “Windows protected your PC”</summary>
+    <div class="in"><ol>
+      <li>Open the downloaded <b>Deepam-Suite-Windows.exe</b>.</li>
+      <li>If a blue “Windows protected your PC” box appears, click <b>More info</b>, then <b>Run anyway</b>. It appears because the app is new and not from a big publisher.</li>
+      <li>Follow the installer. Deepam Suite gets a desktop shortcut.</li>
+    </ol></div>
+  </details>
+  <details>
+    <summary>Mac: “cannot be opened” or “damaged”</summary>
+    <div class="in"><ol>
+      <li>Open the .dmg and drag <b>Deepam Suite</b> into <b>Applications</b>.</li>
+      <li>The first time, <b>right-click</b> (or Control-click) the app in Applications and choose <b>Open</b>, then <b>Open</b> again.</li>
+      <li>On newer macOS, if it is still blocked: open <b>System Settings → Privacy &amp; Security</b>, scroll down and click <b>Open Anyway</b>.</li>
+      <li>If macOS says the app is “damaged”, open Terminal and run:<br><code>xattr -cr "/Applications/Deepam Suite.app"</code></li>
+    </ol></div>
+  </details>
+  <details>
+    <summary>First time in the app</summary>
+    <div class="in"><ol>
+      <li>Plug in the projector or TV, then in <b>Settings</b> choose it as the projector screen.</li>
+      <li>Allow the microphone when asked; Live Beam needs it to follow the sermon.</li>
+      <li>Add songs in <b>Songs</b>, search them online, or import your existing song files.</li>
+    </ol></div>
+  </details>
+
+  <h2>What it does</h2>
+  <div class="feats">
+    <div class="feat"><b>📡 Live Beam</b><span>Listens to the sermon in Malayalam or English and brings up the verse being preached, such as “യോഹന്നാൻ 3:16” or “John chapter three”.</span></div>
+    <div class="feat"><b>🎵 Songs that follow along</b><span>Recognises the song being sung and moves the lyrics with the singers. Search lyrics online, including Malayalam songs.</span></div>
+    <div class="feat"><b>📖 Malayalam and English Bible</b><span>Side-by-side verses, quick search in Malayalam or Manglish, and Greek/Hebrew word meanings.</span></div>
+    <div class="feat"><b>✦ Beautiful screens</b><span>Over 40 church templates, Christmas, Easter and Kerala looks. Drag words, logos and overlays anywhere.</span></div>
+    <div class="feat"><b>🎥 Livestream ready</b><span>Lower thirds, names, tickers, offering QR codes and clocks for OBS, plus a stage display for the worship team.</span></div>
+    <div class="feat"><b>📱 Phone remote</b><span>Change slides, add songs and show verses from any phone on the church Wi-Fi.</span></div>
+  </div>
+
+  <footer>Free to use · Made by <b>Amiel Sam</b></footer>
+</div>
+<script>
+(() => {
+  const REPO = 'Sway707/deepam-suite-downloads';
+  const ua = navigator.userAgent;
+  const isPhone = /Android|iPhone|iPod|iPad|Mobile/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1); // iPads report themselves as Macs
+  if (isPhone) document.body.classList.add('is-phone');
+  // highlight the right download (Apple chip is the safe guess for Macs from 2021 on)
+  let pick = /Windows/i.test(ua) ? 'win' : /Mac/i.test(ua) ? 'arm' : null;
+  try {
+    const gl = document.createElement('canvas').getContext('webgl');
+    const r = gl && gl.getParameter(gl.getExtension('WEBGL_debug_renderer_info')?.UNMASKED_RENDERER_WEBGL ?? 0);
+    if (pick === 'arm' && /Intel|AMD|Radeon/i.test(String(r))) pick = 'intel';
+  } catch {}
+  if (pick) { const b = document.getElementById(pick); b.classList.add('main'); b.querySelector('.rec').textContent = 'Recommended for this computer'; b.parentElement.prepend(b); }
+
+  const url = location.href.split('#')[0];
+  const copy = document.getElementById('copy');
+  copy.onclick = async () => { try { await navigator.clipboard.writeText(url); copy.textContent = 'Copied ✓'; } catch { prompt('Copy this link', url); } };
+  const share = document.getElementById('share');
+  share.onclick = async () => { if (navigator.share) { try { await navigator.share({ title: 'Deepam Suite', text: 'Download Deepam Suite on the church computer:', url }); } catch {} } else copy.click(); };
+  document.getElementById('showDesk').onclick = (e) => { e.preventDefault(); document.body.classList.add('show-desk'); e.target.parentElement.remove(); };
+
+  // latest version, date and sizes
+  fetch(`https://api.github.com/repos/${REPO}/releases/latest`).then((r) => r.ok ? r.json() : null).then((rel) => {
+    if (!rel) return;
+    const d = new Date(rel.published_at).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
+    document.getElementById('ver').textContent = `Latest version ${String(rel.tag_name).replace(/^v/, '')} · ${d} · Windows 10/11 · macOS 12+`;
+    for (const a of rel.assets || []) {
+      const el = document.querySelector(`[data-size="${a.name}"]`);
+      if (el) el.textContent = `${Math.round(a.size / 1048576)} MB`;
+    }
+  }).catch(() => {});
+})();
+</script>
+</body>
+</html>
