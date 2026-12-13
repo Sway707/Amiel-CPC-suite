@@ -6,8 +6,47 @@ on:
     tags: ['v*']
   workflow_dispatch:
 
+# Installers go straight to a release on the public repo Sway707/deepam-suite-downloads
+# (this repo stays private), so nothing large is stored here. Needs a repository secret
+# DOWNLOADS_TOKEN: a fine-grained token with "Contents: read and write" and
+# "Pages: read and write" on that repo. Without the secret (e.g. a fork), installers are
+# kept as run artifacts for 3 days instead.
+env:
+  DL_REPO: Sway707/deepam-suite-downloads
+
 jobs:
+  # Make an empty release for this version, marked "pre-release" so the download page keeps
+  # serving the previous version until every installer has been uploaded.
+  prepare:
+    runs-on: ubuntu-latest
+    outputs:
+      publish: ${{ steps.tok.outputs.ok }}
+      tag: ${{ steps.rel.outputs.tag }}
+    env:
+      GH_TOKEN: ${{ secrets.DOWNLOADS_TOKEN }}
+    steps:
+      - name: Check for the token
+        id: tok
+        run: |
+          if [ -n "$GH_TOKEN" ] && [ "${{ github.event_name }}" != "pull_request" ]; then echo "ok=true" >> "$GITHUB_OUTPUT"; else echo "No DOWNLOADS_TOKEN secret: installers will be kept as run artifacts"; echo "ok=false" >> "$GITHUB_OUTPUT"; fi
+      - uses: actions/checkout@v4
+        if: steps.tok.outputs.ok == 'true'
+      - name: Create the release (pre-release until the installers are in)
+        id: rel
+        if: steps.tok.outputs.ok == 'true'
+        run: |
+          VERSION=$(node -p "require('./package.json').version")
+          TAG="v${VERSION}"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          # release notes come from the shared changelog
+          node --input-type=module -e "import('./src/shared/changelog.js').then(({CHANGELOG})=>{const c=CHANGELOG.find(x=>x.version==='${VERSION}');console.log(c?c.title+'\\n\\n'+c.notes.map(n=>'- '+n).join('\\n'):'Deepam Suite ${VERSION}')})" > notes.md
+          printf '\n\nDownload page: https://sway707.github.io/deepam-suite-downloads/\n' >> notes.md
+          # a failed earlier attempt can leave a half-made release behind
+          gh release delete "$TAG" --repo "$DL_REPO" --yes --cleanup-tag >/dev/null 2>&1 || true
+          gh release create "$TAG" --target main --repo "$DL_REPO" --title "Deepam Suite $VERSION" --notes-file notes.md --prerelease --latest=false
+
   build:
+    needs: prepare
     strategy:
       fail-fast: false
       matrix:
@@ -34,50 +73,53 @@ jobs:
       - run: ${{ matrix.cmd }}
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: false
-      - uses: actions/upload-artifact@v4
-        with:
-          name: deepam-suite-${{ matrix.os }}
-          path: |
-            dist/*.exe
-            dist/*.dmg
-          if-no-files-found: error
-          compression-level: 0
-
-  # Publishes the installers and the download page to the public repo
-  # Sway707/deepam-suite-downloads (this repo stays private). Needs a repository secret
-  # DOWNLOADS_TOKEN: a fine-grained token with "Contents: read and write" and
-  # "Pages: read and write" on that repo. Without the secret this job does nothing.
-  publish:
-    needs: build
-    if: github.event_name != 'pull_request'
-    runs-on: ubuntu-latest
-    env:
-      DL_REPO: Sway707/deepam-suite-downloads
-      GH_TOKEN: ${{ secrets.DOWNLOADS_TOKEN }}
-    steps:
-      - name: Check for the token
-        id: tok
-        run: |
-          if [ -z "$GH_TOKEN" ]; then echo "No DOWNLOADS_TOKEN secret: skipping publishing"; echo "ok=false" >> "$GITHUB_OUTPUT"; else echo "ok=true" >> "$GITHUB_OUTPUT"; fi
-      - uses: actions/checkout@v4
-        if: steps.tok.outputs.ok == 'true'
-      - uses: actions/download-artifact@v4
-        if: steps.tok.outputs.ok == 'true'
-        with:
-          path: dl
-          merge-multiple: true
       - name: Name the files so the download page's links never change
-        if: steps.tok.outputs.ok == 'true'
+        shell: bash
         run: |
           mkdir out
-          cp dl/Deepam-Suite-Setup-*.exe out/Deepam-Suite-Windows.exe
-          cp dl/Deepam-Suite-*-arm64.dmg out/Deepam-Suite-Mac-Apple-Silicon.dmg
-          cp dl/Deepam-Suite-*-x64.dmg out/Deepam-Suite-Mac-Intel.dmg
+          for f in dist/Deepam-Suite-Setup-*.exe; do [ -e "$f" ] && cp "$f" out/Deepam-Suite-Windows.exe; done
+          for f in dist/Deepam-Suite-*-arm64.dmg; do [ -e "$f" ] && cp "$f" out/Deepam-Suite-Mac-Apple-Silicon.dmg; done
+          for f in dist/Deepam-Suite-*-x64.dmg; do [ -e "$f" ] && cp "$f" out/Deepam-Suite-Mac-Intel.dmg; done
           ls -la out
-      - name: Update the download page
-        if: steps.tok.outputs.ok == 'true'
+          [ -n "$(ls out)" ]
+      - name: Upload to the release
+        if: needs.prepare.outputs.publish == 'true'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.DOWNLOADS_TOKEN }}
         run: |
-          git clone --depth 1 "https://x-access-token:${GH_TOKEN}@github.com/${DL_REPO}.git" pages || { mkdir pages && cd pages && git init -b main && git remote add origin "https://x-access-token:${GH_TOKEN}@github.com/${DL_REPO}.git"; }
+          for f in out/*; do
+            for try in 1 2 3; do gh release upload "${{ needs.prepare.outputs.tag }}" "$f" --clobber --repo "$DL_REPO" && break; echo "retrying $f"; sleep 15; done
+          done
+      - uses: actions/upload-artifact@v4
+        if: needs.prepare.outputs.publish != 'true'
+        with:
+          name: deepam-suite-${{ matrix.os }}
+          path: out/*
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 3
+
+  # Once every installer is in: update the download page and make this the latest release.
+  publish:
+    needs: [prepare, build]
+    if: needs.prepare.outputs.publish == 'true'
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ secrets.DOWNLOADS_TOKEN }}
+      TAG: ${{ needs.prepare.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check all three installers are in the release
+        run: |
+          have=$(gh release view "$TAG" --repo "$DL_REPO" --json assets --jq '.assets[].name' | sort | tr '\n' ' ')
+          echo "Release $TAG has: $have"
+          for f in Deepam-Suite-Windows.exe Deepam-Suite-Mac-Apple-Silicon.dmg Deepam-Suite-Mac-Intel.dmg; do
+            echo "$have" | grep -q "$f" || { echo "::error::$f is missing from $TAG"; exit 1; }
+          done
+      - name: Update the download page
+        run: |
+          git clone --depth 1 "https://x-access-token:${GH_TOKEN}@github.com/${DL_REPO}.git" pages
           cp -r site/. pages/
           # the page reads the version history from the same file the app uses
           cp src/shared/changelog.js pages/changelog.js
@@ -89,14 +131,5 @@ jobs:
           fi
           # turn GitHub Pages on the first time (already on: ignore)
           gh api -X POST "repos/${DL_REPO}/pages" -f "source[branch]=main" -f "source[path]=/" >/dev/null 2>&1 || true
-      - name: Create the release
-        if: steps.tok.outputs.ok == 'true'
-        run: |
-          VERSION=$(node -p "require('./package.json').version")
-          TAG="v${VERSION}"
-          # release notes come from the shared changelog
-          node --input-type=module -e "import('./src/shared/changelog.js').then(({CHANGELOG})=>{const c=CHANGELOG.find(x=>x.version==='${VERSION}');console.log(c?c.title+'\\n\\n'+c.notes.map(n=>'- '+n).join('\\n'):'Deepam Suite ${VERSION}')})" > notes.md
-          printf '\n\nDownload page: https://sway707.github.io/deepam-suite-downloads/\n' >> notes.md
-          # a failed earlier attempt can leave a half-made release behind
-          gh release delete "$TAG" --repo "$DL_REPO" --yes --cleanup-tag >/dev/null 2>&1 || true
-          gh release create "$TAG" out/* --target main --repo "$DL_REPO" --title "Deepam Suite $VERSION" --notes-file notes.md --latest
+      - name: Make it the latest release
+        run: gh release edit "$TAG" --repo "$DL_REPO" --prerelease=false --latest
