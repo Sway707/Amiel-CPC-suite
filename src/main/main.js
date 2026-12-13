@@ -9,7 +9,7 @@ import { LiveServer } from './server.js';
 import { importFile, IMPORT_FILTERS, listSongFiles } from './importers/index.js';
 import { searchOnline, fetchOnline } from './online.js';
 import { openBrowser } from './websearch.js';
-import { cloudTranscribe, CLOUD_DEFAULTS } from './cloudasr.js';
+import { cloudTranscribe, CLOUD_DEFAULTS, SPEECH_PROVIDERS } from './cloudasr.js';
 import { aiSlides, aiSermonNotes, aiTranslateLines, aiTest, listModels, AI_PROVIDERS, detectProvider } from './ai.js';
 import { newSong } from '../shared/songs.js';
 import { DEFAULT_THEME, fullTheme } from '../shared/render.js';
@@ -35,7 +35,7 @@ const DEFAULT_SETTINGS = {
   speechLang: 'ml', // 'ml' | 'en' | 'auto'
   asrModel: 'onnx-community/whisper-small',
   asrDevice: 'auto', // 'auto' | 'webgpu' | 'wasm'
-  asrEngine: 'local', // 'local' (built-in, offline) | 'cloud' (OpenAI-compatible API, e.g. Groq free tier)
+  asrEngine: 'auto', // 'auto' (cloud when a speech key is available, else built-in) | 'local' (built-in, offline) | 'cloud' (OpenAI-compatible API, e.g. Groq)
   cloudAsrUrl: CLOUD_DEFAULTS.url,
   cloudAsrModel: CLOUD_DEFAULTS.model,
   cloudAsrKey: '',
@@ -102,9 +102,28 @@ function apiKey(name = 'anthropicKey') {
   if (k.startsWith('enc:')) { try { return safeStorage.decryptString(Buffer.from(k.slice(4), 'base64')); } catch { return ''; } }
   return k;
 }
+/**
+ * Speech service: the speech section's own key or server first; otherwise the AI key, when that
+ * provider can turn audio into text (Groq, OpenAI, Mistral, Gemini, OpenRouter — see cloudasr.js).
+ */
+function speechCfg() {
+  const s = settings();
+  const own = apiKey('cloudAsrKey');
+  const url = s.cloudAsrUrl || CLOUD_DEFAULTS.url;
+  const groqUrl = /groq\.com/.test(url);
+  if (own || !groqUrl) {
+    const known = Object.values(SPEECH_PROVIDERS).find((p) => p.kind === 'openai' && url.startsWith(p.url));
+    return { kind: 'openai', url, model: s.cloudAsrModel, translateModel: known?.translateModel, label: known?.label || 'your server', key: own, keyFrom: own ? 'speech' : '', selfHosted: !groqUrl };
+  }
+  const ai = aiCfg();
+  const sp = ai.key && SPEECH_PROVIDERS[ai.provider];
+  if (!sp) return { kind: 'openai', url, model: s.cloudAsrModel, label: 'Groq', key: '', keyFrom: '', aiProvider: ai.key ? ai.provider : '', selfHosted: false };
+  return { ...sp, key: ai.key, keyFrom: 'ai', aiProvider: ai.provider, selfHosted: false };
+}
 function publicSettings() {
   const s = settings();
-  return { ...s, anthropicKey: s.anthropicKey ? '••••••••' : '', hasAnthropicKey: !!s.anthropicKey, cloudAsrKey: s.cloudAsrKey ? '••••••••' : '', hasCloudAsrKey: !!s.cloudAsrKey, aiKey: s.aiKey ? '••••••••' : '', hasAiKey: !!(s.aiKey || s.anthropicKey), aiDetected: s.aiKey || s.anthropicKey ? aiCfg().provider : '' };
+  const sp = speechCfg();
+  return { ...s, anthropicKey: s.anthropicKey ? '••••••••' : '', hasAnthropicKey: !!s.anthropicKey, cloudAsrKey: s.cloudAsrKey ? '••••••••' : '', hasCloudAsrKey: !!s.cloudAsrKey, aiKey: s.aiKey ? '••••••••' : '', hasAiKey: !!(s.aiKey || s.anthropicKey), speechKeyFrom: sp.keyFrom, speechCloudReady: !!sp.key || sp.selfHosted, speechService: sp.label, speechAiProvider: sp.aiProvider || '', aiDetected: s.aiKey || s.anthropicKey ? aiCfg().provider : '' };
 }
 
 // ---------------------------------------------------------------------------
@@ -342,7 +361,8 @@ function ipc() {
   h('transcript:get', (feedId) => (store.get('transcripts', {})[feedId] || ''));
 
   // AI (optional)
-  h('asr:cloud', (o) => { const s = settings(); return cloudTranscribe({ url: s.cloudAsrUrl, model: s.cloudAsrModel, key: apiKey('cloudAsrKey'), ...o }); });
+  // errors are returned rather than thrown: IPC would drop the status and retry-after the pacing needs
+  h('asr:cloud', async (o) => { const c = speechCfg(); try { return await cloudTranscribe({ ...c, ...o }); } catch (e) { return { error: { message: e.message, status: e.status || 0, retryAfter: e.retryAfter ?? null, unsupported: !!e.unsupported } }; } });
   h('ai:slides', (o) => aiSlides({ ...o, cfg: aiCfg() }));
   h('ai:notes', (o) => aiSermonNotes({ ...o, cfg: aiCfg() }));
   h('ai:translate', (o) => aiTranslateLines({ ...o, cfg: aiCfg() }));

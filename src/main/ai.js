@@ -202,13 +202,37 @@ function cleanSlides(list) {
   }));
 }
 
+/**
+ * Make a long transcript cheaper to send: drop filler words and repeated phrases (speech
+ * recognition repeats itself), squeeze spaces, and if it is still too long keep the opening,
+ * the ending and evenly spaced parts of the middle. Malayalam script costs several times more
+ * tokens per character than English, so it gets a smaller budget.
+ */
+export function compactTranscript(text, maxChars) {
+  const ml = /[\u0D00-\u0D7F]/.test(text || '');
+  const limit = maxChars || (ml ? 12000 : 24000);
+  const parts = String(text || '')
+    .replace(/\b(um+|uh+|erm+|hmm+|ah+)\b[,.]?\s*/gi, '')
+    .split(/\n+|(?<=[.!?।])\s+/).map((x) => x.replace(/\s+/g, ' ').trim()).filter(Boolean);
+  const kept = [];
+  for (const p of parts) if (p !== kept[kept.length - 1] && p.length > 1) kept.push(p);
+  let out = kept.join('\n');
+  if (out.length <= limit) return out;
+  // keep the start and end whole, sample the middle
+  const head = out.slice(0, limit * 0.3), tail = out.slice(-limit * 0.25);
+  const mid = out.slice(head.length, out.length - tail.length);
+  const pieces = 6, each = Math.floor((limit * 0.45) / pieces), step = mid.length / pieces;
+  const sampled = Array.from({ length: pieces }, (_, i) => mid.slice(Math.floor(i * step), Math.floor(i * step) + each).trim());
+  return [head.trim(), ...sampled, tail.trim()].join('\n[…]\n');
+}
+
 /** Sermon notes -> designed slide list. language: 'en' | 'ml' | 'both' */
 export async function aiSlides({ cfg, notes, language = 'en', style = '' }) {
   const lang = language === 'ml' ? 'Malayalam (മലയാളം, Unicode script)' : language === 'both' ? 'English, with Malayalam (Unicode script) given as the subtitle of each title slide and alongside key points' : 'English';
   const out = await aiChat(cfg, {
-    maxTokens: 32000, effort: 'medium', schema: SLIDES_SCHEMA,
+    maxTokens: 8000, effort: 'low', schema: SLIDES_SCHEMA,
     system: 'You turn a pastor\'s sermon notes into clear projector slides for a church service. Keep every slide short enough to read from the back of a room: at most 4 bullets of a few words each, titles under 8 words. Keep the preacher\'s own wording and order. Put each scripture reference on its own slide of type "verse" with the reference in the "reference" field and nothing else (the app fills in the verse text). Use "quote" for memorable lines. Fill unused fields with empty strings or empty arrays.',
-    user: `Slide language: ${lang}.${style ? ` Style notes: ${style}.` : ''}\n\nSermon notes:\n${notes}`,
+    user: `Slide language: ${lang}.${style ? ` Style notes: ${style}.` : ''}\n\nSermon notes:\n${String(notes || '').replace(/[ \t]+/g, ' ').replace(/\n{3,}/g, '\n\n').trim().slice(0, 20000)}`,
   });
   return cleanSlides(out.slides);
 }
@@ -217,16 +241,17 @@ export async function aiSlides({ cfg, notes, language = 'en', style = '' }) {
 export async function aiSermonNotes({ cfg, transcript, title = '', language = 'en', scriptures = [] }) {
   const lang = language === 'ml' ? 'Malayalam (Unicode script)' : language === 'both' ? 'English followed by a Malayalam (Unicode script) version' : 'English';
   return aiChat(cfg, {
-    maxTokens: 16000, effort: 'medium',
+    maxTokens: 6000, effort: 'low',
     system: 'You write sermon notes for church members to read after the service. Be faithful to what the preacher actually said; do not add doctrine or points they did not make. Use short Markdown sections: "Summary" (3-5 sentences), "Key points" (bullets), "Scriptures" (the references read), "Reflect" (3 questions for personal or small-group reflection), "This week" (one practical step). The transcript is machine speech recognition and may contain errors: silently correct obvious ones.',
-    user: `Write the notes in ${lang}.\nSermon title: ${title || '(untitled)'}\nScriptures shown during the service: ${scriptures.join('; ') || 'none'}\n\nTranscript:\n${transcript}`,
+    user: `Write the notes in ${lang}.\nSermon title: ${title || '(untitled)'}\nScriptures shown during the service: ${scriptures.join('; ') || 'none'}\n\nTranscript (machine transcript, shortened; […] marks skipped parts):\n${compactTranscript(transcript)}`,
   });
 }
 
 /** Translate song lyrics between Malayalam and English, keeping line structure for parallel display. */
 export async function aiTranslateLines({ cfg, lines, to = 'en' }) {
   const out = await aiChat(cfg, {
-    maxTokens: 16000, effort: 'low',
+    // room for the translated lines and little else (Malayalam needs more tokens per word)
+    maxTokens: Math.min(8000, 800 + lines.join('').length * 4), effort: 'low',
     schema: { type: 'object', additionalProperties: false, required: ['lines'], properties: { lines: { type: 'array', items: { type: 'string' } } } },
     system: 'You translate Christian worship song lyrics for display under the original line on a projector. Return exactly one translated line per input line, natural and singable, keeping the meaning.',
     user: `Translate into ${to === 'ml' ? 'Malayalam (Unicode script)' : 'English'}:\n${JSON.stringify(lines)}`,

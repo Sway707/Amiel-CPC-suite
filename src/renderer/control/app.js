@@ -380,6 +380,8 @@ const recentRefs = new Map();
 const songKeys = new Map();
 
 let ensureLocal = () => {};
+/** Cloud speech when chosen, or automatically when a speech key (or a Groq AI key) is set. */
+export function useCloudSpeech(s = ctx.settings) { return s.asrEngine === 'cloud' || (s.asrEngine === 'auto' && !!s.speechCloudReady); }
 export const listening = {
   state: 'stopped', device: '', model: '', progress: 0, level: 0, voiced: false, error: '',
   async start(deviceId) {
@@ -400,16 +402,22 @@ export const listening = {
       if (self._loadedKey !== key) { self._loadedKey = key; worker.postMessage({ type: 'load', model: ctx.settings.asrModel, device: ctx.settings.asrDevice }); }
     };
     const s = ctx.settings;
-    const cloud = s.asrEngine === 'cloud';
+    const cloud = useCloudSpeech(s);
     if (cloud) {
-      let warned = 0;
-      cloudQueue = new CloudAsrQueue((audio, o) => api.asr.cloud({ audio, language: o.language, prompt: o.prompt, task: o.task }), (m, o) => onTranscript(m, o), {
-        // Groq's free tier allows about 12 phrases a minute; other servers (e.g. on your own network) have no limit
-        minInterval: /groq\.com/.test(s.cloudAsrUrl || 'groq.com') ? 4800 : 0,
+      let warned = 0, limitWarned = 0;
+      const groq = s.speechService === 'Groq';
+      cloudQueue = new CloudAsrQueue(async (audio, o) => {
+        const r = await api.asr.cloud({ audio, language: o.language, prompt: o.prompt, task: o.task });
+        if (r?.error) throw Object.assign(new Error(r.error.message), r.error);
+        return r;
+      }, (m, o) => onTranscript(m, o), {
+        // send each phrase as soon as it ends; slow down only when the service asks (see CloudAsrQueue)
+        minInterval: groq ? 700 : 0,
         fallback: (audio, o) => { ensureLocal(); queue.push(audio, { ...o, model: ctx.settings.asrModel, device: ctx.settings.asrDevice }); },
         onError: (e) => { if (Date.now() - warned > 30000) { warned = Date.now(); toast(`${String(e.message).replace(/^Error invoking remote method '[^']+': (Error: )?/, '')} — using the built-in model for now.`, true); } },
+        onLimit: (ms) => { if (ms > 6000 && Date.now() - limitWarned > 120000) { limitWarned = Date.now(); toast(`${s.speechService || 'The speech service'} asked to slow down for ${Math.round(ms / 1000)} s (free plan limit) — the built-in model fills in meanwhile.`, true); } },
       });
-      this.state = 'listening'; this.device = 'cloud'; this.model = s.cloudAsrModel;
+      this.state = 'listening'; this.device = 'cloud'; this.model = s.cloudAsrModel; this.provider = s.speechService || (groq ? 'Groq' : 'your server');
     } else {
       cloudQueue = null;
       ensureLocal();
@@ -426,7 +434,7 @@ export const listening = {
       onState: (st) => { if (st === 'listening' && this.state === 'ready') this.state = 'listening'; ctx.emit('listening', this); },
     });
     listener.maxSeg = adaptiveMaxSegment(procAvg, { cloud });
-    listener.pause = 0.5;
+    listener.pause = cloud ? 0.4 : 0.5; // end a phrase at a shorter pause when the answer comes back fast
     await listener.start(deviceId);
     if (this.state === 'ready' || this.state === 'stopped') this.state = this.model ? 'listening' : 'loading';
     ctx.emit('listening', this);
@@ -451,6 +459,7 @@ function promptText() {
 function onTranscript(m, opts) {
   if (m.type === 'error') return;
   // learn how fast this computer transcribes, and size the phrases to match
+  if (m.cloud && m.ms && !opts.captionOnly) { listening.lastMs = m.ms; ctx.emit('listening', listening); }
   if (m.ms && !m.cloud && !opts.captionOnly) {
     procAvg = procAvg ? procAvg * 0.7 + (m.ms / 1000) * 0.3 : m.ms / 1000;
     if (listener && !cloudQueue) listener.maxSeg = adaptiveMaxSegment(procAvg);
@@ -631,7 +640,13 @@ async function statusBar() {
 }
 
 export async function reloadSettings() {
+  const wasCloud = ctx.settings && useCloudSpeech(ctx.settings);
   ctx.settings = await api.settings.get();
+  // switch speech engines straight away if a key was added or removed while listening
+  if (listening.running && wasCloud !== useCloudSpeech(ctx.settings)) {
+    const mic = localStorage.getItem('deepam-mic') || undefined;
+    listening.stop().then(() => listening.start(mic)).catch((e) => toast(e.message, true));
+  }
   setLang(ctx.settings.uiLang);
   const wasLite = document.body.classList.contains('lite');
   applyUi(ctx.settings, api);

@@ -153,8 +153,11 @@ export function mount(el, c) {
       const to = data.language === 'en' ? 'ml' : 'en';
       btn.disabled = true; btn.textContent = 'Translating…';
       try {
+        // one request for the whole song (not one per section): the instructions are sent once
+        const all = await ctx.api.ai.translate({ lines: data.sections.flatMap((sec) => sec.lines), to });
         const tr = {};
-        for (const sec of data.sections) tr[sec.id] = await ctx.api.ai.translate({ lines: sec.lines, to });
+        let i = 0;
+        for (const sec of data.sections) { tr[sec.id] = all.slice(i, i + sec.lines.length); i += sec.lines.length; }
         selected = { ...data, translation: tr };
         dirty = true;
         drawEditor();

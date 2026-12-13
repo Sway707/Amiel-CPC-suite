@@ -5,6 +5,19 @@
 
 export const CHANGELOG = [
   {
+    version: '8.0.0',
+    date: '2026-12-13',
+    title: 'Verses on screen in about a second',
+    tag: 'v8.0.0',
+    notes: [
+      'Live Beam uses the fast cloud speech engine automatically when your AI key can do speech: Groq (free, fastest), OpenAI, Google Gemini, Mistral or OpenRouter. No separate speech key needed.',
+      'Each phrase is sent as soon as the preacher pauses, so a verse shows about a second after it is said. It slows down only when the service asks, and the built-in model fills in meanwhile.',
+      'Live Beam now says which engine is listening and how fast it answered, e.g. “Listening · Cloud (Groq) · 420 ms”.',
+      'Uses less: silences are cut out before audio is sent, sermon summaries send a shortened transcript, slides and summaries use smaller limits, and a song is translated in one request instead of one per section.',
+      'Claude, DeepSeek and xAI keys cannot turn speech into text, so listening stays on the computer with those; they still work for slides and summaries.',
+    ],
+  },
+  {
     version: '7.0.0',
     date: '2026-12-12',
     title: 'Faster and smoother, with handy extras',

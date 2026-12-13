@@ -56,7 +56,7 @@ export function mount(el, c) {
     const L = ctx.listening;
     btn.textContent = L.running ? '⏹ ' + t('stopListen') : '🎙 ' + t('listen');
     btn.className = L.running ? 'danger' : 'primary';
-    const st = { stopped: 'Not listening', loading: 'Loading speech model…', downloading: `Downloading speech model ${L.progress}%${L.mb ? ` of ${L.mb} MB (first time only)` : ''}`, ready: 'Ready', listening: `Listening · ${L.device === 'webgpu' ? 'GPU' : 'CPU'}` }[L.state] || L.state;
+    const st = { stopped: 'Not listening', loading: 'Loading speech model…', downloading: `Downloading speech model ${L.progress}%${L.mb ? ` of ${L.mb} MB (first time only)` : ''}`, ready: 'Ready', listening: L.device === 'cloud' ? `Listening · Cloud (${L.provider || 'Groq'})${L.lastMs ? ` · ${L.lastMs} ms` : ''}` : `Listening · ${L.device === 'webgpu' ? 'GPU' : 'CPU'}` }[L.state] || L.state;
     stat.textContent = st;
     prog.style.display = L.state === 'downloading' ? '' : 'none';
     prog.firstChild.style.width = `${L.progress}%`;

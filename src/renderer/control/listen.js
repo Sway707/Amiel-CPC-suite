@@ -126,19 +126,22 @@ export class AsrQueue {
 
 /**
  * Same interface as AsrQueue, but sends each phrase to the cloud speech service (main process).
- * Keeps within free-tier request limits by merging phrases that arrive too quickly, and hands
- * a phrase to the built-in model (fallback) when the internet or the service fails.
+ * Sends as soon as a phrase ends, so verses appear about a second after they are spoken. It only
+ * slows down when the service says so (a 429 "too many requests", or few requests left), merging
+ * phrases while it waits, then speeds back up. If the wait would be long, or the internet or
+ * service fails, the phrase goes to the built-in model instead.
  */
 export class CloudAsrQueue {
-  constructor(transcribe, onResult, { minInterval = 0, fallback, onError } = {}) {
-    this.transcribe = transcribe; this.onResult = onResult; this.minInterval = minInterval;
-    this.fallback = fallback; this.onError = onError;
-    this.busy = false; this.pending = []; this.last = 0; this.timer = null; this.failures = 0; this.pausedUntil = 0;
+  constructor(transcribe, onResult, { minInterval = 0, maxWait = 6000, fallback, onError, onLimit } = {}) {
+    this.transcribe = transcribe; this.onResult = onResult;
+    this.base = minInterval; this.interval = minInterval; this.maxWait = maxWait;
+    this.fallback = fallback; this.onError = onError; this.onLimit = onLimit;
+    this.busy = false; this.pending = []; this.last = 0; this.timer = null; this.failures = 0; this.pausedUntil = 0; this.holdUntil = 0;
   }
   push(audio, opts) {
     const p = this.pending;
     const tail = p[p.length - 1];
-    // merge with the waiting phrase of the same kind (keeps requests per minute low)
+    // merge with the waiting phrase of the same kind (fewer requests while waiting)
     if (tail && tail.opts.task === opts.task && tail.audio.length + audio.length < 16000 * 28) {
       const m = new Float32Array(tail.audio.length + audio.length); m.set(tail.audio); m.set(audio, tail.audio.length);
       tail.audio = m; tail.opts = opts;
@@ -146,18 +149,37 @@ export class CloudAsrQueue {
     while (p.length > 3) p.shift(); // never lag far behind live speech
     this.pump();
   }
+  /** The service asked us to wait `sec` seconds. */
+  hold(sec) {
+    const ms = Math.max(1000, (sec ?? 5) * 1000);
+    this.holdUntil = Math.max(this.holdUntil, Date.now() + ms);
+    this.interval = Math.min(6000, Math.max(this.interval * 1.5, this.base + 800));
+    this.onLimit?.(ms);
+  }
   pump() {
     if (this.busy || !this.pending.length) return;
-    // after repeated failures, use the built-in model for a minute before trying the cloud again
-    if (Date.now() < this.pausedUntil && this.fallback) { const x = this.pending.shift(); this.fallback(x.audio, x.opts); return this.pump(); }
-    const wait = this.last + this.minInterval - Date.now();
+    const now = Date.now();
+    // after repeated failures, or a long wait asked for by the service, use the built-in model meanwhile
+    const longHold = this.holdUntil - now > this.maxWait;
+    if ((now < this.pausedUntil || longHold) && this.fallback) { const x = this.pending.shift(); this.fallback(x.audio, x.opts); return this.pump(); }
+    const wait = Math.max(this.holdUntil, this.last + this.interval) - now;
     if (wait > 0) { clearTimeout(this.timer); this.timer = setTimeout(() => this.pump(), wait); return; }
     const { audio, opts } = this.pending.shift();
-    this.busy = true; this.last = Date.now();
+    this.busy = true; this.last = now;
     this.transcribe(audio, opts).then((r) => {
       this.failures = 0;
+      this.interval = Math.max(this.base, this.interval * 0.85); // ease back to full speed
+      if (r.limits && r.limits.remaining <= 1 && r.limits.resetSec) this.hold(r.limits.resetSec);
       this.onResult({ type: 'result', text: r.text, ms: r.ms, cloud: true }, opts);
     }).catch((e) => {
+      if (e.unsupported) { if (this.fallback) this.fallback(audio, opts); return; } // e.g. this service cannot translate: built-in model, no penalty
+      if (e.status === 429) {
+        // not a failure: wait as asked, keeping the audio (merged with what comes next) unless the wait is long
+        this.hold(e.retryAfter);
+        if (this.holdUntil - Date.now() > this.maxWait && this.fallback) this.fallback(audio, opts);
+        else this.pending.unshift({ audio, opts });
+        return;
+      }
       this.failures++;
       this.onError?.(e, this.failures);
       if (this.failures >= 2 || e.status === 401) this.pausedUntil = Date.now() + (e.status === 401 ? 3600e3 : 60e3);
@@ -168,7 +190,7 @@ export class CloudAsrQueue {
 
 /** Phrase length that keeps up with how fast the recogniser is on this computer. */
 export function adaptiveMaxSegment(avgProcessSec, { cloud = false } = {}) {
-  if (cloud) return 6;
+  if (cloud) return 4.5; // the cloud answers in well under a second: short phrases → verses show quickly
   if (!avgProcessSec) return 7;
   // fast (GPU): short phrases → verses appear quickly; slow (CPU): longer phrases so it never falls behind
   return Math.max(4, Math.min(12, avgProcessSec * 2.2 + 2));

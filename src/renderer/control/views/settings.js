@@ -158,14 +158,19 @@ export function mount(el, c) {
         h('div', { class: 'split' },
           select('Run on', 'asrDevice', [['auto', 'Automatic (graphics card if available)'], ['webgpu', 'Graphics card (WebGPU)'], ['wasm', 'Processor (CPU)']]),
           select('Live captions on lower third', 'captions', [['off', 'Off'], ['original', 'What is said (same language)'], ['english', 'Translate Malayalam speech to English']])),
-        h('div', { class: 'dim', style: { fontSize: '12px', marginTop: '8px' } }, s.asrEngine === 'cloud'
+        h('div', { class: 'dim', style: { fontSize: '12px', marginTop: '8px' } }, s.asrEngine !== 'local' && s.speechCloudReady
           ? 'The built-in model above is used automatically whenever the internet or the cloud service is unavailable.'
           : 'Speech is processed on this computer; audio never leaves it. Small and Base are built in and work offline; Large v3 Turbo and Moonshine download once. For the best Malayalam without a strong graphics card, try the free cloud engine below.')),
       h('h3', {}, 'Faster, stronger recognition (free cloud engine)'),
       h('div', { class: 'card' },
-        select('Speech engine', 'asrEngine', [['local', 'Built into this computer (private, works offline)'], ['cloud', 'Cloud: Whisper Large v3 Turbo (free with a Groq key; much better Malayalam, answers in under a second)']], () => {}),
-        s.asrEngine === 'cloud' ? (() => {
-          const key = h('input', { type: 'password', placeholder: s.hasCloudAsrKey ? 'Key saved — paste a new one to replace it' : 'Paste your API key (starts with gsk_)' });
+        select('Speech engine', 'asrEngine', [['auto', 'Automatic: the fast cloud engine when an AI or speech key can do it, otherwise this computer'], ['cloud', 'Cloud: fast and much better Malayalam (uses a Groq, OpenAI, Gemini, Mistral or OpenRouter key)'], ['local', 'Built into this computer only (private, works offline)']], () => {}),
+        h('div', { class: 'dim', style: { fontSize: '12px', marginTop: '6px' } },
+          s.asrEngine === 'local' ? 'Using this computer. Live Beam shows “Listening · CPU” or “GPU”.'
+            : s.speechCloudReady ? (s.speechKeyFrom === 'ai' ? `✓ Using your ${s.speechService} key from the AI section. Live Beam shows “Listening · Cloud (${s.speechService})” and how fast each phrase came back.` : `✓ Cloud engine ready (${s.speechService}). Live Beam shows “Listening · Cloud” and how fast each phrase came back.`)
+            : s.speechAiProvider ? `Your ${({ anthropic: 'Claude', deepseek: 'DeepSeek', xai: 'xAI Grok', ollama: 'Ollama', custom: 'AI' })[s.speechAiProvider] || 'AI'} key can’t turn speech into text, so listening runs on this computer. Add a free Groq key below for fast listening; your AI key keeps working for slides and summaries.`
+            : 'No key yet, so speech runs on this computer. A Groq, OpenAI, Gemini, Mistral or OpenRouter key (here or in the AI section) turns on the fast cloud engine; Groq’s is free and the fastest.'),
+        s.asrEngine !== 'local' ? (() => {
+          const key = h('input', { type: 'password', placeholder: s.hasCloudAsrKey ? 'Key saved — paste a new one to replace it' : s.speechKeyFrom === 'ai' ? 'Optional: the AI section’s Groq key is used. Paste a separate key here to use that instead' : 'Paste your API key (starts with gsk_)' });
           const status = h('span', { class: 'muted' });
           return h('div', {},
             h('label', {}, 'API key'),
@@ -178,12 +183,12 @@ export function mount(el, c) {
                 status.textContent = 'Testing…';
                 // one second of a quiet tone: checks the address and key without needing a microphone
                 const a = new Float32Array(16000); for (let i = 0; i < a.length; i++) a[i] = Math.sin(i / 8) * 0.02;
-                try { const r = await ctx.api.asr.cloud({ audio: a, language: 'en' }); status.textContent = `✓ Connected (${r.ms} ms)`; } catch (e) { status.textContent = `✗ ${String(e.message).replace(/^Error invoking remote method '[^']+': (Error: )?/, '')}`; }
+                try { const r = await ctx.api.asr.cloud({ audio: a, language: 'en' }); if (r?.error) throw new Error(r.error.message); status.textContent = `✓ Connected (${r.ms} ms)`; } catch (e) { status.textContent = `✗ ${String(e.message).replace(/^Error invoking remote method '[^']+': (Error: )?/, '')}`; }
               } }, 'Test connection'), status),
             h('details', { style: { marginTop: '10px' } }, h('summary', { class: 'muted' }, 'Advanced: use another OpenAI-compatible speech server'),
               h('div', { class: 'split' }, text('Server address', 'cloudAsrUrl', { placeholder: 'https://api.groq.com/openai/v1' }), text('Model', 'cloudAsrModel', { placeholder: 'whisper-large-v3-turbo' })),
               h('div', { class: 'dim', style: { fontSize: '12px' } }, 'For example a faster-whisper or whisper.cpp server on a computer with a graphics card in your church network (address like http://192.168.1.20:8000/v1). No key is needed for your own server.')),
-            h('div', { class: 'dim', style: { fontSize: '12px', marginTop: '8px' } }, 'Privacy: in cloud mode each spoken phrase is sent to the speech service to be written out, then the text comes back. Groq’s free plan covers several hours of speech a day. If the internet drops, the built-in model takes over automatically.'));
+            h('div', { class: 'dim', style: { fontSize: '12px', marginTop: '8px' } }, 'Privacy: in cloud mode each spoken phrase is sent to the speech service to be written out, then the text comes back. Groq’s free plan covers several hours of speech a day; if it asks to slow down, or the internet drops, the built-in model fills in automatically. A paid Groq plan removes the slow-downs.'));
         })() : null));
 
     // ---- Detection

@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
-import { detectProvider, extractJson, aiSlides, aiTranslateLines, aiSermonNotes, aiTest, listModels } from '../src/main/ai.js';
+import { detectProvider, extractJson, aiSlides, aiTranslateLines, aiSermonNotes, aiTest, listModels, compactTranscript } from '../src/main/ai.js';
 
 test('the service is recognised from the key', () => {
   assert.equal(detectProvider('sk-ant-api03-x'), 'anthropic');
@@ -113,4 +113,16 @@ test('Claude requests keep the native format (mock server)', async () => {
     assert.equal(seen[1].body.model, 'claude-sonnet-5-5');
     assert.equal(seen[1].body.fallbacks, undefined);
   } finally { srv.close(); }
+});
+
+test('long sermon transcripts are shortened before they are sent (fewer tokens)', () => {
+  const en = Array.from({ length: 3000 }, (_, i) => `Um, sentence number ${i} about grace.`).join(' ');
+  const c = compactTranscript(en);
+  assert.ok(c.length <= 24100 && c.length > 20000, String(c.length));
+  assert.ok(c.startsWith('sentence number 0'), 'filler removed, opening kept');
+  assert.ok(c.includes('sentence number 2999'), 'ending kept');
+  assert.ok(c.includes('[…]'));
+  assert.equal(compactTranscript('Amen. Amen. Praise the Lord.'), 'Amen.\nPraise the Lord.', 'repeats dropped');
+  const ml = 'യേശു നല്ലവൻ ആകുന്നു. '.repeat(2000);
+  assert.ok(compactTranscript(ml).length <= 12100, 'Malayalam gets a smaller budget');
 });
