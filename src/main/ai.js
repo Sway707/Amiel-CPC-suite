@@ -259,3 +259,15 @@ export async function aiTranslateLines({ cfg, lines, to = 'en' }) {
   const arr = Array.isArray(out?.lines) ? out.lines : [];
   return lines.map((_, i) => String(arr[i] || ''));
 }
+
+/** Pick only the sung words out of a messy lyrics page (credits, ads, comments, translations removed). */
+export async function aiCleanLyrics({ cfg, text, title = '' }) {
+  const src = String(text || '').slice(0, 12000);
+  const out = await aiChat(cfg, {
+    maxTokens: Math.min(6000, 600 + src.length), effort: 'low',
+    schema: { type: 'object', additionalProperties: false, required: ['title', 'lyrics'], properties: { title: { type: 'string' }, lyrics: { type: 'string' } } },
+    system: 'You prepare Christian worship song lyrics for a church projector. From text copied off a web page, return only the words that are sung, copied exactly as written (same language and script, same spelling; do not rewrite, translate or add lines). Leave out everything else: song/artist/album/writer/music credits, copyright and licence notes, chords and tabs, introductions and comments about the song, share buttons, ads, related songs, user comments. If the song is printed in Malayalam script and again in Manglish (Malayalam in English letters) or as an English translation, keep only the Malayalam script. Put a blank line between parts and start each part with a label line: Verse 1, Verse 2, Chorus, Pre-Chorus, Bridge or Tag. Write the chorus out each time it is sung.',
+    user: `${title ? `Song: ${title}\n` : ''}Page text:\n${src}`,
+  });
+  return { title: String(out?.title || title || '').trim(), text: String(out?.lyrics || '').trim() };
+}

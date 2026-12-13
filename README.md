@@ -168,6 +168,8 @@ In **Show → Library → Online**, type a song name — English, Malayalam or M
 - **🌐 Open browser** opens a built-in browser on the search. Look around freely, select the lyrics if you like, and press **Use these lyrics in Deepam** on the page. The words open in Deepam ready to check.
 - LRCLIB (a free lyrics database) and Malayalam and English Wikisource (public-domain hymns and keerthanams) are still searched alongside the web. You can also paste a link to any lyrics page.
 
+Only the sung words are kept: credits (singer, album, writer, music, mixing), copyright and licence lines, share buttons, links, dates, comments, related songs, paragraphs about the song, inline `[G]` chords, chord lines and tabs are dropped, and on Malayalam pages the Manglish copy and English meaning are left out. If something still slips through, **🤖 Tidy with AI** asks your AI service to keep only the sung words (unchanged); Undo puts the text back.
+
 Pick a result, check the words, and **Save & open as slides**: labels like പല്ലവി / അനുപല്ലവി / ചരണം / Chorus / 1. 2. 3. are understood, chord lines and page clutter are removed, and a repeated block becomes the chorus. **Paste lyrics** does the same for copied text. Song lyrics are usually copyrighted, so make sure your church has a licence (for example CCLI).
 
 ## How Malayalam is handled

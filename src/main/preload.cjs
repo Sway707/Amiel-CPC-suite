@@ -33,7 +33,7 @@ contextBridge.exposeInMainWorld('deepam', {
   feed: { get: invoke('feed:get'), push: invoke('feed:push'), update: invoke('feed:update'), new: invoke('feed:new'), onChange: on('feed') },
   sessions: { list: invoke('sessions:list') },
   transcript: { save: invoke('transcript:save'), get: invoke('transcript:get') },
-  ai: { slides: invoke('ai:slides'), notes: invoke('ai:notes'), translate: invoke('ai:translate'), providers: invoke('ai:providers'), test: invoke('ai:test'), models: invoke('ai:models') },
+  ai: { slides: invoke('ai:slides'), notes: invoke('ai:notes'), translate: invoke('ai:translate'), cleanLyrics: invoke('ai:cleanLyrics'), providers: invoke('ai:providers'), test: invoke('ai:test'), models: invoke('ai:models') },
   backup: { export: invoke('backup:export'), import: invoke('backup:import') },
   onRemote: on('remote'),
   onClients: on('clients'),

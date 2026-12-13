@@ -13,7 +13,7 @@ import { searchHymns, hymnSong, hymnCount } from './hymns.js';
 import { formatLyrics } from '../shared/lyricsformat.js';
 import { openBrowser } from './websearch.js';
 import { cloudTranscribe, CLOUD_DEFAULTS, SPEECH_PROVIDERS } from './cloudasr.js';
-import { aiSlides, aiSermonNotes, aiTranslateLines, aiTest, listModels, AI_PROVIDERS, detectProvider } from './ai.js';
+import { aiSlides, aiSermonNotes, aiTranslateLines, aiTest, listModels, AI_PROVIDERS, detectProvider, aiCleanLyrics } from './ai.js';
 import { newSong } from '../shared/songs.js';
 import { DEFAULT_THEME, fullTheme } from '../shared/render.js';
 
@@ -392,6 +392,7 @@ function ipc() {
   h('ai:slides', (o) => aiSlides({ ...o, cfg: aiCfg() }));
   h('ai:notes', (o) => aiSermonNotes({ ...o, cfg: aiCfg() }));
   h('ai:translate', (o) => aiTranslateLines({ ...o, cfg: aiCfg() }));
+  h('ai:cleanLyrics', (o) => aiCleanLyrics({ ...o, cfg: aiCfg() }));
   h('ai:providers', () => Object.fromEntries(Object.entries(AI_PROVIDERS).map(([k, v]) => [k, { label: v.label, keyUrl: v.keyUrl || '', keyHint: v.keyHint || '', base: v.base || '' }])));
   h('ai:test', () => aiTest(aiCfg()));
   h('ai:models', () => listModels(aiCfg()));

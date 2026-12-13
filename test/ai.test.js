@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
-import { detectProvider, extractJson, aiSlides, aiTranslateLines, aiSermonNotes, aiTest, listModels, compactTranscript } from '../src/main/ai.js';
+import { detectProvider, extractJson, aiSlides, aiTranslateLines, aiSermonNotes, aiTest, listModels, compactTranscript, aiCleanLyrics } from '../src/main/ai.js';
 
 test('the service is recognised from the key', () => {
   assert.equal(detectProvider('sk-ant-api03-x'), 'anthropic');
@@ -125,4 +125,15 @@ test('long sermon transcripts are shortened before they are sent (fewer tokens)'
   assert.equal(compactTranscript('Amen. Amen. Praise the Lord.'), 'Amen.\nPraise the Lord.', 'repeats dropped');
   const ml = 'യേശു നല്ലവൻ ആകുന്നു. '.repeat(2000);
   assert.ok(compactTranscript(ml).length <= 12100, 'Malayalam gets a smaller budget');
+});
+
+test('AI tidy keeps only the sung words', async () => {
+  const { srv, seen, base } = await mockServer((req) => (req.url.endsWith('/models') ? { json: { data: [{ id: 'gpt-4o-mini' }] } } : reply('{"title":"Way Maker","lyrics":"Verse 1\\nYou are here\\n\\nChorus\\nWay maker"}')));
+  try {
+    const r = await aiCleanLyrics({ cfg: { provider: 'openai', key: 'sk-test', baseUrl: base, model: 'gpt-4o-mini' }, text: 'Artist: Sinach\nYou are here\nWay maker\nShare on Facebook' });
+    assert.deepEqual(r, { title: 'Way Maker', text: 'Verse 1\nYou are here\n\nChorus\nWay maker' });
+    const sent = seen.find((x) => x.body)?.body;
+    assert.match(JSON.stringify(sent.messages), /only the words that are sung/);
+    assert.ok(sent.max_tokens <= 6000 || sent.max_completion_tokens <= 6000);
+  } finally { srv.close(); }
 });

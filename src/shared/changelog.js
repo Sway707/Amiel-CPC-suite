@@ -5,6 +5,18 @@
 
 export const CHANGELOG = [
   {
+    version: '10.0.0',
+    date: '2026-12-13',
+    title: 'Cleaner lyrics from the internet',
+    tag: 'v10.0.0',
+    notes: [
+      'Songs found online keep only the words that are sung. Credits (singer, album, writer, music, mixing), copyright and licence notes, share buttons, links, dates, comments, related songs and paragraphs about the song are left out.',
+      'Malayalam pages that print the song again in Manglish, or with an English meaning, now give just the Malayalam.',
+      'Chord sheets work too: chords written inside the words ([G]Amazing), chord lines and guitar tabs are removed.',
+      'New “🤖 Tidy with AI” button when checking a song from the internet: your AI key picks out only the sung words, without changing or translating them. Undo puts the text back.',
+    ],
+  },
+  {
     version: '9.0.0',
     date: '2026-12-13',
     title: 'Thousands of songs, ready to go',

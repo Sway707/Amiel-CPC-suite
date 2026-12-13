@@ -69,6 +69,7 @@ export function onlinePanel(ctx, hooks) {
     const tIn = h('input', { type: 'text', class: 'ml', value: title, placeholder: 'Song title' });
     const aIn = h('input', { type: 'text', class: 'ml', value: author, placeholder: 'Author / artist (optional)' });
     const ta = h('textarea', { class: 'lyrics ml on-text', rows: 14, placeholder: 'Paste the lyrics here. Labels like Chorus, പല്ലവി, അനുപല്ലവി, ചരണം 2, or 1. 2. 3. are understood. Leave a blank line between verses.' });
+    const raw = text; // the page as found, for the AI tidy
     if (!title && text) tIn.value = titleFromText(text);
     ta.value = text ? cleanLyricsText(text) : '';
     const preview = h('div', { class: 'on-prev' });
@@ -104,7 +105,21 @@ export function onlinePanel(ctx, hooks) {
       h('div', { class: 'row wrap', style: { marginTop: '8px' } },
         h('button', { class: 'primary', onclick: () => save(false) }, '✓ Save & open as slides'),
         h('button', { onclick: () => save(true) }, '+ Save & add to run sheet'),
-        h('button', { class: 'ghost', title: 'Tidy the text: labels, chord lines and clutter', onclick: () => { ta.value = cleanLyricsText(ta.value); refresh(); } }, '✨ Tidy'))));
+        h('button', { class: 'ghost', title: 'Tidy the text: labels, chord lines and clutter', onclick: () => { ta.value = cleanLyricsText(ta.value); refresh(); } }, '✨ Tidy'),
+        h('button', { class: 'ghost', title: 'Still has things that are not the song? Let the AI service from Settings → AI keep only the sung words (it does not change or translate them)', onclick: (e) => aiTidy(e.currentTarget) }, '🤖 Tidy with AI'))));
+    async function aiTidy(btn) {
+      const before = ta.value;
+      btn.disabled = true; btn.textContent = 'Tidying…';
+      try {
+        const r = await ctx.api.ai.cleanLyrics({ text: raw || before, title: tIn.value });
+        if (!r.text) throw new Error('The AI found no song words in this text.');
+        ta.value = cleanLyricsText(r.text);
+        if (r.title && !tIn.value.trim()) tIn.value = r.title;
+        refresh();
+        ctx.toast('Tidied. Check the words, then save.', false, { label: 'Undo', run: () => { ta.value = before; refresh(); } });
+      } catch (e) { ctx.toast(/key|provider|set up/i.test(e.message) ? 'Add an AI key in Settings → AI to use this.' : e.message, true); }
+      btn.disabled = false; btn.textContent = '🤖 Tidy with AI';
+    }
     refresh();
     ta.focus();
   }
