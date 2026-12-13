@@ -362,7 +362,28 @@ export function mount(el, c) {
     songs.forEach((s, i) => list.append(dragItem(h('div', { class: 'drow', 'data-first': i === 0 ? '' : null, onclick: () => openItem({ id: `song:${s.id}`, type: 'song', songId: s.id }), ondblclick: () => openItem({ id: `song:${s.id}`, type: 'song', songId: s.id }, true) },
       h('span', { class: 'tx ml' }, s.title), s.language === 'ml' ? h('span', { class: 'badge ml' }, 'മല') : null, h('span', { class: 'dim small' }, s.author || ''),
       h('button', { class: 'small ghost', title: 'Add to project', onclick: (e) => { e.stopPropagation(); addToProject({ type: 'song', songId: s.id }); } }, '+')), { type: 'song', songId: s.id })));
-    if (!songs.length) list.append(h('div', { class: 'empty' }, q() ? 'No songs match in your library. Try Manglish, e.g. “yahova idayan”.' : 'No songs yet. Import them in the Songs tab.'));
+    if (!songs.length) list.append(h('div', { class: 'empty' }, q() ? 'None of your own songs match. Built-in hymns are listed below; for Malayalam try Manglish, e.g. “yahova idayan”.' : 'No songs yet. Import them in the Songs tab.'));
+    // built-in hymns: picking one adds it to your songs, then opens it like any other song
+    const hymnRows = h('div');
+    if (q().length >= 3) {
+      const asked = q();
+      ctx.api.hymns.search(asked, 25).then((hs) => {
+        if (asked !== q() || !hymnRows.isConnected || !hs.length) return;
+        const useHymn = async (x, live, toProject) => {
+          const r = await ctx.api.hymns.add(x.i);
+          await ctx.refreshSongs();
+          const song = r.songs[0] || ctx.songs.find((s) => s.title === x.title && (s.sections[0]?.lines[0] || '').startsWith(x.first.slice(0, 20)));
+          if (!song) return;
+          if (r.added) ctx.toast(`Added “${song.title}” to your songs`);
+          if (toProject) addToProject({ type: 'song', songId: song.id }); else openItem({ id: `song:${song.id}`, type: 'song', songId: song.id }, live);
+        };
+        hymnRows.append(h('div', { class: 'dim small', style: { padding: '8px 8px 2px' } }, 'Hymn library'),
+          ...hs.map((x) => h('div', { class: 'drow', title: [x.first, x.author, x.year].filter(Boolean).join(' · '), onclick: () => useHymn(x), ondblclick: () => useHymn(x, true) },
+            h('span', { class: 'tx' }, x.title), h('span', { class: 'badge' }, 'Hymn'), h('span', { class: 'dim small' }, x.author || ''),
+            h('button', { class: 'small ghost', title: 'Add to project', onclick: (e) => { e.stopPropagation(); useHymn(x, false, true); } }, '+'))));
+      }).catch(() => {});
+    }
+    list.append(hymnRows);
     if (q()) list.append(h('div', { class: 'drow web', onclick: () => { state.tab = 'online'; persist(); drawTabs(); drawTab(); ctx.emit('online-search', search.value); } }, h('span', {}, '🌐'), h('span', { class: 'tx' }, `Search the internet for “${q()}”`)));
     content.append(h('div', { class: 'dtools' }, h('label', { class: 'inline' }, h('input', { type: 'checkbox', checked: !!state.manglish, onchange: (e) => (state.manglish = e.target.checked) }), 'Type Manglish → മലയാളം'), h('span', { class: 'sp' }), h('button', { class: 'small', onclick: () => ctx.show('songs') }, 'Library…')), list);
   }

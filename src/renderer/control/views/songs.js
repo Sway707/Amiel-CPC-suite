@@ -6,7 +6,7 @@ export const id = 'songs';
 export const icon = '🎵';
 
 let ctx, h, t, offs = [];
-let selected = null, query = '', dirty = false;
+let selected = null, query = '', dirty = false, hymnTotal = 0;
 let keys = new Map();
 
 export function mount(el, c) {
@@ -28,7 +28,9 @@ export function mount(el, c) {
       h('button', { onclick: newOne }, '+ ' + t('newSong')),
       prog,
       h('button', { onclick: doImport, title: 'EasyWorship, ProPresenter, OpenLP (songs & services), OpenLyrics, OpenSong, SongBeamer, Quelea, VideoPsalm, FreeShow, SongSelect, ChordPro, Excel/CSV, Word, PowerPoint, RTF, text, or a .zip of any of these' }, '⤓ ' + t('import')),
-      h('button', { onclick: async () => report(await ctx.api.songs.importFolder()), title: 'Import every song file in a folder and all its subfolders — for moving a whole library' }, '📁 Import folder'),
+      h('button', { onclick: async () => report(await ctx.api.songs.importFolder()), title: 'Import every song file in a folder and all its subfolders — for moving a whole library' }, '📁 Folder'),
+      h('button', { onclick: importVerseView, title: 'Finds VerseVIEW’s song database on this computer and brings in every song, with its second-language lines. You can also pick VerseVIEW’s default.db or an exported songs .xml.' }, '⤓ VerseVIEW'),
+      h('button', { onclick: () => addMany(), title: 'Paste a list of song names: each one is found in the hymn library or on the internet and added' }, '＋ Add many'),
       h('button', { onclick: async () => { const p = await ctx.api.songs.export(); if (p) ctx.toast(`Saved ${p}`); } }, t('export'))),
     h('div', { class: 'view-body' },
       h('div', { class: 'pane', style: { width: '320px', flex: 'none' } }, h('div', { class: 'pane-head' }, search), h('div', { class: 'pane-head', style: { minHeight: '28px', padding: '4px 12px' } }, count), list),
@@ -47,14 +49,41 @@ export function mount(el, c) {
     const res = searchSongs(ctx.songs, query, keys, 500);
     count.textContent = `${res.length} of ${ctx.songs.length} songs`;
     list.innerHTML = '';
-    if (!ctx.songs.length) list.append(h('div', { class: 'empty' }, 'No songs yet. Import your library or add a new song.'));
+    if (!ctx.songs.length) list.append(h('div', { class: 'empty' }, 'No songs of your own yet. Import your library (VerseVIEW too), add a new song, or search the built-in hymns.'));
     for (const s of res) {
       const first = s.sections?.[0]?.lines?.[0] || '';
       list.append(h('div', { class: 'it' + (selected?.id === s.id ? ' sel' : ''), onclick: () => select(s), ondblclick: () => present(s) },
         h('div', { class: 'grow' }, h('div', { class: 't1 ml' }, s.title), h('div', { class: 't2 ml' }, first)),
         s.language === 'ml' ? h('span', { class: 'badge ml' }, 'മല') : s.language === 'mixed' ? h('span', { class: 'badge ml' }, 'മല+En') : null));
     }
+    drawHymns();
   };
+  // the built-in hymn library answers every search too (below your own songs)
+  let hymnSeq = 0;
+  const hymnBox = h('div');
+  const drawHymns = async () => {
+    const seq = ++hymnSeq;
+    const q = query.trim();
+    if (!hymnTotal) hymnTotal = await ctx.api.hymns.count().catch(() => 0);
+    if (!hymnTotal) { hymnBox.remove(); return; }
+    const res = q.length >= 3 ? await ctx.api.hymns.search(q, 60) : [];
+    if (seq !== hymnSeq) return;
+    hymnBox.innerHTML = '';
+    hymnBox.append(h('div', { class: 'hymn-head' }, q.length >= 3 ? `Hymn library · ${res.length === 60 ? 'best 60' : res.length} of ${hymnTotal.toLocaleString()}` : `📖 ${hymnTotal.toLocaleString()} classic hymns are built in — type 3 letters to search them`));
+    for (const x of res) {
+      hymnBox.append(h('div', { class: 'it' + (selected?.id === `hymn_${x.i}` ? ' sel' : ''), onclick: () => openHymn(x.i), ondblclick: async () => present(await ctx.api.hymns.get(x.i)) },
+        h('div', { class: 'grow' }, h('div', { class: 't1' }, x.title), h('div', { class: 't2' }, x.first.toLowerCase().startsWith(x.title.toLowerCase().slice(0, 12)) ? (x.author || '') : x.first)),
+        h('span', { class: 'badge', title: [x.author, x.year].filter(Boolean).join(' · ') }, 'Hymn')));
+    }
+    list.append(hymnBox);
+  };
+  async function openHymn(i) {
+    const song = await ctx.api.hymns.get(i);
+    if (!song) return;
+    if (dirty && !confirm('Discard unsaved changes?')) return;
+    selected = { ...song, _new: true, _hymn: true }; dirty = false;
+    drawList(); drawEditor();
+  }
   search.addEventListener('input', debounce(() => { query = search.value; drawList(); }, 120));
   search.addEventListener('keydown', (e) => { if (e.key === 'Enter') { const s = searchSongs(ctx.songs, query, keys, 1)[0]; if (s) { select(s); present(s, e.shiftKey); } } });
 
@@ -80,6 +109,51 @@ export function mount(el, c) {
   }
 
   async function doImport() { report(await ctx.api.songs.import()); }
+  async function importVerseView(e) {
+    const btn = e?.currentTarget;
+    if (btn) { btn.disabled = true; btn.textContent = 'Looking…'; }
+    try {
+      const r = await ctx.api.songs.importVerseView(e?.shiftKey);
+      if (r?.canceled) return;
+      if (r.sources?.length) setTimeout(() => ctx.toast(`VerseVIEW songs read from ${r.sources.join(', ')}`), 2800);
+      if (!r.added && !r.skipped && !r.warnings?.length) ctx.toast('No songs were found in that VerseVIEW file.', true);
+      else report(r);
+    } finally { if (btn) { btn.disabled = false; btn.textContent = '⤓ VerseVIEW'; } }
+  }
+  async function addMany() {
+    const ta = h('textarea', { rows: 14, class: 'ml', placeholder: 'One song per line, for example:\nAmazing grace how sweet the sound\nBlessed assurance\n10,000 Reasons – Matt Redman\nWay Maker\nGoodness of God – Bethel' });
+    const online = h('input', { type: 'checkbox', checked: true });
+    const bar = h('div', { class: 'imp-prog', hidden: true }, h('div', { class: 'bar' }, h('i')), h('span', { class: 'txt' }));
+    const out = h('div', { class: 'muted', style: { fontSize: '12px', whiteSpace: 'pre-wrap', maxHeight: '160px', overflow: 'auto' } });
+    const go = h('button', { class: 'primary' }, 'Find and add');
+    const stop = h('button', { hidden: true, onclick: () => ctx.api.songs.addManyCancel() }, 'Stop');
+    const off = ctx.api.songs.onAddManyProgress((p) => {
+      bar.hidden = false;
+      bar.querySelector('i').style.width = `${p.total ? Math.round((p.done / p.total) * 100) : 0}%`;
+      bar.querySelector('.txt').textContent = `${p.done}/${p.total} · ${p.added} added${p.missing ? ` · ${p.missing} not found` : ''}${p.current ? ` · ${p.current}` : ''}`;
+    });
+    const close = ctx.modal({
+      title: 'Add many songs at once',
+      body: h('div', { class: 'addmany' },
+        h('p', { class: 'muted', style: { margin: '0 0 8px' } }, 'Paste song names, one per line (adding the singer helps: “Way Maker – Sinach”). Each one is looked up in the built-in hymn library first, then on the internet, and added to your songs. A few hundred at a time is fine; it takes a few seconds a song.'),
+        ta, h('label', { class: 'inline', style: { margin: '8px 0' } }, online, 'Look on the internet for songs that are not in the hymn library'), bar, out),
+      buttons: [stop, go],
+      onClose: () => { off(); ctx.api.songs.addManyCancel(); },
+    });
+    go.onclick = async () => {
+      if (!ta.value.trim()) return;
+      go.disabled = true; stop.hidden = false; ta.disabled = true; out.textContent = '';
+      try {
+        const r = await ctx.api.songs.addMany(ta.value, { online: online.checked });
+        await ctx.refreshSongs(); drawList();
+        out.textContent = `Added ${r.added} of ${r.total}${r.skipped ? ` (${r.skipped} you already had)` : ''}${r.canceled ? ' — stopped' : ''}.` +
+          (r.missing.length ? `\n\nNot found (try the Online tab in Show, or paste the words with + New song):\n${r.missing.join('\n')}` : '');
+        ctx.toast(`Added ${r.added} song${r.added === 1 ? '' : 's'}`);
+      } catch (e) { out.textContent = e.message; }
+      go.disabled = false; stop.hidden = true; ta.disabled = false;
+    };
+    void close;
+  }
   async function report(r) {
     if (!r) return;
     await ctx.refreshSongs(); drawList();
@@ -133,7 +207,8 @@ export function mount(el, c) {
 
     const save = async () => {
       const data = collect();
-      delete data._new;
+      if (data._new) delete data.id;
+      delete data._new; delete data._hymn;
       selected = await ctx.api.songs.save(data);
       dirty = false;
       await ctx.refreshSongs(); drawList();
@@ -169,12 +244,13 @@ export function mount(el, c) {
       h('div', { class: 'row' },
         h('button', { class: 'primary', onclick: () => present(collect()) }, '▶ ' + t('present')),
         h('button', { onclick: () => present(collect(), true) }, t('preview')),
-        h('button', { onclick: save }, '💾 ' + t('save')),
+        h('button', { onclick: save, class: selected._hymn ? 'primary' : '' }, selected._hymn ? '＋ Add to my songs' : '💾 ' + t('save')),
         h('span', { class: 'sp' }),
         h('label', { class: 'inline', title: 'Type Malayalam using English letters (Mozhi): “ente yeshu” → എന്റെ യേശു' }, mang, t('manglish')),
         h('button', { onclick: (e) => translate(e.currentTarget), title: 'Adds an English (or Malayalam) line under each lyric line, using the AI service set up in Settings → AI' }, 'AI translate'),
         selected.translation ? h('button', { onclick: () => { selected = { ...collect(), translation: null }; dirty = true; drawEditor(); } }, 'Remove translation') : null,
-        h('button', { class: 'danger', onclick: del }, t('delete'))),
+        selected._hymn ? null : h('button', { class: 'danger', onclick: del }, t('delete'))),
+      selected._hymn ? h('div', { class: 'muted', style: { fontSize: '12px', margin: '4px 0 8px' } }, 'From the built-in hymn library (public domain, courtesy of ', h('a', { href: 'https://hymnary.org', target: '_blank' }, 'Hymnary.org'), '). Present it straight away, or add it to your songs to edit and keep it.') : null,
       h('div', { class: 'split' }, h('div', {}, h('label', {}, t('title')), f.title), h('div', {}, h('label', {}, t('author')), f.author)),
       h('div', { class: 'row' }, h('div', { class: 'grow' }, h('label', {}, 'CCLI #'), f.ccli), h('div', { class: 'grow' }, h('label', {}, 'Key'), f.key), h('div', { style: { flex: '2' } }, h('label', {}, 'Copyright'), f.copyright)),
       h('label', {}, `${t('lyrics')} — label sections with Verse 1 / Chorus / Bridge, or ചരണം 1 / പല്ലവി / അനുപല്ലവി; separate with blank lines`),

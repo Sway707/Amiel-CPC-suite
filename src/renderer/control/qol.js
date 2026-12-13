@@ -15,6 +15,17 @@ let ctx, h;
 export function initQol(c, views) {
   ctx = c; h = c.h;
   ctx.undoable = undoable;
+  // simple dialog: ctx.modal({ title, body, buttons, onClose }) → close()
+  ctx.modal = ({ title, body, buttons = [], onClose, cls = '' }) => {
+    let closed = false;
+    const done = () => { if (closed) return; closed = true; onClose?.(); };
+    const { m, close } = modal(`dialog ${cls}`,
+      h('div', { class: 'modal-head' }, h('h2', {}, title), h('span', { class: 'sp' }), h('button', { class: 'small ghost', onclick: () => { close(); done(); } }, '✕')),
+      h('div', { class: 'modal-body' }, body),
+      buttons.length ? h('div', { class: 'modal-foot' }, ...buttons) : null);
+    new MutationObserver((_, o) => { if (!m.isConnected) { o.disconnect(); done(); } }).observe(document.body, { childList: true });
+    return () => { close(); done(); };
+  };
   ctx.openPalette = () => palette(views);
   ctx.showShortcuts = shortcuts;
   ctx.showWhatsNew = (all) => whatsNew(all);

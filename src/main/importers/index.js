@@ -8,6 +8,7 @@ import os from 'node:os';
 import { rtfToText } from './rtf.js';
 import { importSongBeamer, isOpenSong, importOpenSong, importOpenLPService, importQuelea, isVideoPsalm, importVideoPsalm, parseCsv, songsFromTable, readXlsx } from './more.js';
 import { parseLyrics, newSong } from '../../shared/songs.js';
+import { isVerseViewXml, importVerseViewXml, isVerseViewDb, importVerseViewDb } from './verseview.js';
 import { normalizeMl } from '../../shared/malayalam.js';
 
 const require = createRequire(import.meta.url);
@@ -25,6 +26,7 @@ const xml = new XMLParser({ ignoreAttributes: false, attributeNamePrefix: '@', p
 export const SONG_EXTENSIONS = ['txt', 'cho', 'chordpro', 'chopro', 'crd', 'xml', 'sqlite', 'db', 'ewsx', 'pro6', 'pro', 'show', 'docx', 'pptx', 'usr', 'json', 'sng', 'osz', 'oszl', 'qsp', 'qsch', 'csv', 'tsv', 'xlsx', 'zip', 'rtf'];
 export const IMPORT_FILTERS = [
   { name: 'All supported', extensions: SONG_EXTENSIONS },
+  { name: 'VerseVIEW (song database default.db, or exported .xml)', extensions: ['db', 'xml'] },
   { name: 'EasyWorship (Songs.db / SongWords.db / .ewsx)', extensions: ['db', 'ewsx'] },
   { name: 'ProPresenter (.pro6 / .pro)', extensions: ['pro6', 'pro'] },
   { name: 'OpenLP (songs.sqlite, services .osz) / OpenLyrics (.xml)', extensions: ['sqlite', 'osz', 'oszl', 'xml'] },
@@ -57,9 +59,9 @@ export async function importFile(file, depth = 0) {
     else if (ext === 'rtf') songs = importText(normalizeMl(rtfToText(buf.toString('latin1'))), base);
     else if (['cho', 'chordpro', 'chopro', 'crd'].includes(ext)) songs = [importChordPro(decodeText(buf), base)];
     else if (ext === 'usr') songs = [importUsr(decodeText(buf), base)];
-    else if (ext === 'xml') { const t = decodeText(buf); songs = [isOpenSong(t) ? importOpenSong(t, base) : importOpenLyrics(t, base)]; }
+    else if (ext === 'xml') { const t = decodeText(buf); songs = isVerseViewXml(t) ? importVerseViewXml(t) : [isOpenSong(t) ? importOpenSong(t, base) : importOpenLyrics(t, base)]; }
     else if (ext === 'sqlite') songs = await importOpenLP(buf);
-    else if (ext === 'db') songs = await importEasyWorshipDb(file, buf, warnings);
+    else if (ext === 'db') songs = (await verseViewDb(buf)) || await importEasyWorshipDb(file, buf, warnings);
     else if (ext === 'ewsx') songs = await importEwsx(buf, warnings);
     else if (ext === 'pro6') songs = [importPro6(decodeText(buf), base)];
     else if (ext === 'pro') songs = [importPro7(buf, base)];
@@ -255,6 +257,14 @@ async function importOpenLP(buf) {
   }
   db.close();
   return songs;
+}
+
+// ---- VerseVIEW (song/default.db) ------------------------------------------
+async function verseViewDb(buf) {
+  const SQLm = await sqlite();
+  let db;
+  try { db = new SQLm.Database(buf); } catch { return null; }
+  try { return isVerseViewDb(db) ? importVerseViewDb(db) : null; } catch { return null; } finally { db.close(); }
 }
 
 // ---- EasyWorship ----------------------------------------------------------

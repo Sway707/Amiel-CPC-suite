@@ -251,3 +251,99 @@ test('zip of mixed files and a whole folder import', async () => {
   for (const f of ['x.txt', 'sub/y.sng', 'Songs.db', 'SongWords.db', 'other.db', 'pic.png', 'sub/OpenSongFile']) fs.writeFileSync(path.join(d, f), 'x');
   assert.deepEqual(listSongFiles(d).map((f) => path.relative(d, f).split(path.sep).join('/')).sort(), ['Songs.db', 'sub/OpenSongFile', 'sub/y.sng', 'x.txt']);
 });
+
+// ---- VerseVIEW -------------------------------------------------------------
+import { findVerseViewDbs, verseViewSong } from '../src/main/importers/verseview.js';
+
+const VV_ML = {
+  name: 'യേശുവേ നിൻ സ്നേഹം', title2: 'Yeshuve nin sneham', cat: 'Malayalam', copy: 'Traditional', key: 'G',
+  lyrics: '1. യേശുവേ നിൻ സ്നേഹം<br>എത്ര വലിയത്<slide>എന്നെ നടത്തുന്ന<br>നല്ല ഇടയൻ<slide>2. ക്രൂശിൽ നീ ചിന്തിയ<br>രക്തം മതി<slide>എന്നെ നടത്തുന്ന<br>നല്ല ഇടയൻ<slide>',
+  lyrics2: '1. Yeshuve nin sneham<br>ethra valiyathu<slide>Enne nadathunna<br>nalla idayan<slide>2. Krooshil nee chinthiya<br>raktham mathi<slide>Enne nadathunna<br>nalla idayan<slide>',
+};
+
+test('VerseVIEW: slides become sections, the repeated slide the chorus, lyrics2 the translation', () => {
+  const s = verseViewSong(VV_ML);
+  assert.equal(s.title, 'യേശുവേ നിൻ സ്നേഹം');
+  assert.equal(s.altTitle, 'Yeshuve nin sneham');
+  assert.deepEqual(s.sections.map((x) => x.id), ['v1', 'c', 'v2']);
+  assert.deepEqual(s.order, ['v1', 'c', 'v2', 'c']);
+  assert.deepEqual(s.sections[0].lines, ['യേശുവേ നിൻ സ്നേഹം', 'എത്ര വലിയത്'], 'stanza number removed');
+  assert.deepEqual(s.translation.v1, ['Yeshuve nin sneham', 'ethra valiyathu']);
+  assert.deepEqual(s.translation.c, ['Enne nadathunna', 'nalla idayan']);
+  assert.ok(s.tags.includes('Malayalam'));
+  assert.equal(verseViewSong({ name: 'Empty', lyrics: '<slide><slide>' }), null);
+});
+
+test('VerseVIEW song database (song/default.db) imports every song', async () => {
+  const initSqlJs = require('sql.js');
+  const SQL = await initSqlJs();
+  const db = new SQL.Database();
+  db.run('CREATE TABLE sm (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT, cat TEXT, font TEXT, font2 TEXT, timestamp TEXT, yvideo TEXT, bkgndfname TEXT, key TEXT, copy TEXT, notes TEXT, lyrics TEXT, lyrics2 TEXT, title2 TEXT, tags TEXT, slideseq TEXT, rating INTEGER, chordsavailable Boolean, usagecount INTEGER, subcat TEXT)');
+  const ins = db.prepare('INSERT INTO sm (name, cat, key, copy, lyrics, lyrics2, title2, tags) VALUES (?,?,?,?,?,?,?,?)');
+  ins.run([VV_ML.name, 'Malayalam', 'G', 'Traditional', VV_ML.lyrics, VV_ML.lyrics2, VV_ML.title2, 'WORSHIP']);
+  ins.run(['Amazing Grace', 'English', 'G', 'Public domain', 'Amazing grace how sweet the sound<br>That saved a wretch like me<slide>Twas grace that taught my heart to fear<br>And grace my fears relieved<slide>', '', '', '']);
+  for (let i = 0; i < 300; i++) ins.run([`Song ${i}`, 'English', '', '', `Line one of song ${i}<br>Line two<slide>Second slide ${i}<slide>`, '', '', '']);
+  ins.free();
+  const dir = fs.mkdtempSync(path.join(tmp, 'vv-'));
+  const file = path.join(dir, 'default.db');
+  fs.writeFileSync(file, Buffer.from(db.export()));
+  db.close();
+  const r = await importFile(file);
+  assert.equal(r.warnings.length, 0, r.warnings.join('; '));
+  assert.equal(r.songs.length, 302);
+  const ml = r.songs.find((s) => s.altTitle === 'Yeshuve nin sneham');
+  assert.equal(ml.language, 'ml');
+  assert.ok(ml.translation.c);
+  assert.equal(r.songs.find((s) => s.title === 'Amazing Grace').sections.length, 2);
+});
+
+test('VerseVIEW XML song export imports every song', async () => {
+  const x = `<?xml version="1.0" encoding="UTF-8"?>
+<songDB>
+<type>XMLsong</type>
+<disclaimer>The copyrights to these songs belongs to person mentioned in the copyright tag of each song.</disclaimer>
+<song>
+  <category>Malayalam</category>
+  <name>${VV_ML.name}</name>
+  <font>Manjari</font>
+  <font2>Arial</font2>
+  <timestamp></timestamp>
+  <yvideo></yvideo>
+  <bkgnd></bkgnd>
+  <key>G</key>
+  <copyright>Traditional</copyright>
+  <notes></notes>
+  <slide><![CDATA[${VV_ML.lyrics}]]></slide>
+  <slide2><![CDATA[${VV_ML.lyrics2}]]></slide2>
+  <name2><![CDATA[${VV_ML.title2}]]></name2>
+  <tags><![CDATA[WORSHIP]]></tags>
+  <slideseq><![CDATA[]]></slideseq>
+  <subcat><![CDATA[]]></subcat>
+</song>
+<song>
+  <category>English</category>
+  <name>Blessed Assurance</name>
+  <font></font><key></key><copyright></copyright><notes></notes><bkgnd></bkgnd>
+  <slide><![CDATA[Blessed assurance Jesus is mine<br>O what a foretaste of glory divine<slide>This is my story this is my song<br>Praising my Saviour all the day long<slide>]]></slide>
+</song>
+</songDB>`;
+  const file = path.join(tmp, 'vvsongs_export.xml');
+  fs.writeFileSync(file, x);
+  const r = await importFile(file);
+  assert.deepEqual(r.songs.map((s) => s.title), [VV_ML.name, 'Blessed Assurance']);
+  assert.deepEqual(r.songs[0].order, ['v1', 'c', 'v2', 'c']);
+  assert.deepEqual(r.songs[0].translation.v2, ['Krooshil nee chinthiya', 'raktham mathi']);
+});
+
+test('finds VerseVIEW song databases where the program keeps them', () => {
+  const home = fs.mkdtempSync(path.join(tmp, 'home-'));
+  const appdata = path.join(home, 'AppData', 'Roaming');
+  const userDb = path.join(appdata, 'VerseVIEW.1A2B3C', 'Local Store', 'song', 'default.db');
+  const progDb = path.join(home, 'Program Files', 'VerseVIEW', 'song', 'default.db');
+  for (const [p, n] of [[userDb, 5000], [progDb, 100]]) { fs.mkdirSync(path.dirname(p), { recursive: true }); fs.writeFileSync(p, Buffer.alloc(n)); }
+  const found = findVerseViewDbs({ home, platform: 'win32', env: { APPDATA: appdata, ProgramFiles: path.join(home, 'Program Files') } });
+  assert.deepEqual(found.map((f) => f.path), [userDb, progDb], 'the user’s (bigger) database first');
+  const mac = path.join(home, 'Library', 'Application Support', 'VerseVIEW', 'Local Store', 'song', 'default.db');
+  fs.mkdirSync(path.dirname(mac), { recursive: true }); fs.writeFileSync(mac, 'x');
+  assert.deepEqual(findVerseViewDbs({ home, platform: 'darwin', env: {} }).map((f) => f.path), [mac]);
+});

@@ -7,7 +7,10 @@ import { Store } from './store.js';
 import QRCode from 'qrcode';
 import { LiveServer } from './server.js';
 import { importFile, IMPORT_FILTERS, listSongFiles } from './importers/index.js';
+import { findVerseViewDbs } from './importers/verseview.js';
 import { searchOnline, fetchOnline } from './online.js';
+import { searchHymns, hymnSong, hymnCount } from './hymns.js';
+import { formatLyrics } from '../shared/lyricsformat.js';
 import { openBrowser } from './websearch.js';
 import { cloudTranscribe, CLOUD_DEFAULTS, SPEECH_PROVIDERS } from './cloudasr.js';
 import { aiSlides, aiSermonNotes, aiTranslateLines, aiTest, listModels, AI_PROVIDERS, detectProvider } from './ai.js';
@@ -294,11 +297,34 @@ function ipc() {
     return importPaths(r.filePaths);
   });
   h('songs:importPaths', (paths) => importPaths(paths));
+  // VerseVIEW: find its song database on this computer and bring in every song; ask only if it isn't found
+  h('songs:importVerseView', async (ask) => {
+    let found = ask ? [] : findVerseViewDbs();
+    if (!found.length) {
+      const r = await dialog.showOpenDialog(controlWin, {
+        title: 'Choose VerseVIEW’s song database (song › default.db) or an exported songs .xml',
+        properties: ['openFile', 'multiSelections'],
+        filters: [{ name: 'VerseVIEW songs', extensions: ['db', 'xml'] }, { name: 'All files', extensions: ['*'] }],
+      });
+      if (r.canceled) return { added: 0, skipped: 0, warnings: [], canceled: true };
+      found = r.filePaths.map((p) => ({ path: p }));
+    }
+    const res = await importPaths(found.map((f) => f.path));
+    return { ...res, sources: found.map((f) => f.path) };
+  });
   h('songs:importFolder', async () => {
     const r = await dialog.showOpenDialog(controlWin, { title: 'Import every song in a folder (and its subfolders)', properties: ['openDirectory'] });
     if (r.canceled) return { added: 0, warnings: [] };
     return importPaths(r.filePaths);
   });
+  // Built-in hymn library
+  h('hymns:count', () => hymnCount(HYMNS_FILE()));
+  h('hymns:search', (q, limit) => searchHymns(HYMNS_FILE(), q, limit));
+  h('hymns:get', (i) => hymnSong(HYMNS_FILE(), i));
+  h('hymns:add', (list) => addSongs([].concat(list).map((i) => hymnSong(HYMNS_FILE(), i)).filter(Boolean).map((s) => ({ ...s, id: undefined }))));
+  // "Add many songs at once": a list of titles → the hymn library first, then the internet
+  h('songs:addMany', (titles, opts) => addManySongs(titles, opts || {}));
+  h('songs:addManyCancel', () => { addManyCancel = true; return true; });
   h('online:search', (q, providers) => searchOnline(q, providers));
   h('online:fetch', (r) => fetchOnline(r));
   h('web:open', (target) => openBrowser(String(target || ''), (page) => { controlWin?.webContents.send('web:lyrics', page); controlWin?.show(); }));
@@ -388,6 +414,71 @@ function ipc() {
     return true;
   });
 }
+
+const songKey = (s) => `${s.title.trim().toLowerCase()}|${(s.sections[0]?.lines[0] || '').trim().toLowerCase()}`;
+
+/** Save songs to the library, skipping ones already there. */
+function addSongs(list) {
+  const songs = store.get('songs', []);
+  const existing = new Set(songs.map(songKey));
+  const added = [];
+  let skipped = 0;
+  for (const raw of list) {
+    const s = newSong(raw);
+    if (existing.has(songKey(s))) { skipped++; continue; }
+    existing.add(songKey(s));
+    songs.push(s);
+    added.push(s);
+  }
+  if (added.length) store.set('songs', songs);
+  return { added: added.length, skipped, songs: added };
+}
+
+let addManyCancel = false;
+async function addManySongs(titles, { online = true } = {}) {
+  const list = [...new Set(String(Array.isArray(titles) ? titles.join('\n') : titles || '').split(/\r?\n/)
+    .map((x) => x.replace(/^\s*(?:\d+[.)]|[-*•])\s*/, '').trim()).filter(Boolean))].slice(0, 2000);
+  addManyCancel = false;
+  const found = [], missing = [];
+  let added = 0, skipped = 0;
+  const send = (done, current) => controlWin?.webContents.send('addmany-progress', { done, total: list.length, current, added, skipped, missing: missing.length });
+  for (let n = 0; n < list.length && !addManyCancel; n++) {
+    const want = list[n];
+    send(n, want);
+    let song = null, from = '';
+    // 1. the built-in hymn library: only a close match on the title or first line
+    const k = (x) => x.toLowerCase().replace(/[’']/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
+    const close = (a, b) => k(a) === k(b) || (k(a).startsWith(k(b)) && k(b).length > 12);
+    const hit = searchHymns(HYMNS_FILE(), want, 8).find((x) => close(x.title, want) || close(x.first, want));
+    if (hit) { song = hymnSong(HYMNS_FILE(), hit.i); song.id = undefined; from = 'hymns'; }
+    // 2. the internet: song lyric sites first (fast, words included), then a web search
+    if (!song && online) {
+      for (const providers of [['lrclib'], ['web']]) {
+        try {
+          const r = await searchOnline(want, providers);
+          const pick = r.results.find((x) => x.text && x.text.length > 60) || r.results[0];
+          if (!pick) continue;
+          const page = await fetchOnline(pick);
+          const f = formatLyrics(page.text || '');
+          const words = f.sections.reduce((a, s) => a + s.lines.join(' ').split(/\s+/).length, 0);
+          if (f.sections.length && words >= 20) {
+            song = { title: want.replace(/\s+[-–—|]\s+.*$/, '') || page.title, author: page.author || pick.artist || '', sections: f.sections, order: f.order, source: `online:${page.source || pick.url || pick.provider}` };
+            from = pick.provider;
+            break;
+          }
+        } catch { /* try the next source */ }
+      }
+    }
+    if (!song) { missing.push(want); continue; }
+    const r = addSongs([song]);
+    added += r.added; skipped += r.skipped;
+    found.push({ want, title: song.title, from });
+  }
+  send(list.length, '');
+  if (added > 500) store.flush('songs');
+  return { total: list.length, added, skipped, found, missing, canceled: addManyCancel };
+}
+const HYMNS_FILE = () => path.join(APP_ROOT, 'data', 'songs', 'hymns-en.json.gz');
 
 async function importPaths(paths) {
   // folders are searched for song files; everything else is imported as given

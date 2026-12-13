@@ -10,7 +10,7 @@ contextBridge.exposeInMainWorld('deepam', {
   displays: { list: invoke('displays:list'), onChange: on('displays-changed') },
   output: { open: invoke('output:open'), close: invoke('output:close'), status: invoke('output:status'), onChange: on('outputs') },
   live: { set: invoke('live:set') },
-  songs: { list: invoke('songs:list'), save: invoke('songs:save'), delete: invoke('songs:delete'), import: invoke('songs:import'), importPaths: invoke('songs:importPaths'), importFolder: invoke('songs:importFolder'), onImportProgress: on('import-progress'), export: invoke('songs:export') },
+  songs: { list: invoke('songs:list'), save: invoke('songs:save'), delete: invoke('songs:delete'), import: invoke('songs:import'), importPaths: invoke('songs:importPaths'), importFolder: invoke('songs:importFolder'), importVerseView: invoke('songs:importVerseView'), addMany: invoke('songs:addMany'), addManyCancel: invoke('songs:addManyCancel'), onAddManyProgress: on('addmany-progress'), onImportProgress: on('import-progress'), export: invoke('songs:export') },
   asr: { cloud: invoke('asr:cloud') },
   remoteApi: {
     serve: (handler) => ipcRenderer.on('remote-req', async (_e, r) => {
@@ -20,6 +20,7 @@ contextBridge.exposeInMainWorld('deepam', {
     }),
     changed: (what) => ipcRenderer.send('remote-changed', what),
   },
+  hymns: { count: invoke('hymns:count'), search: invoke('hymns:search'), get: invoke('hymns:get'), add: invoke('hymns:add') },
   online: { search: invoke('online:search'), fetch: invoke('online:fetch'), browser: invoke('web:open'), onLyrics: on('web:lyrics') },
   presentations: { list: invoke('presentations:list'), save: invoke('presentations:save'), delete: invoke('presentations:delete') },
   services: { list: invoke('services:list'), save: invoke('services:save'), delete: invoke('services:delete') },

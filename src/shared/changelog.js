@@ -5,6 +5,17 @@
 
 export const CHANGELOG = [
   {
+    version: '9.0.0',
+    date: '2026-12-13',
+    title: 'Thousands of songs, ready to go',
+    tag: 'v9.0.0',
+    notes: [
+      'About 29,000 classic English hymns are built in, old and rare ones included, with verses and chorus already set up. They show up below your own songs whenever you search (in Songs and in Show), so you can present one straight away or add it to your songs. Courtesy of Hymnary.org (public domain).',
+      'Import from VerseVIEW: one button finds VerseVIEW’s song database on the computer and brings in every song, with its second-language lines as a translation. You can also choose VerseVIEW’s default.db or an exported songs .xml.',
+      'Add many songs at once: paste a list of song names (adding the singer helps) and each one is found in the hymn library or on the internet and added to your songs, with a list of any it could not find.',
+    ],
+  },
+  {
     version: '8.0.0',
     date: '2026-12-13',
     title: 'Verses on screen in about a second',

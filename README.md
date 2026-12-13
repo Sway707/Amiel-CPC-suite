@@ -124,6 +124,20 @@ Phones must be on the same Wi-Fi as the presentation computer.
 
 ## Importing songs
 
+### Built-in hymn library
+
+About 29,000 public-domain English hymns (from the export Hymnary.org gave to [Open Christian Data](https://github.com/OpenChristianData/open-christian-data)) ship with the app in `data/songs/hymns-en.json.gz`, already split into verses and chorus. Every search in **Songs** and in **Show → Songs** lists matching hymns under your own songs (by title, first line or any words); present one directly or press **Add to my songs**. Older hymns are titled by their first line, with the old hymnal heading kept as the second title. Rebuild the file with `python3 scripts/build-hymns.py path/to/collection.json`.
+
+### From VerseVIEW
+
+**Songs → ⤓ VerseVIEW** finds VerseVIEW's song database (`…/Local Store/song/default.db` in its app-data folder, or `song/default.db` where it is installed) and imports every song, with the second-language lyrics (`lyrics2`) as the translation and a repeated slide as the chorus. If it is not found, or with Shift held, it asks for the file: VerseVIEW's `default.db` or a songs `.xml` exported from VerseVIEW. Both also work with **Import** and drag and drop.
+
+### Add many songs at once
+
+**Songs → ＋ Add many**: paste song names, one per line (`Way Maker – Sinach` helps). Each is looked up in the hymn library first, then on LRCLIB and the web, and added; songs not found are listed at the end. Lyrics fetched from the internet stay on your computer; make sure your church's licence (for example CCLI) covers the songs you project.
+
+### Song files
+
 Drag files or whole folders onto the Songs view, or use **Import** / **Import folder** (every song file in a folder and its subfolders — for moving a whole library at once, with a progress bar). Supported:
 
 | From | Files |
@@ -136,6 +150,7 @@ Drag files or whole folders onto the Songs view, or use **Import** / **Import fo
 | Quelea | `.qsp` song packs, `.qsch` schedules |
 | VideoPsalm | `.json` songbooks |
 | FreeShow | `.show` |
+| VerseVIEW | `song/default.db`, exported songs `.xml` (second language kept as a translation) |
 | Spreadsheets | `.xlsx`, `.csv`, `.tsv` — one song per row, columns found by heading (Title / Lyrics / Author / CCLI / No, also ഗാനം / വരികൾ) |
 | CCLI SongSelect | `.usr`, `.txt` |
 | Others | ChordPro, Word `.docx`, PowerPoint `.pptx`, `.rtf`, plain text, Deepam backups, and `.zip` archives of any of these |
@@ -220,5 +235,6 @@ npm run build-data
 - King James Version: public domain.
 - Strong's Greek and Hebrew dictionaries: from the openscriptures project, CC-BY-SA.
 - Starter hymns: public-domain texts.
+- Hymn library: public-domain hymn texts provided by [Hymnary.org](https://hymnary.org) (Calvin University), via Open Christian Data.
 - Fonts: SIL Open Font License (via Fontsource).
 - Speech and embedding models: Whisper (MIT) and multilingual-e5-small (MIT), in ONNX format from Hugging Face.
