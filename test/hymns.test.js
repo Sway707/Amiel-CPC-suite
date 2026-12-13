@@ -1,8 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { fileURLToPath } from 'node:url';
 import { hymnCount, searchHymns, hymnSong } from '../src/main/hymns.js';
 
-const FILE = new URL('../data/songs/hymns-en.json.gz', import.meta.url).pathname;
+const FILE = fileURLToPath(new URL('../data/songs/hymns-en.json.gz', import.meta.url));
 
 test('the built-in hymn library has tens of thousands of English hymns', () => {
   assert.ok(hymnCount(FILE) > 25000, String(hymnCount(FILE)));
