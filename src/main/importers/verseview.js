@@ -144,16 +144,18 @@ export function findVerseViewDbs({ home = os.homedir(), env = process.env, platf
   // Look through every VerseVIEW folder a few levels deep rather than guess the exact path.
   const found = new Map();
   let budget = 20000;
-  const walk = (dir, depth) => {
+  const walk = (dir, depth, user) => {
     for (const e of ls(dir)) {
       if (--budget < 0) return;
       const p = path.join(dir, e.name);
-      if (e.isFile() && /^(default|songs)\.db$/i.test(e.name) && /^song$/i.test(path.basename(dir))) found.set(p, true);
-      else if (e.isDirectory() && depth > 0 && !/^(node_modules|\.git|Frameworks|_CodeSignature|locales)$/.test(e.name)) walk(p, depth - 1);
+      if (e.isFile() && /^(default|songs)\.db$/i.test(e.name) && /^song$/i.test(path.basename(dir))) { if (!found.has(p)) found.set(p, user); }
+      else if (e.isDirectory() && depth > 0 && !/^(node_modules|\.git|Frameworks|_CodeSignature|locales)$/.test(e.name)) walk(p, depth - 1, user);
     }
   };
-  for (const d of [...storeDirs, ...programDirs]) for (const e of ls(d)) if (vv(e.name)) walk(path.join(d, e.name), 7);
-  const files = [...found.keys()].map((p) => { try { const st = fs.statSync(p); return st.isFile() ? { path: p, size: st.size, mtime: st.mtimeMs, user: /Local Store|Application Support|AppData|\.config/i.test(p) } : null; } catch { return null; } }).filter(Boolean);
+  // the user's own copy (in the app-data folders) is marked so it comes first
+  for (const d of storeDirs) for (const e of ls(d)) if (vv(e.name)) walk(path.join(d, e.name), 7, true);
+  for (const d of programDirs) for (const e of ls(d)) if (vv(e.name)) walk(path.join(d, e.name), 7, false);
+  const files = [...found].map(([p, user]) => { try { const st = fs.statSync(p); return st.isFile() ? { path: p, size: st.size, mtime: st.mtimeMs, user } : null; } catch { return null; } }).filter(Boolean);
   // the user's own songs first (they include anything added), then the biggest and newest
   return files.sort((a, b) => b.user - a.user || b.size - a.size || b.mtime - a.mtime).map(({ user, ...f }) => f);
 }
