@@ -157,3 +157,58 @@ export function findVerseViewDbs({ home = os.homedir(), env = process.env, platf
   // the user's own songs first (they include anything added), then the biggest and newest
   return files.sort((a, b) => b.user - a.user || b.size - a.size || b.mtime - a.mtime).map(({ user, ...f }) => f);
 }
+
+/**
+ * Search the whole of the user's files for VerseVIEW songs when they are not where VerseVIEW
+ * normally keeps them: song databases (songs.db / default.db) and songs exported as .xml.
+ * Skips system and hidden folders. Returns candidate paths (databases still need checking:
+ * other programs also have files called songs.db). Stops after `timeLimitMs` or when `signal.aborted`.
+ */
+export async function deepFindVerseView({ home = os.homedir(), env = process.env, platform = process.platform, onProgress = () => {}, signal = {}, timeLimitMs = 120000, readHead } = {}) {
+  const fsp = fs.promises;
+  const t0 = Date.now();
+  const roots = [home];
+  if (platform === 'darwin') roots.push('/Applications', '/Users/Shared');
+  if (platform === 'win32') roots.push(...[env.ProgramFiles, env['ProgramFiles(x86)'], env.PUBLIC].filter(Boolean));
+  const SKIP = /^(node_modules|\.git|\.Trash|\$Recycle\.Bin|Caches?|Cache|CachedData|Logs|tmp|temp|Temp|GPUCache|Code Cache|DerivedData|Photos Library\.photoslibrary|Music Library\.musiclibrary|iPhoto Library|Final Cut.*|.*\.(photoslibrary|musiclibrary|fcpbundle|imovielibrary|tvlibrary|lrdata|xcodeproj|framework|bundle|plugin|kext))$/i;
+  // inside Library only the places programs keep their data are worth a look
+  const LIBRARY_OK = /^(Application Support|Containers|Group Containers|Preferences)$/;
+  const isVV = (p) => /verse\s*view/i.test(p);
+  const dbs = [], xmls = [];
+  let dirs = 0, last = 0;
+  const queue = roots.map((d) => ({ dir: d, depth: 0 }));
+  const seen = new Set();
+  while (queue.length) {
+    if (signal.aborted || Date.now() - t0 > timeLimitMs) break;
+    const { dir, depth } = queue.shift();
+    if (seen.has(dir)) continue;
+    seen.add(dir);
+    let entries;
+    try { entries = await fsp.readdir(dir, { withFileTypes: true }); } catch { continue; }
+    dirs++;
+    if (Date.now() - last > 200) { last = Date.now(); onProgress({ dirs, dir, found: dbs.length + xmls.length }); }
+    const inLibrary = path.basename(dir) === 'Library' && path.dirname(dir) === home;
+    for (const e of entries) {
+      const p = path.join(dir, e.name);
+      if (e.isDirectory()) {
+        if (inLibrary && !LIBRARY_OK.test(e.name)) continue;
+        if ((e.name.startsWith('.') && !isVV(e.name)) || SKIP.test(e.name)) continue;
+        // programs (.app) other than VerseVIEW have nothing for us
+        if (/\.app$/i.test(e.name) && !isVV(e.name)) continue;
+        if (platform === 'win32' && depth === 0 && dir !== home && !isVV(e.name)) continue; // in Program Files, only VerseVIEW's own folder
+        if (depth < 14) queue.push({ dir: p, depth: depth + 1 });
+      } else if (e.isFile()) {
+        if (/^(songs|default)\.db$/i.test(e.name) || (/\.(db|sqlite)$/i.test(e.name) && isVV(p))) dbs.push(p);
+        else if (/\.xml$/i.test(e.name) && xmls.length < 200) {
+          // a VerseVIEW song export says so in its first lines
+          try {
+            const head = readHead ? await readHead(p) : await (async () => { const fh = await fsp.open(p, 'r'); try { const b = Buffer.alloc(4096); const { bytesRead } = await fh.read(b, 0, 4096, 0); return b.subarray(0, bytesRead).toString('utf8'); } finally { await fh.close(); } })();
+            if (isVerseViewXml(head)) xmls.push(p);
+          } catch { /* unreadable */ }
+        }
+      }
+    }
+  }
+  onProgress({ dirs, dir: '', found: dbs.length + xmls.length, done: true });
+  return { dbs, xmls, dirs, timedOut: Date.now() - t0 > timeLimitMs, canceled: !!signal.aborted };
+}

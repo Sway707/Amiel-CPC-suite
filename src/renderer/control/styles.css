@@ -680,3 +680,7 @@ body.resizing iframe,body.resizing webview{pointer-events:none}
 .usage-table{width:100%;border-collapse:collapse;font-size:13.5px}
 .usage-table th{text-align:left;color:var(--muted);font-weight:600;padding:6px 8px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--panel)}
 .usage-table td{padding:6px 8px;border-bottom:1px solid var(--line)}
+
+.imp-prog .bar.indeterminate{width:220px}
+.imp-prog .bar.indeterminate i{width:35%;animation:deepam-indet 1.2s ease-in-out infinite}
+@keyframes deepam-indet{from{transform:translateX(-100%)}to{transform:translateX(300%)}}

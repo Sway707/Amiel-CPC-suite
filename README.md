@@ -137,7 +137,7 @@ About 29,000 public-domain English hymns (from the export Hymnary.org gave to [O
 
 ### From VerseVIEW
 
-**Songs → ⤓ VerseVIEW** finds VerseVIEW's song library, old or new: `song/songs.db` (newer VerseVIEW) or `song/default.db` (older), in its app-data folder (Mac: `~/Library/Application Support/…VerseVIEW…/Local Store/song`, Windows: `%APPDATA%\VerseVIEW…\Local Store\song`) or inside the program itself. It imports every song with the Malayalam title, the second-language lines as the translation, a repeated slide as the chorus, author, key and tags. If it is not found, or with Shift held, it asks for the file: `songs.db`, `default.db` or a songs `.xml` exported from VerseVIEW. All of these also work with **Import** and drag and drop. A freshly installed VerseVIEW may need to be opened once before it has a song library.
+**Songs → ⤓ VerseVIEW** finds VerseVIEW's song library, old or new: `song/songs.db` (newer VerseVIEW) or `song/default.db` (older), in its app-data folder (Mac: `~/Library/Application Support/…VerseVIEW…/Local Store/song`, Windows: `%APPDATA%\VerseVIEW…\Local Store\song`) or inside the program itself. It imports every song with the Malayalam title, the second-language lines as the translation, a repeated slide as the chorus, author, key and tags. If they are not there it searches the rest of the computer (Documents, Desktop, Downloads, copies from another computer, exported .xml files) and imports what it finds. With Shift held it asks for the file instead: `songs.db`, `default.db` or a songs `.xml` exported from VerseVIEW. All of these also work with **Import** and drag and drop. A freshly installed VerseVIEW may need to be opened once before it has a song library.
 
 ### Add many songs at once
 

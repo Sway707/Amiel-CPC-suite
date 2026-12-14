@@ -383,3 +383,24 @@ test('finds the newer songs.db on a Mac, in the app’s storage or inside the .a
   fs.writeFileSync(path.join(path.dirname(bundled), 'other.db'), 'x');
   assert.deepEqual(findVerseViewDbs({ home, platform: 'darwin', env: {} }).map((f) => f.path), [store, bundled], 'the user’s own songs first');
 });
+
+test('searches the whole home folder for VerseVIEW songs, skipping system folders', async () => {
+  const { deepFindVerseView } = await import('../src/main/importers/verseview.js');
+  const home = fs.mkdtempSync(path.join(tmp, 'deep-'));
+  const put = (rel, data) => { const p = path.join(home, rel); fs.mkdirSync(path.dirname(p), { recursive: true }); fs.writeFileSync(p, data); return p; };
+  const usb = put('Documents/Church/backup from laptop/song/songs.db', 'x');
+  const old = put('Downloads/default.db', 'x');
+  const xml = put('Desktop/my songs export.xml', '<?xml version="1.0"?><songDB><type>XMLsong</type><song><name>A</name><slide>a</slide></song></songDB>');
+  put('Desktop/other.xml', '<?xml version="1.0"?><plist></plist>');
+  put('node_modules/pkg/songs.db', 'x');
+  put('.hidden/songs.db', 'x');
+  put('Library/Caches/VerseVIEW/song/songs.db', 'x');
+  const keep = put('Library/Application Support/Something/data/songs.db', 'x');
+  const seen = [];
+  const r = await deepFindVerseView({ home, platform: 'darwin', env: {}, onProgress: (p) => seen.push(p) });
+  assert.deepEqual(r.dbs.sort(), [usb, old, keep].sort());
+  assert.deepEqual(r.xmls, [xml]);
+  assert.ok(seen.at(-1).done && r.dirs > 5);
+  const stop = await deepFindVerseView({ home, platform: 'darwin', env: {}, signal: { aborted: true } });
+  assert.equal(stop.canceled, true);
+});

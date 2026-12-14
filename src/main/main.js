@@ -6,8 +6,8 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { Store } from './store.js';
 import QRCode from 'qrcode';
 import { LiveServer } from './server.js';
-import { importFile, IMPORT_FILTERS, listSongFiles } from './importers/index.js';
-import { findVerseViewDbs } from './importers/verseview.js';
+import { importFile, IMPORT_FILTERS, listSongFiles, isVerseViewFile } from './importers/index.js';
+import { findVerseViewDbs, deepFindVerseView } from './importers/verseview.js';
 import { searchOnline, fetchOnline } from './online.js';
 import { searchHymns, hymnSong, hymnCount } from './hymns.js';
 import { formatLyrics } from '../shared/lyricsformat.js';
@@ -299,9 +299,12 @@ function ipc() {
   });
   h('songs:importPaths', (paths) => importPaths(paths));
   // VerseVIEW: find its song database on this computer and bring in every song; ask only if it isn't found
+  // VerseVIEW: look where it keeps its songs, and if they are not there search the whole computer
+  let vvSearch = null;
+  h('songs:importVerseViewCancel', () => { if (vvSearch) vvSearch.aborted = true; return true; });
   h('songs:importVerseView', async (ask) => {
-    let found = ask ? [] : findVerseViewDbs();
-    if (!found.length) {
+    let found = [];
+    if (ask) {
       const r = await dialog.showOpenDialog(controlWin, {
         title: 'Choose VerseVIEW’s song database (song › songs.db or default.db) or an exported songs .xml',
         message: 'VerseVIEW’s songs are in a folder called “song”, inside VerseVIEW’s folder (Application Support on a Mac, AppData on Windows).',
@@ -310,10 +313,25 @@ function ipc() {
         filters: [{ name: 'VerseVIEW songs', extensions: ['db', 'xml'] }, { name: 'All files', extensions: ['*'] }],
       });
       if (r.canceled) return { added: 0, skipped: 0, warnings: [], canceled: true };
-      found = r.filePaths.map((p) => ({ path: p }));
+      found = r.filePaths;
+    } else {
+      const send = (p) => controlWin?.webContents.send('vv-search', p);
+      // 1. where VerseVIEW normally keeps them
+      for (const f of findVerseViewDbs()) if (await isVerseViewFile(f.path)) found.push(f.path);
+      // 2. anywhere in the user's files
+      if (!found.length) {
+        vvSearch = { aborted: false };
+        send({ dirs: 0, searching: true });
+        try {
+          const r = await deepFindVerseView({ signal: vvSearch, onProgress: (p) => send({ ...p, searching: !p.done }) });
+          for (const f of r.dbs) if (await isVerseViewFile(f)) found.push(f);
+          found.push(...r.xmls);
+          if (!found.length) return { added: 0, skipped: 0, warnings: [], notFound: true, dirs: r.dirs, canceled: r.canceled };
+        } finally { vvSearch = null; send({ done: true }); }
+      }
     }
-    const res = await importPaths(found.map((f) => f.path));
-    return { ...res, sources: found.map((f) => f.path) };
+    const res = await importPaths(found);
+    return { ...res, sources: found };
   });
   h('songs:importFolder', async () => {
     const r = await dialog.showOpenDialog(controlWin, { title: 'Import every song in a folder (and its subfolders)', properties: ['openDirectory'] });

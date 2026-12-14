@@ -260,6 +260,17 @@ async function importOpenLP(buf) {
 }
 
 // ---- VerseVIEW (song/default.db) ------------------------------------------
+/** Is this file a VerseVIEW song database (and not some other program's songs.db)? */
+export async function isVerseViewFile(file) {
+  try {
+    const buf = fs.readFileSync(file);
+    if (buf.subarray(0, 15).toString('latin1') !== 'SQLite format 3') return false;
+    const SQLm = await sqlite();
+    const db = new SQLm.Database(buf);
+    try { return isVerseViewDb(db); } finally { db.close(); }
+  } catch { return false; }
+}
+
 async function verseViewDb(buf) {
   const SQLm = await sqlite();
   let db;

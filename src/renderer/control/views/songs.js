@@ -113,13 +113,36 @@ export function mount(el, c) {
   async function importVerseView(e) {
     const btn = e?.currentTarget;
     if (btn) { btn.disabled = true; btn.textContent = 'Looking…'; }
+    // while it searches the whole computer, show how far it has got, with a way to stop
+    let close = null, info = null;
+    const off = ctx.api.songs.onVerseViewSearch?.((p) => {
+      if (p.done) { close?.(); close = null; return; }
+      if (!close) {
+        info = h('div', { class: 'muted', style: { fontSize: '12px', wordBreak: 'break-all', minHeight: '3em' } });
+        close = ctx.modal({ title: 'Looking for VerseVIEW songs', cls: 'vv-search', onClose: () => ctx.api.songs.importVerseViewCancel(),
+          body: h('div', {}, h('p', {}, 'VerseVIEW’s songs are not in the usual place, so Deepam is looking through the files on this computer. This can take a minute.'),
+            h('p', { class: 'muted' }, 'If the computer asks whether Deepam Suite may open your Documents, Desktop or Downloads folders, click Allow (or OK).'),
+            h('div', { class: 'imp-prog' }, h('div', { class: 'bar indeterminate' }, h('i')), h('span', { class: 'txt' })), info),
+          buttons: [h('span', { class: 'sp' }), h('button', { onclick: () => ctx.api.songs.importVerseViewCancel() }, 'Stop looking')] });
+      }
+      info.textContent = `${(p.dirs || 0).toLocaleString()} folders checked${p.found ? ` · ${p.found} possible` : ''}\n${p.dir || ''}`;
+    });
     try {
       const r = await ctx.api.songs.importVerseView(e?.shiftKey);
+      close?.();
+      if (r?.notFound) {
+        ctx.modal({ title: 'VerseVIEW songs not found', body: h('div', {},
+          h('p', {}, r.canceled ? 'You stopped the search before VerseVIEW’s songs turned up.' : `Deepam looked through ${(r.dirs || 0).toLocaleString()} folders on this computer and found no VerseVIEW songs.`),
+          h('p', {}, 'If VerseVIEW was installed only recently, open it once and let it load fully, so it makes its song library, then press ⤓ VerseVIEW again.'),
+          h('p', { class: 'muted' }, 'If VerseVIEW is on a different computer, copy its song file (song › songs.db or default.db) to this one; Deepam will find it wherever you put it.')),
+          buttons: [h('button', { onclick: () => { document.querySelector('.modal')?.remove(); importVerseView({ shiftKey: true }); } }, 'Choose the file myself'), h('span', { class: 'sp' }), h('button', { class: 'primary', onclick: () => document.querySelector('.modal')?.remove() }, 'OK')] });
+        return;
+      }
       if (r?.canceled) return;
       if (r.sources?.length) setTimeout(() => ctx.toast(`VerseVIEW songs read from ${r.sources.join(', ')}`), 2800);
       if (!r.added && !r.skipped && !r.warnings?.length) ctx.toast('No songs were found in that VerseVIEW file. If you have just installed VerseVIEW, open it once so it makes its song library, then try again.', true);
       else report(r);
-    } finally { if (btn) { btn.disabled = false; btn.textContent = '⤓ VerseVIEW'; } }
+    } finally { off?.(); close?.(); if (btn) { btn.disabled = false; btn.textContent = '⤓ VerseVIEW'; } }
   }
   async function addMany() {
     const ta = h('textarea', { rows: 14, class: 'ml', placeholder: 'One song per line, for example:\nAmazing grace how sweet the sound\nBlessed assurance\n10,000 Reasons – Matt Redman\nWay Maker\nGoodness of God – Bethel' });
