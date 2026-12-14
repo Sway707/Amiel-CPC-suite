@@ -46,6 +46,9 @@
   .it .t2{font-family:var(--ml);font-size:12.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
   .it.cur{border-color:var(--gold);background:rgba(242,181,68,.1)}
   .it .b{font-size:10.5px;padding:2px 7px;border-radius:99px;background:#3b2a12;color:var(--gold);flex:none}
+  .it .no{font-size:12px;font-weight:700;min-width:34px;text-align:center;padding:3px 6px;border-radius:8px;background:var(--panel2,#222a36);color:var(--muted);flex:none;font-variant-numeric:tabular-nums}
+  .sec{font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--dim);padding:12px 4px 4px}
+  .more{width:100%;padding:12px;border-radius:12px;background:transparent;border:1px dashed var(--line,#333);color:var(--muted)}
   .slide{display:block;width:100%;text-align:left;padding:12px 14px;border-radius:12px;background:var(--panel);border:1px solid var(--line);font-weight:400}
   .slide .tag{font-size:11px;color:var(--gold);font-weight:700;text-transform:uppercase;letter-spacing:.06em}
   .slide .w{font-family:var(--ml);font-size:15px;white-space:pre-line;margin-top:3px}
@@ -110,7 +113,7 @@
   <!-- SONGS -->
   <section id="tab-songs">
     <div id="songList">
-      <div class="head"><div class="g"><input id="songQ" type="search" class="ml" placeholder="Search: amazing · യേശു · yeshu"></div><button class="gold" id="newSong">+ New</button></div>
+      <div class="head"><div class="g"><input id="songQ" type="search" class="ml" placeholder="Search: amazing · യേശു · yeshu · 245"></div><button class="gold" id="newSong">+ New</button></div>
       <div class="list" id="songs" style="margin-top:10px"></div>
     </div>
     <div id="songView" hidden>
@@ -191,7 +194,7 @@ function connect() {
     if (m.type === 'auth') {
       authed = m.ok;
       $('pin').style.display = m.ok ? 'none' : 'flex';
-      if (m.ok) { localStorage.setItem('deepam-pin', pin); refreshTab(); } else if (pin) $('pinErr').textContent = 'Wrong PIN';
+      if (m.ok) { localStorage.setItem('deepam-pin', pin); refreshTab(); } else if (m.wait) $('pinErr').textContent = `Too many wrong PINs. Try again in ${m.wait >= 90 ? Math.ceil(m.wait / 60) + ' min' : m.wait + ' s'}.`; else if (pin) $('pinErr').textContent = 'Wrong PIN';
     }
     if (m.type === 'res') { const p = pending.get(m.id); if (p) { pending.delete(m.id); clearTimeout(p.t); m.ok ? p.resolve(m.data) : p.reject(new Error(m.error)); } }
     if (m.type === 'state') showState(m.state);
@@ -253,14 +256,28 @@ const debounce = (fn, ms) => { let t; return (...a) => { clearTimeout(t); t = se
 // ---------------------------------------------------------------- songs
 let openSong = null;
 const showPane = (id) => ['songList', 'songView', 'songForm'].forEach((x) => ($(x).hidden = x !== id));
+let songLimit = 150;
 const searchSongs = run(async () => {
-  const list = await call('songs.search', { q: $('songQ').value });
+  const q = $('songQ').value;
+  const r = await call('songs.search', { q, limit: songLimit });
+  const list = Array.isArray(r) ? r : r.songs, hymns = r.hymns || [];
   const box = $('songs');
-  if (!list.length) { box.replaceChildren(el('div', { class: 'empty' }, $('songQ').value ? 'No songs found. Tap “+ New” to add it.' : 'No songs yet.')); return; }
-  box.replaceChildren(...list.map((s) => el('button', { class: 'it', onclick: () => openSongView(s.id) },
+  if (!list.length && !hymns.length) { box.replaceChildren(el('div', { class: 'empty' }, q ? 'No songs found. Tap “+ New” to add it.' : 'No songs yet.')); return; }
+  const rows = list.map((s) => el('button', { class: 'it', onclick: () => openSongView(s.id) },
+    s.number ? el('span', { class: 'no' }, s.number) : null,
     el('div', { class: 'g' }, el('div', { class: 't1' }, s.title), el('div', { class: 't2' }, s.first)),
-    s.language === 'ml' || s.language === 'mixed' ? el('span', { class: 'b' }, 'മല') : null)));
+    s.language === 'ml' || s.language === 'mixed' ? el('span', { class: 'b' }, 'മല') : null));
+  if (!q && r.total) rows.unshift(el('div', { class: 'sec' }, `${r.total} songs · search by name, words or song number`));
+  if (r.more) rows.push(el('button', { class: 'more', onclick: () => { songLimit += 300; searchSongs(); } }, 'Show more songs'));
+  if (hymns.length) {
+    rows.push(el('div', { class: 'sec' }, 'Hymn library'));
+    for (const x of hymns) rows.push(el('button', { class: 'it', onclick: () => openHymn(x.i) },
+      el('div', { class: 'g' }, el('div', { class: 't1' }, x.title), el('div', { class: 't2' }, x.first)), el('span', { class: 'b' }, 'Hymn')));
+  }
+  box.replaceChildren(...rows);
 });
+const openHymn = run(async (i) => { const s = await call('hymns.open', { i }); toast(`Added “${s.title}” to the songs`); await openSongView(s.id); });
+$('songQ').addEventListener('input', () => { songLimit = 150; });
 $('songQ').addEventListener('input', debounce(searchSongs, 200));
 const openSongView = run(async (id, quiet) => {
   const s = await call('songs.get', { id });

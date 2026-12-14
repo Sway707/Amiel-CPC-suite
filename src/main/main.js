@@ -163,7 +163,7 @@ function createControl() {
     title: 'Deepam Suite',
     backgroundColor: '#0f1218',
     icon: path.join(APP_ROOT, 'build', 'icon.png'),
-    webPreferences: { preload: path.join(here, 'preload.cjs'), contextIsolation: true, sandbox: true, nodeIntegration: false, spellcheck: false },
+    webPreferences: { preload: path.join(here, 'preload.cjs'), contextIsolation: true, sandbox: true, nodeIntegration: false, webSecurity: true, spellcheck: false, devTools: !app.isPackaged },
   });
   if (onScreen && wb.maximized) controlWin.maximize();
   let saveT;
@@ -186,7 +186,7 @@ function outputWindow(kind, displayId) {
     width: windowed ? 960 : b.width, height: windowed ? 540 : b.height,
     frame: windowed, fullscreen: !windowed, autoHideMenuBar: true, backgroundColor: '#000000',
     title: kind === 'stage' ? 'Deepam – Stage' : 'Deepam – Output',
-    webPreferences: { contextIsolation: true, sandbox: true, backgroundThrottling: false },
+    webPreferences: { contextIsolation: true, sandbox: true, nodeIntegration: false, backgroundThrottling: false, devTools: !app.isPackaged },
   });
   if (!windowed) win.setAlwaysOnTop(true, 'screen-saver');
   win.setMenuBarVisibility(false);
@@ -252,7 +252,9 @@ function registerAppProtocol() {
 // IPC
 // ---------------------------------------------------------------------------
 function ipc() {
-  const h = (name, fn) => ipcMain.handle(name, async (_e, ...args) => fn(...args));
+  // only Deepam's own control window may use these (never a web page)
+  const own = (e) => (e.senderFrame?.url || '').startsWith('app://deepam/');
+  const h = (name, fn) => ipcMain.handle(name, async (e, ...args) => { if (!own(e)) throw new Error('Not allowed'); return fn(...args); });
 
   h('settings:get', () => publicSettings());
   h('settings:set', (patch) => {
@@ -575,13 +577,14 @@ function remoteRequest(op, args) {
     controlWin.webContents.send('remote-req', { id, op, args });
   });
 }
-ipcMain.on('remote-res', (_e, r) => {
+ipcMain.on('remote-res', (e, r) => {
+  if (!(e.senderFrame?.url || '').startsWith('app://deepam/')) return;
   const p = remotePending.get(r?.id);
   if (!p) return;
   remotePending.delete(r.id); clearTimeout(p.timer);
   if (r.ok) p.resolve(r.data); else p.reject(new Error(r.error || 'Failed'));
 });
-ipcMain.on('remote-changed', (_e, what) => server?.sendRemoteExtra({ type: 'changed', what: String(what || '') }));
+ipcMain.on('remote-changed', (e, what) => (e.senderFrame?.url || '').startsWith('app://deepam/') && server?.sendRemoteExtra({ type: 'changed', what: String(what || '') }));
 
 function mediaDir() {
   const d = path.join(app.getPath('userData'), 'media');
@@ -614,7 +617,7 @@ function buildMenu() {
     ...(isMac ? [{ role: 'appMenu' }] : []),
     { role: 'fileMenu' },
     { role: 'editMenu' },
-    { label: 'View', submenu: [{ role: 'reload' }, { role: 'toggleDevTools' }, { type: 'separator' }, { role: 'resetZoom' }, { role: 'zoomIn' }, { role: 'zoomOut' }, { type: 'separator' }, { role: 'togglefullscreen' }] },
+    { label: 'View', submenu: [{ role: 'reload' }, ...(app.isPackaged ? [] : [{ role: 'toggleDevTools' }]), { type: 'separator' }, { role: 'resetZoom' }, { role: 'zoomIn' }, { role: 'zoomOut' }, { type: 'separator' }, { role: 'togglefullscreen' }] },
     { role: 'windowMenu' },
     { role: 'help', submenu: [
       { label: 'About Deepam Suite', click: showAbout },
@@ -624,6 +627,19 @@ function buildMenu() {
   ];
   Menu.setApplicationMenu(Menu.buildFromTemplate(template));
 }
+
+// ---------------------------------------------------------------------------
+// Safety: Deepam's own windows only ever show Deepam's own pages. A link or a script can't turn
+// one of them into a web browser, open pop-ups or embed other pages.
+// ---------------------------------------------------------------------------
+const OWN_PAGE = (url) => url.startsWith('app://deepam/') || (server?.port && (url.startsWith(`http://127.0.0.1:${server.port}/`)));
+app.on('web-contents-created', (_e, wc) => {
+  wc.on('will-attach-webview', (ev) => ev.preventDefault());
+  if (wc.session !== session.defaultSession) return; // the song-search browser has its own locked-down session
+  wc.on('will-navigate', (ev, url) => { if (!OWN_PAGE(url)) { ev.preventDefault(); if (/^https?:\/\//.test(url)) shell.openExternal(url); } });
+  wc.on('will-redirect', (ev, url) => { if (!OWN_PAGE(url)) ev.preventDefault(); });
+  wc.setWindowOpenHandler(({ url }) => { if (/^https?:\/\//.test(url)) shell.openExternal(url); return { action: 'deny' }; });
+});
 
 app.on('second-instance', () => { if (controlWin) { if (controlWin.isMinimized()) controlWin.restore(); controlWin.focus(); } });
 app.on('window-all-closed', () => app.quit());

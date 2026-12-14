@@ -60,7 +60,7 @@ To sign properly, set `CSC_LINK`/`CSC_KEY_PASSWORD` (and Apple notarization vari
 1. **Settings → Displays**: choose the projector screen and, if you have one, the stage-display screen. Then turn on the *Projector* and *Stage* outputs.
 2. **Settings → Speech**: language **Malayalam**, **English** or **Auto**; choose the model (Small is the default; *Large v3 turbo* is the most accurate if you have a good graphics card; *Moonshine* is a very fast English-only model).
    For the fastest and most accurate Malayalam on any computer, use the **cloud engine**. The speech engine is *Automatic* by default: it switches to the cloud by itself when the AI key (Settings → AI) or a speech key can do speech: Groq (free, fastest), OpenAI, Google Gemini, Mistral or OpenRouter. Claude, DeepSeek and xAI keys can't take audio, so listening stays on the computer with those. Live Beam shows *Listening · Cloud (Groq) · 420 ms* while it is in use. For a separate speech key, get a free key at console.groq.com/keys, paste it, press *Test connection*. Each phrase is sent the moment the preacher pauses, and the app slows down only when the service asks (HTTP 429 / Retry-After), with the built-in model filling in meanwhile. Silences are cut out before sending, so less audio is billed. It runs Whisper Large v3 Turbo and answers in well under a second (free plan: several hours of speech per day). If the internet drops, the built-in model takes over automatically. You can also point it at your own Whisper server on the church network.
-3. **Settings → Church & remote**: church name and logo. Scan the remote QR code on a phone and enter the PIN.
+3. **Settings → Church & remote**: church name and logo. Scan the remote QR code on a phone and enter the PIN. The remote is PIN protected, locks out a device after repeated wrong PINs, and only accepts connections from Deepam's own pages; everything stays on the church network.
 4. Optional, **Settings → AI**: paste an API key for AI slide generation, sermon summaries and song translation. Any of these works: Anthropic Claude, OpenAI (ChatGPT), Google Gemini, Groq, OpenRouter, Mistral, DeepSeek or xAI Grok. The app recognises the service from the key, picks a good model, and **Save & test** checks it. To keep token use low, slides and summaries use small output limits and low reasoning effort, a sermon summary sends a shortened transcript (filler words and repeats removed, long sermons sampled), and a song is translated in one request. **List models** lets you choose another model. Gemini and Groq have free plans. For no key at all, run a model on the computer with [Ollama](https://ollama.com) (choose *Ollama* as the service). Any other OpenAI-compatible server or proxy works too: choose *Other* and enter its address. The key is encrypted with the operating system's keychain. Everything else works without AI.
 5. Allow the **microphone** when asked (macOS: System Settings → Privacy & Security → Microphone). Allow **private network** access when the Windows firewall asks, so phones and OBS can connect.
 
@@ -124,7 +124,7 @@ The app runs a small server on port **4517** (it picks another port if 4517 is i
 | `/output` | Full-screen output for a second computer, a smart TV browser or an **NDI** converter (for example OBS with the NDI plugin, or NDI Screen Capture). |
 | `/lower` | Transparent lower-third for **OBS / vMix** browser sources (1920×1080). |
 | `/stage` | Stage display: current and next slide, clock, timer, messages. |
-| `/remote` | Phone remote (PIN protected): next/previous, black, clear, logo, jump to verse/chorus/bridge, alerts (nursery calls), stage messages and timers; **Songs**: search, add, edit and delete songs and show any slide; **Bible**: find a passage by reference (English or Malayalam) or by words and show it; **Overlays**: turn overlays on and off, and add, edit or delete name, ticker and clock overlays. Changes appear on the computer and every connected phone at once. |
+| `/remote` | Phone remote (PIN protected): next/previous, black, clear, logo, jump to verse/chorus/bridge, alerts (nursery calls), stage messages and timers; **Songs**: search all your songs by name, words or VerseVIEW number, browse and add from the 29,000 built-in hymns, add, edit and delete songs and show any slide; **Bible**: find a passage by reference (English or Malayalam) or by words and show it; **Overlays**: turn overlays on and off, and add, edit or delete name, ticker and clock overlays. Changes appear on the computer and every connected phone at once. |
 | `/notes` | Congregation notes app (can be added to the phone's home screen). |
 
 Phones must be on the same Wi-Fi as the presentation computer.
@@ -199,6 +199,18 @@ Songs, presentations, plans, settings and media are stored in the user data fold
 - macOS: `~/Library/Application Support/Deepam Suite`
 
 Use **Settings → Backup** to export everything to one file and restore it on another computer.
+
+## Security
+
+Deepam Suite is built to be safe to run on a church computer and hard to tamper with:
+
+- **Its windows only show Deepam's own screens.** A link in a song or on a web page opens in your normal browser, never inside Deepam, and the app cannot be turned into a general web browser or made to load another site.
+- **No developer tools or scripting back doors in the installed app.** Developer tools are disabled, and the environment variables and command-line switches that could make Electron run arbitrary code are switched off.
+- **The code is sealed.** The app's own code is shrunk and scrambled, and the installed app loads only from its sealed application file — so it is hard to read, and a changed copy is easy to spot.
+- **The phone remote is guarded.** It needs the PIN, the PIN is compared safely (constant time), and a device that keeps guessing is locked out for longer and longer. Only Deepam's own pages may connect, the remote page cannot be embedded inside another website, and the whole thing stays on your local church network.
+- **Your keys stay yours.** API keys are encrypted with the operating system's keychain, and your songs, plans and media never leave the computer except for the online features you choose to use (listed under Privacy above).
+
+The source is closed; only released installers are published.
 
 ## Troubleshooting
 

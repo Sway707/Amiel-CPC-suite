@@ -5,6 +5,18 @@
 
 export const CHANGELOG = [
   {
+    version: '16.0.0',
+    date: '2026-12-14',
+    title: 'Songs and hymns on the phone remote, and a safer, locked app',
+    tag: 'v16.0.0',
+    notes: [
+      'The phone remote now reaches every song and the 29,000 built-in hymns: search by name, by words, or by VerseVIEW song number (e.g. 245). VerseVIEW songs show their number; tapping a hymn adds it to your songs and opens it.',
+      'Stronger protection for the remote: the PIN is checked safely and locks out a device that keeps guessing (longer each time), only Deepam’s own pages can connect, and the remote page can’t be embedded in another website.',
+      'The app is hardened: its windows only ever open Deepam’s own screens (links open in your normal browser), developer tools are off in the installed app, and background helpers are switched off so the app can’t be used to run other code.',
+      'The installed app’s code is shrunk and scrambled and loads only from the sealed app file, so it is hard to read or change.',
+    ],
+  },
+  {
     version: '15.0.0',
     date: '2026-12-14',
     title: 'Song numbers, and Live Beam knows every song',

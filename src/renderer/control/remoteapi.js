@@ -10,14 +10,36 @@ const ML = /[ഀ-ൿ]/;
 
 export function serveRemote(ctx, { goLive, songItems, scriptureList, toggleOverlay, clearOverlays, sendLive }) {
   const api = ctx.api;
-  const songSummary = (s) => ({ id: s.id, title: s.title, author: s.author || '', language: s.language, first: s.sections?.[0]?.lines?.[0] || '' });
+  const songSummary = (s) => ({ id: s.id, title: s.title, author: s.author || '', language: s.language, number: s.number || '', first: s.sections?.[0]?.lines?.[0] || '' });
   const findSong = (id) => { const s = ctx.songs.find((x) => x.id === id); if (!s) throw new Error('That song no longer exists'); return s; };
   const overlaySummary = (o) => ({ id: o.id, name: o.name || o.text || o.type, type: o.type, text: o.text || '', sub: o.sub || '', position: o.position || 'lower', on: ctx.live.overlayIds.includes(o.id) });
   const isLive = (source) => ctx.live.program && ctx.live.list?.source && JSON.stringify(ctx.live.list.source) === JSON.stringify(source);
 
   const ops = {
     // ---------------------------------------------------------------- songs
-    'songs.search': ({ q }) => searchSongs(ctx.songs, str(q), ctx.songKeys, 80).map(songSummary),
+    // your songs (VerseVIEW imports included, found by title, words or song number) and the built-in hymns
+    'songs.search': async ({ q, limit }) => {
+      const text = str(q);
+      const n = Math.max(20, Math.min(2000, +limit || 150));
+      const songs = searchSongs(ctx.songs, text, ctx.songKeys, n).map(songSummary);
+      let hymns = [];
+      if (text.length >= 3 && !/^#?\s*\d+$/.test(text) && api.hymns?.search) {
+        const have = new Set(ctx.songs.map((x) => (x.title || '').toLowerCase()));
+        hymns = (await api.hymns.search(text, 25).catch(() => [])).filter((x) => !have.has((x.title || '').toLowerCase()))
+          .map((x) => ({ i: x.i, title: x.title, author: x.author || '', first: x.first || '' }));
+      }
+      return { songs, total: ctx.songs.length, more: !text && ctx.songs.length > songs.length, hymns };
+    },
+
+    // add a built-in hymn to the songs (once) and open it
+    'hymns.open': async ({ i }) => {
+      if (!Number.isInteger(+i) || +i < 0) throw new Error('That hymn was not found');
+      const r = await api.hymns.add(+i);
+      await ctx.refreshSongs();
+      const song = r.songs?.[0];
+      if (!song) throw new Error('That hymn was not found');
+      return songSummary(ctx.songs.find((x) => x.id === song.id) || song);
+    },
 
     'songs.get': ({ id }) => {
       const s = findSong(id);

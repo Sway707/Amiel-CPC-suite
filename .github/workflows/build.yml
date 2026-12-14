@@ -70,6 +70,8 @@ jobs:
           path: models
           key: models-${{ hashFiles('scripts/fetch-models.js') }}
       - run: node scripts/fetch-models.js --bundle
+      # Shrink and scramble the app's own code so the installed app is hard to read or change.
+      - run: node scripts/protect.js
       - run: ${{ matrix.cmd }}
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: false

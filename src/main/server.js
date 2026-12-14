@@ -5,6 +5,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { WebSocketServer } from 'ws';
+import crypto from 'node:crypto';
 import QRCode from 'qrcode';
 
 const MIME = {
@@ -40,12 +41,36 @@ export class LiveServer {
 
   start(port) {
     return new Promise((resolve, reject) => {
-      this.server = http.createServer((req, res) => this.handle(req, res).catch((e) => { res.writeHead(500); res.end(String(e.message)); }));
-      this.wss = new WebSocketServer({ server: this.server, path: '/ws' });
+      this.server = http.createServer((req, res) => this.handle(req, res).catch(() => { if (!res.headersSent) res.writeHead(500); res.end('Error'); }));
+      this.server.headersTimeout = 20000; this.server.requestTimeout = 30000;
+      // Only pages served by Deepam itself (or apps like OBS that send no Origin) may connect:
+      // a web page open in someone's browser cannot reach the remote or try PINs.
+      this.wss = new WebSocketServer({ server: this.server, path: '/ws', maxPayload: 256 * 1024, verifyClient: ({ req }) => this.allowedOrigin(req) && this.clients.size < 300 });
       this.wss.on('connection', (ws, req) => this.onConnection(ws, req));
       this.server.once('error', reject);
       this.server.listen(port, '0.0.0.0', () => { this.port = this.server.address().port; resolve(this.port); });
     });
+  }
+
+  allowedOrigin(req) {
+    const origin = req.headers.origin;
+    if (!origin) return true; // OBS, vMix and other non-browser apps
+    try { const o = new URL(origin); return o.host === req.headers.host || o.protocol === 'app:'; } catch { return false; }
+  }
+
+  /** PIN attempts: after 5 wrong PINs from one device it must wait, longer each time (30 s up to 15 min). */
+  pinBlocked(ip) { const f = this.fails?.get(ip); return f && f.until > Date.now() ? Math.ceil((f.until - Date.now()) / 1000) : 0; }
+  pinFailed(ip) {
+    this.fails ||= new Map();
+    const f = this.fails.get(ip) || { n: 0, until: 0, strikes: 0 };
+    f.n++;
+    if (f.n >= 5) { f.strikes++; f.n = 0; f.until = Date.now() + Math.min(15 * 60_000, 30_000 * 2 ** (f.strikes - 1)); }
+    this.fails.set(ip, f);
+    if (this.fails.size > 5000) this.fails.clear();
+  }
+  pinOk(pin, given) {
+    const a = Buffer.from(String(pin)), b = Buffer.from(String(given ?? '').slice(0, 64));
+    return a.length > 0 && a.length === b.length && crypto.timingSafeEqual(a, b);
   }
 
   stop() { try { this.wss?.close(); this.server?.close(); } catch { /* ignore */ } }
@@ -93,8 +118,10 @@ export class LiveServer {
     const web = path.join(this.appRoot, 'src', 'web');
     if (p === '/' ) { res.writeHead(302, { Location: '/notes' }); res.end(); return; }
     if (p === '/output' || p === '/stage' || p === '/lower') return this.sendFile(res, path.join(web, 'output.html'));
-    if (p === '/remote') return this.sendFile(res, path.join(web, 'remote.html'));
-    if (p === '/notes') return this.sendFile(res, path.join(web, 'notes.html'));
+    // the remote and notes pages may not be shown inside another site (stops click tricks)
+    const page = { 'X-Frame-Options': 'DENY', 'Content-Security-Policy': "frame-ancestors 'none'", 'Referrer-Policy': 'no-referrer', 'X-Content-Type-Options': 'nosniff' };
+    if (p === '/remote') return this.sendFile(res, path.join(web, 'remote.html'), page);
+    if (p === '/notes') return this.sendFile(res, path.join(web, 'notes.html'), page);
     if (p === '/manifest.webmanifest') return this.sendFile(res, path.join(web, 'manifest.webmanifest'));
     if (p.startsWith('/web/')) { const f = this.safeJoin(web, p.slice(5)); return f ? this.sendFile(res, f) : this.notFound(res); }
     if (p.startsWith('/shared/')) { const f = this.safeJoin(path.join(this.appRoot, 'src', 'shared'), p.slice(8)); return f ? this.sendFile(res, f) : this.notFound(res); }
@@ -110,7 +137,7 @@ export class LiveServer {
   }
 
   notFound(res) { res.writeHead(404); res.end('Not found'); }
-  json(res, obj) { res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'Cross-Origin-Resource-Policy': 'cross-origin', 'Access-Control-Allow-Origin': '*' }); res.end(JSON.stringify(obj)); }
+  json(res, obj) { res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' }); res.end(JSON.stringify(obj)); }
 
   onConnection(ws, req) {
     ws.role = 'viewer';
@@ -123,13 +150,16 @@ export class LiveServer {
       if (data.length > 256 * 1024) return; // a song is far smaller than this
       let msg; try { msg = JSON.parse(data); } catch { return; }
       if (msg.type === 'hello') {
-        ws.role = msg.role || 'viewer';
+        ws.role = ['viewer', 'remote', 'notes', 'output', 'stage', 'lower'].includes(msg.role) ? msg.role : 'viewer';
         if (ws.role === 'notes') ws.send(JSON.stringify({ type: 'feed', feed: this.getFeed() }));
         else ws.send(JSON.stringify({ type: 'state', state: this.getState() }));
       } else if (msg.type === 'auth') {
-        const pin = String(this.getSettings().remotePin || '');
-        ws.authed = !!pin && String(msg.pin) === pin;
-        ws.send(JSON.stringify({ type: 'auth', ok: ws.authed }));
+        const ip = req.socket.remoteAddress || '';
+        const wait = this.pinBlocked(ip);
+        if (wait) { ws.authed = false; ws.send(JSON.stringify({ type: 'auth', ok: false, wait })); return; }
+        ws.authed = this.pinOk(this.getSettings().remotePin || '', msg.pin);
+        if (ws.authed) this.fails?.delete(ip); else this.pinFailed(ip);
+        ws.send(JSON.stringify({ type: 'auth', ok: ws.authed, wait: this.pinBlocked(ip) || undefined }));
         if (ws.authed) ws.send(JSON.stringify({ type: 'state', state: this.getState() }));
       } else if (msg.type === 'cmd') {
         if (!ws.authed) { ws.send(JSON.stringify({ type: 'auth', ok: false })); return; }
