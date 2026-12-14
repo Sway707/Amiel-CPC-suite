@@ -141,8 +141,21 @@ export function mount(el, c) {
   }
   function drawSuggestions(list) {
     sugEl.innerHTML = '';
-    for (const { song, score } of list || []) {
-      sugEl.append(h('button', { class: 'small', onclick: () => { const l = ctx.songItems(song); ctx.setPreview(l.items[0], l); } }, `♪ Sounds like “${song.title}” (${Math.round(score * 100)}%) – load`));
+    for (const { song, hymn, score } of list || []) {
+      const pct = `${Math.round(score * 100)}%`;
+      if (song) {
+        const no = song.number ? ` #${song.number}` : '';
+        sugEl.append(h('button', { class: 'small', onclick: () => { const l = ctx.songItems(song); ctx.setPreview(l.items[0], l); } }, `♪ Sounds like “${song.title}”${no} (${pct}) – load`));
+      } else if (hymn) {
+        sugEl.append(h('button', { class: 'small', title: [hymn.first, hymn.author].filter(Boolean).join(' · '), onclick: async () => {
+          const r = await ctx.api.hymns.add(hymn.i);
+          await ctx.refreshSongs();
+          const s2 = r.songs?.[0] || ctx.songs.find((x) => x.title === hymn.title);
+          if (!s2) return;
+          if (r.added) ctx.toast(`Added “${s2.title}” to your songs`);
+          const l = ctx.songItems(s2); ctx.setPreview(l.items[0], l);
+        } }, `♪ Sounds like hymn “${hymn.title}” (${pct}) – load`));
+      }
     }
   }
 

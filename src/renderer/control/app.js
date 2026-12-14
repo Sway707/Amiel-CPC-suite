@@ -529,10 +529,33 @@ function analyse(seg) {
   if (s.songFollow && L.list?.source?.type === 'song' && !L.black) {
     const moved = follower.update(windowText(20), seg.text);
     if (moved && L.list.items[moved.index]) goLive(L.list.items[moved.index]);
-  } else if (ctx.songs.length) {
-    const sug = identifySong(ctx.songs, windowText(30), songKeys);
+  } else {
+    // check the user's own songs (VerseVIEW imports included) first, then the built-in hymn library
+    const text = windowText(30);
+    const sug = ctx.songs.length ? identifySong(ctx.songs, text, songKeys) : [];
     if (sug.length) { ctx.suggestions = sug; ctx.emit('suggestions', sug); }
+    if ((!sug.length || sug[0].score < 0.75) && ctx.api.hymns?.identify) checkHymnsSoon(sug);
   }
+}
+// The hymn library is checked at most every 3 s, always with the latest words heard
+let hymnTimer = null, hymnBusy = false, lastHymnCheck = 0, hymnOwn = [];
+function checkHymnsSoon(own) {
+  hymnOwn = own;
+  if (hymnTimer) return;
+  hymnTimer = setTimeout(async () => {
+    hymnTimer = null;
+    if (hymnBusy) { checkHymnsSoon(hymnOwn); return; }
+    hymnBusy = true; lastHymnCheck = Date.now();
+    try {
+      const hs = await ctx.api.hymns.identify(windowText(30), 3);
+      const have = new Set(ctx.songs.map((x) => (x.title || '').toLowerCase()));
+      const hymns = (hs || []).filter((x) => !have.has(x.title.toLowerCase())).map((x) => ({ hymn: x, score: x.score }));
+      if (hymns.length) {
+        const merged = [...hymnOwn, ...hymns].sort((a, b) => b.score - a.score).slice(0, 4);
+        ctx.suggestions = merged; ctx.emit('suggestions', merged);
+      }
+    } catch {} finally { hymnBusy = false; }
+  }, Math.max(600, 3000 - (Date.now() - lastHymnCheck)));
 }
 
 export function addDetection(d) {

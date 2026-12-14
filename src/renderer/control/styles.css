@@ -684,3 +684,5 @@ body.resizing iframe,body.resizing webview{pointer-events:none}
 .imp-prog .bar.indeterminate{width:220px}
 .imp-prog .bar.indeterminate i{width:35%;animation:deepam-indet 1.2s ease-in-out infinite}
 @keyframes deepam-indet{from{transform:translateX(-100%)}to{transform:translateX(300%)}}
+
+.song-no{flex:none;min-width:2.4em;margin-right:8px;padding:1px 6px;border-radius:6px;background:var(--badge-bg,#2a2738);color:var(--badge-ink,#cfc8e0);font-size:11.5px;font-variant-numeric:tabular-nums;text-align:center;align-self:center}

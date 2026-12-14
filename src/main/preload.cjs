@@ -21,7 +21,7 @@ contextBridge.exposeInMainWorld('deepam', {
     changed: (what) => ipcRenderer.send('remote-changed', what),
   },
   usage: { log: invoke('usage:log'), report: invoke('usage:report'), export: invoke('usage:export'), clear: invoke('usage:clear') },
-  hymns: { count: invoke('hymns:count'), search: invoke('hymns:search'), get: invoke('hymns:get'), add: invoke('hymns:add') },
+  hymns: { count: invoke('hymns:count'), search: invoke('hymns:search'), get: invoke('hymns:get'), add: invoke('hymns:add'), identify: invoke('hymns:identify') },
   online: { search: invoke('online:search'), fetch: invoke('online:fetch'), browser: invoke('web:open'), onLyrics: on('web:lyrics') },
   presentations: { list: invoke('presentations:list'), save: invoke('presentations:save'), delete: invoke('presentations:delete') },
   services: { list: invoke('services:list'), save: invoke('services:save'), delete: invoke('services:delete') },

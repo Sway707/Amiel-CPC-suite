@@ -48,13 +48,17 @@ export function verseViewSong(rec) {
     }
     order.push(sec.id);
   });
-  const tags = [rec.cat, rec.subcat, ...String(rec.tags || '').split(/[,\x1F]/)].map((t) => String(t || '').trim()).filter((t) => t && !/^_/.test(t) && t !== 'null');
+  // the song's VerseVIEW number: "serial" in newer VerseVIEW, kept in "subcat" by older versions
+  const numOf = (v) => { const m = /^\s*#?\s*(\d{1,6})\s*$/.exec(String(v ?? '')); return m ? String(+m[1]) : ''; };
+  const number = numOf(rec.serial) || numOf(rec.subcat);
+  const tags = [rec.cat, numOf(rec.subcat) ? '' : rec.subcat, ...String(rec.tags || '').split(/[,\x1F]/)].map((t) => String(t || '').trim()).filter((t) => t && !/^_/.test(t) && t !== 'null');
   const simple = order.length === sections.length && order.every((id, i) => id === sections[i].id);
   return {
     title: clean(rec.name).replace(/\s+/g, ' ').trim() || 'Untitled',
     altTitle: clean(rec.name2 || rec.title2 || '').replace(/\s+/g, ' ').trim(),
     copyright: rec.copy && rec.copy !== 'null' ? String(rec.copy) : '',
     key: rec.key && rec.key !== 'null' ? String(rec.key) : '',
+    number,
     tags: [...new Set(tags)].slice(0, 6),
     sections,
     order: simple ? [] : order,
@@ -110,14 +114,14 @@ export function importVerseViewDb(db) {
   // tags a JSON list, the song's own-language title in "title"
   const sg = colsOf('songs');
   if (sg.includes('name') && sg.includes('lyrics')) {
-    const want = ['name', 'title', 'lyrics', 'author', 'copyright', 'key', 'tags', 'category'].filter((c) => sg.includes(c));
+    const want = ['name', 'title', 'serial', 'lyrics', 'author', 'copyright', 'key', 'tags', 'category'].filter((c) => sg.includes(c));
     for (const row of db.exec(`SELECT ${want.join(',')} FROM songs`)[0]?.values || []) {
       const rec = Object.fromEntries(want.map((c, i) => [c, row[i]]));
       const parts = json(rec.lyrics, null);
       const slides = (i) => (Array.isArray(parts) ? parts[i]?.slides || [] : []).map((x) => String(x ?? '').replace(/\n/g, '<br>')).join('<slide>');
       const lyrics = Array.isArray(parts) ? slides(0) : String(rec.lyrics || '');
       const tags = json(rec.tags, String(rec.tags || '').split(','));
-      const s = verseViewSong({ name: rec.name, name2: rec.title, lyrics, lyrics2: Array.isArray(parts) ? slides(1) : '', copy: rec.copyright, key: rec.key, cat: rec.category, tags: (Array.isArray(tags) ? tags : []).join(',') });
+      const s = verseViewSong({ name: rec.name, name2: rec.title, serial: rec.serial, lyrics, lyrics2: Array.isArray(parts) ? slides(1) : '', copy: rec.copyright, key: rec.key, cat: rec.category, tags: (Array.isArray(tags) ? tags : []).join(',') });
       if (s) { if (rec.author && rec.author !== 'null') s.author = String(rec.author); out.push(s); }
     }
   }

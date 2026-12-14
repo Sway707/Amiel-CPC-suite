@@ -4,6 +4,7 @@
 import fs from 'node:fs';
 import zlib from 'node:zlib';
 import { newSong } from '../shared/songs.js';
+import { phoneticKey } from '../shared/malayalam.js';
 
 let lib = null;
 
@@ -75,4 +76,58 @@ export function hymnSong(file, i) {
     tags: ['Hymn'],
     source: 'hymnary',
   });
+}
+
+// ---------------------------------------------------------------- which hymn is being sung?
+// A word index over every hymn's words (built once, the first time Live Beam listens to singing),
+// so the last few lines heard can be matched against all 30,000 hymns in a few milliseconds.
+let wordIndex = null, building = null;
+
+function hymnWords(x) { return phoneticKey(x[3].map((s) => s[1]).join(' ')).split(' ').filter((w) => w.length > 2); }
+
+async function buildIndex(file) {
+  const { hymns } = loadHymns(file);
+  const map = new Map();
+  for (let i = 0; i < hymns.length; i++) {
+    for (const w of new Set(hymnWords(hymns[i]))) { let a = map.get(w); if (!a) map.set(w, (a = [])); a.push(i); }
+    if (i % 2000 === 1999) await new Promise((r) => setImmediate(r)); // keep the app responsive while building
+  }
+  const idx = new Map();
+  for (const [w, a] of map) idx.set(w, { ids: Int32Array.from(a), idf: Math.log(1 + hymns.length / a.length) });
+  return idx;
+}
+
+function grams(s) { const t = ` ${s} `, set = new Set(); for (let i = 0; i < t.length - 2; i++) set.add(t.slice(i, i + 3)); return set; }
+
+/** Hymns whose words match what was just sung: [{ i, title, first, score }] best first (score 0–1). */
+export async function identifyHymns(file, text, limit = 3) {
+  if (!wordIndex) { building ||= buildIndex(file); wordIndex = await building; }
+  const { hymns } = loadHymns(file);
+  const said = phoneticKey(String(text || '')).split(' ').filter(Boolean).slice(-24);
+  const words = [...new Set(said.filter((w) => w.length > 2))];
+  if (words.length < 5) return [];
+  // 1. hymns sharing the most (rare) words with what was heard
+  const score = new Map();
+  for (const w of words) {
+    const e = wordIndex.get(w);
+    if (!e || e.ids.length > hymns.length / 4) continue; // words in nearly every hymn tell us nothing
+    for (const i of e.ids) score.set(i, (score.get(i) || 0) + e.idf);
+  }
+  const top = [...score].sort((a, b) => b[1] - a[1]).slice(0, 25);
+  // 2. check those closely: how much of what was heard is in the hymn, letter by letter
+  const q = grams(said.join(' '));
+  if (q.size < 12) return [];
+  // ...and word pairs in the same order, so ordinary talk that happens to share letters doesn't count
+  const pairs = new Set(); for (let k = 1; k < said.length; k++) pairs.add(`${said[k - 1]} ${said[k]}`);
+  const out = [];
+  for (const [i] of top) {
+    const hw = phoneticKey(hymns[i][3].map((s) => s[1]).join(' '));
+    const d = grams(hw);
+    let hit = 0; for (const g of q) if (d.has(g)) hit++;
+    const ws = hw.split(' '), hp = new Set(); for (let k = 1; k < ws.length; k++) hp.add(`${ws[k - 1]} ${ws[k]}`);
+    let ph = 0; for (const p of pairs) if (hp.has(p)) ph++;
+    const sc = (hit / q.size) * 0.5 + (ph / Math.max(1, pairs.size)) * 0.5;
+    if (sc > 0.6) out.push({ ...summary(i), score: Math.round(sc * 100) / 100 });
+  }
+  return out.sort((a, b) => b.score - a.score).slice(0, limit);
 }

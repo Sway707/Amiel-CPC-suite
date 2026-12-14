@@ -66,7 +66,7 @@ To sign properly, set `CSC_LINK`/`CSC_KEY_PASSWORD` (and Apple notarization vari
 
 ## Using it during a service
 
-- **Live Beam** (key `2`): press **Listen**. Detected verses appear as cards with confidence and type (*direct*, *context*, *keyword*, *semantic*, *lexicon*). Click a card or press **Enter** to show it. Turn on **Auto-beam** to show high-confidence direct references without a click.
+- **Live Beam** (key `2`): press **Listen**. Detected verses appear as cards with confidence and type (*direct*, *context*, *keyword*, *semantic*, *lexicon*). Click a card or press **Enter** to show it. Turn on **Auto-beam** to show high-confidence direct references without a click. When singing is heard it suggests the song ("♪ Sounds like …"), checking your own songs (VerseVIEW imports included, Malayalam or Manglish) and the built-in hymn library.
 - Type a reference in any form in the quick box: `jn 3 16`, `യോഹ 3:16`, `യോഹന്നാൻ മൂന്നാം അധ്യായം പതിനാറാം വാക്യം`, `yohannan 3 16`. Press **Ctrl+Space** to switch to Malayalam typing (Mozhi).
 - **Songs** (key `3`): search in Malayalam, Manglish (`yahova idayan`) or English. Double-click to show the song. With **Follow** on and listening started, the slide moves along with the singing.
 
@@ -137,7 +137,7 @@ About 29,000 public-domain English hymns (from the export Hymnary.org gave to [O
 
 ### From VerseVIEW
 
-**Songs → ⤓ VerseVIEW** finds VerseVIEW's song library, old or new: `song/songs.db` (newer VerseVIEW) or `song/default.db` (older), in its app-data folder (Mac: `~/Library/Application Support/…VerseVIEW…/Local Store/song`, Windows: `%APPDATA%\VerseVIEW…\Local Store\song`) or inside the program itself. It imports every song with the Malayalam title, the second-language lines as the translation, a repeated slide as the chorus, author, key and tags. If they are not there it searches the rest of the computer (Documents, Desktop, Downloads, copies from another computer, exported .xml files) and imports what it finds. With Shift held it asks for the file instead: `songs.db`, `default.db` or a songs `.xml` exported from VerseVIEW. All of these also work with **Import** and drag and drop. A freshly installed VerseVIEW may need to be opened once before it has a song library.
+**Songs → ⤓ VerseVIEW** finds VerseVIEW's song library, old or new: `song/songs.db` (newer VerseVIEW) or `song/default.db` (older), in its app-data folder (Mac: `~/Library/Application Support/…VerseVIEW…/Local Store/song`, Windows: `%APPDATA%\VerseVIEW…\Local Store\song`) or inside the program itself. It imports every song with the Malayalam title, the second-language lines as the translation, a repeated slide as the chorus, author, key and tags. If they are not there it searches the rest of the computer (Documents, Desktop, Downloads, copies from another computer, exported .xml files) and imports what it finds. With Shift held it asks for the file instead: `songs.db`, `default.db` or a songs `.xml` exported from VerseVIEW. All of these also work with **Import** and drag and drop. A freshly installed VerseVIEW may need to be opened once before it has a song library. Each song keeps its VerseVIEW song number: type the number (`245` or `#245`) in any song search to find it.
 
 ### Add many songs at once
 

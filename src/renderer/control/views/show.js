@@ -378,7 +378,7 @@ export function mount(el, c) {
     const songs = searchSongs(ctx.songs, q(), ctx.songKeys, 300);
     const list = h('div', { class: 'dlist' });
     songs.forEach((s, i) => list.append(dragItem(h('div', { class: 'drow', 'data-first': i === 0 ? '' : null, onclick: () => openItem({ id: `song:${s.id}`, type: 'song', songId: s.id }), ondblclick: () => openItem({ id: `song:${s.id}`, type: 'song', songId: s.id }, true) },
-      h('span', { class: 'tx ml' }, s.title), s.language === 'ml' ? h('span', { class: 'badge ml' }, 'മല') : null, h('span', { class: 'dim small' }, s.author || ''),
+      s.number ? h('span', { class: 'song-no' }, s.number) : null, h('span', { class: 'tx ml' }, s.title), s.language === 'ml' ? h('span', { class: 'badge ml' }, 'മല') : null, h('span', { class: 'dim small' }, s.author || ''),
       h('button', { class: 'small ghost', title: 'Add to project', onclick: (e) => { e.stopPropagation(); addToProject({ type: 'song', songId: s.id }); } }, '+')), { type: 'song', songId: s.id })));
     if (!songs.length) list.append(h('div', { class: 'empty' }, q() ? 'None of your own songs match. Built-in hymns are listed below; for Malayalam try Manglish, e.g. “yahova idayan”.' : 'No songs yet. Import them in the Songs tab.'));
     // built-in hymns: picking one adds it to your songs, then opens it like any other song

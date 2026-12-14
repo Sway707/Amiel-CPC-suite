@@ -279,10 +279,10 @@ test('VerseVIEW song database (song/default.db) imports every song', async () =>
   const SQL = await initSqlJs();
   const db = new SQL.Database();
   db.run('CREATE TABLE sm (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT, cat TEXT, font TEXT, font2 TEXT, timestamp TEXT, yvideo TEXT, bkgndfname TEXT, key TEXT, copy TEXT, notes TEXT, lyrics TEXT, lyrics2 TEXT, title2 TEXT, tags TEXT, slideseq TEXT, rating INTEGER, chordsavailable Boolean, usagecount INTEGER, subcat TEXT)');
-  const ins = db.prepare('INSERT INTO sm (name, cat, key, copy, lyrics, lyrics2, title2, tags) VALUES (?,?,?,?,?,?,?,?)');
-  ins.run([VV_ML.name, 'Malayalam', 'G', 'Traditional', VV_ML.lyrics, VV_ML.lyrics2, VV_ML.title2, 'WORSHIP']);
-  ins.run(['Amazing Grace', 'English', 'G', 'Public domain', 'Amazing grace how sweet the sound<br>That saved a wretch like me<slide>Twas grace that taught my heart to fear<br>And grace my fears relieved<slide>', '', '', '']);
-  for (let i = 0; i < 300; i++) ins.run([`Song ${i}`, 'English', '', '', `Line one of song ${i}<br>Line two<slide>Second slide ${i}<slide>`, '', '', '']);
+  const ins = db.prepare('INSERT INTO sm (name, cat, key, copy, lyrics, lyrics2, title2, tags, subcat) VALUES (?,?,?,?,?,?,?,?,?)');
+  ins.run([VV_ML.name, 'Malayalam', 'G', 'Traditional', VV_ML.lyrics, VV_ML.lyrics2, VV_ML.title2, 'WORSHIP', '245']);
+  ins.run(['Amazing Grace', 'English', 'G', 'Public domain', 'Amazing grace how sweet the sound<br>That saved a wretch like me<slide>Twas grace that taught my heart to fear<br>And grace my fears relieved<slide>', '', '', '', 'Hymns']);
+  for (let i = 0; i < 300; i++) ins.run([`Song ${i}`, 'English', '', '', `Line one of song ${i}<br>Line two<slide>Second slide ${i}<slide>`, '', '', '', '']);
   ins.free();
   const dir = fs.mkdtempSync(path.join(tmp, 'vv-'));
   const file = path.join(dir, 'default.db');
@@ -294,7 +294,12 @@ test('VerseVIEW song database (song/default.db) imports every song', async () =>
   const ml = r.songs.find((s) => s.altTitle === 'Yeshuve nin sneham');
   assert.equal(ml.language, 'ml');
   assert.ok(ml.translation.c);
+  assert.equal(ml.number, '245', 'the VerseVIEW song number');
+  assert.ok(!ml.tags.includes('245'));
   assert.equal(r.songs.find((s) => s.title === 'Amazing Grace').sections.length, 2);
+  assert.equal(r.songs.find((s) => s.title === 'Amazing Grace').number, '');
+  assert.equal(searchSongs(r.songs, '245')[0], ml, 'found by its number');
+  assert.equal(searchSongs(r.songs, '#245')[0], ml);
 });
 
 test('VerseVIEW XML song export imports every song', async () => {
@@ -353,12 +358,12 @@ test('newer VerseVIEW song database (song/songs.db, JSON lyrics) imports every s
   const SQL = await initSqlJs();
   const db = new SQL.Database();
   db.run(`CREATE TABLE songs (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, title TEXT, serial INTEGER, category TEXT, tags TEXT, lyrics TEXT, youtube TEXT, author TEXT, notes TEXT, copyright TEXT, sequence TEXT, chords TEXT, key TEXT, bpm INTEGER, timestamp INTEGER)`);
-  const ins = db.prepare('INSERT INTO songs (name, title, category, tags, lyrics, author, copyright, key) VALUES (?,?,?,?,?,?,?,?)');
+  const ins = db.prepare('INSERT INTO songs (name, title, category, tags, lyrics, author, copyright, key, serial) VALUES (?,?,?,?,?,?,?,?,?)');
   ins.run(['Yeshuve ninte sneham', 'യേശുവേ നിൻ സ്നേഹം', 'Malayalam', JSON.stringify(['Worship', 'Love']),
     JSON.stringify([{ font: 'Noto Sans Malayalam', slides: ['1. യേശുവേ നിൻ സ്നേഹം\nഎത്ര വലിയത്', 'ഹല്ലേലൂയ്യാ പാടും\nഞാൻ എന്നും', '2. ക്രൂശിൽ നീ ചിന്തിയ\nരക്തം മതി', 'ഹല്ലേലൂയ്യാ പാടും\nഞാൻ എന്നും'] },
       { font: 'Arial', slides: ['Yeshuve nin sneham\nethra valiyathu', 'Halleluya paadum\nnjan ennum', 'Krooshil nee chinthiya\nraktham mathi', 'Halleluya paadum\nnjan ennum'] }]),
-    'Traditional', 'Public domain', 'G']);
-  ins.run(['Blessed Assurance', '', 'English', '[]', JSON.stringify([{ font: '', slides: ['Blessed assurance, Jesus is mine', 'This is my story, this is my song'] }, { font: '', slides: [] }]), 'Fanny Crosby', '', '']);
+    'Traditional', 'Public domain', 'G', 1032]);
+  ins.run(['Blessed Assurance', '', 'English', '[]', JSON.stringify([{ font: '', slides: ['Blessed assurance, Jesus is mine', 'This is my story, this is my song'] }, { font: '', slides: [] }]), 'Fanny Crosby', '', '', null]);
   ins.free();
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'vv2-'));
   const file = path.join(dir, 'songs.db');
@@ -373,6 +378,9 @@ test('newer VerseVIEW song database (song/songs.db, JSON lyrics) imports every s
   assert.equal(s.author, 'Traditional');
   assert.deepEqual(s.tags.slice(0, 3), ['Malayalam', 'Worship', 'Love']);
   assert.equal(r.songs[1].author, 'Fanny Crosby');
+  assert.equal(s.number, '1032');
+  assert.equal(r.songs[1].number, '');
+  assert.equal(searchSongs(r.songs, '1032')[0], s);
 });
 
 test('finds the newer songs.db on a Mac, in the app’s storage or inside the .app', () => {
@@ -403,4 +411,13 @@ test('searches the whole home folder for VerseVIEW songs, skipping system folder
   assert.ok(seen.at(-1).done && r.dirs > 5);
   const stop = await deepFindVerseView({ home, platform: 'darwin', env: {}, signal: { aborted: true } });
   assert.equal(stop.canceled, true);
+});
+
+test('a song is recognised from its words in either language (Malayalam lyrics, Manglish lines)', async () => {
+  const { identifySong } = await import('../src/shared/songs.js');
+  const ml = newSong({ title: 'Yeshuve', sections: [{ id: 'v1', type: 'verse', lines: ['യേശുവേ നിൻ സ്നേഹം', 'എത്ര വലിയത്'] }],
+    translation: { v1: ['Krooshil nee chinthiya raktham mathi', 'ente paapam pokkuvan ninte raktham mathi'] } });
+  const other = newSong({ title: 'Other', sections: [{ id: 'v1', type: 'verse', lines: ['Blessed assurance Jesus is mine'] }] });
+  const [m] = identifySong([other, ml], 'krooshil nee chinthiya raktham mathi ente paapam pokkuvan');
+  assert.equal(m?.song, ml);
 });

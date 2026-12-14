@@ -29,3 +29,19 @@ test('every hymn turns into a song with words', () => {
     assert.ok(s.order.every((id) => s.sections.some((x) => x.id === id)), `order of hymn ${i}`);
   }
 });
+
+test('Live Beam recognises a hymn from what is sung, even with mistakes in the hearing', async () => {
+  const { identifyHymns } = await import('../src/main/hymns.js');
+  const heard = 'amazing grace how sweet the sound that saved a wretch like me i once was lost but now am found was blind but now i see';
+  const [top] = await identifyHymns(FILE, heard);
+  assert.ok(top && /amazing grace/i.test(top.title), JSON.stringify(top));
+  // speech recognition gets words wrong; the verse in the middle of a song still counts
+  const [b] = await identifyHymns(FILE, 'this is my story this is my song praising my saviour all the day long this is my story this is my song');
+  assert.ok(b && /blessed assurance/i.test(b.title), JSON.stringify(b));
+  const t0 = Date.now();
+  const [w] = await identifyHymns(FILE, 'when peace like a river attendeth my way when sorrows like sea billows roll whatever my lot');
+  assert.ok(w && /peace, like a river/i.test(w.first), JSON.stringify(w));
+  assert.ok(Date.now() - t0 < 300, `fast once warmed up (${Date.now() - t0} ms)`);
+  assert.deepEqual(await identifyHymns(FILE, 'good morning everyone please take your seats we will begin the service shortly today'), []);
+  assert.deepEqual(await identifyHymns(FILE, 'hello'), []);
+});

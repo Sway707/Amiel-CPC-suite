@@ -11,7 +11,7 @@ let keys = new Map();
 
 export function mount(el, c) {
   ctx = c; h = c.h; t = c.t; keys = ctx.songKeys || keys;
-  const search = h('input', { type: 'search', class: 'ml', placeholder: `${t('search')}: yeshuve · യേശുവേ · amazing grace · CCLI #`, value: query });
+  const search = h('input', { type: 'search', class: 'ml', placeholder: `${t('search')}: yeshuve · യേശുവേ · amazing grace · song no. · CCLI #`, value: query });
   const count = h('span', { class: 'muted', style: { fontSize: '12px' } });
   const list = h('div', { class: 'list scroll' });
   const editor = h('div', { class: 'scroll' });
@@ -54,6 +54,7 @@ export function mount(el, c) {
     for (const s of res) {
       const first = s.sections?.[0]?.lines?.[0] || '';
       list.append(h('div', { class: 'it' + (selected?.id === s.id ? ' sel' : ''), onclick: () => select(s), ondblclick: () => present(s) },
+        s.number ? h('span', { class: 'song-no', title: 'Song number (search by typing it)' }, s.number) : null,
         h('div', { class: 'grow' }, h('div', { class: 't1 ml' }, s.title), h('div', { class: 't2 ml' }, first)),
         s.language === 'ml' ? h('span', { class: 'badge ml' }, 'മല') : s.language === 'mixed' ? h('span', { class: 'badge ml' }, 'മല+En') : null));
     }
@@ -181,7 +182,7 @@ export function mount(el, c) {
   async function report(r) {
     if (!r) return;
     await ctx.refreshSongs(); drawList();
-    ctx.toast(`Imported ${r.added} song${r.added === 1 ? '' : 's'}${r.files > 1 ? ` from ${r.files} files` : ''}${r.skipped ? `, ${r.skipped} duplicates skipped` : ''}`);
+    ctx.toast(`Imported ${r.added} song${r.added === 1 ? '' : 's'}${r.files > 1 ? ` from ${r.files} files` : ''}${r.skipped ? `, ${r.skipped} duplicates skipped` : ''}${r.numbered ? `, song numbers added to ${r.numbered}` : ''}`);
     if (r.warnings?.length) setTimeout(() => ctx.toast(r.warnings.slice(0, 3).join(' · '), true), 2700);
   }
 
@@ -194,6 +195,7 @@ export function mount(el, c) {
       title: h('input', { type: 'text', class: 'ml', value: s.title }),
       author: h('input', { type: 'text', class: 'ml', value: s.author }),
       ccli: h('input', { type: 'text', value: s.ccli || '' }),
+      number: h('input', { type: 'text', value: s.number || '', placeholder: 'e.g. 245', title: 'The song’s number in VerseVIEW or your songbook. Type it in the search box to find the song.' }),
       key: h('input', { type: 'text', value: s.key || '' }),
       copyright: h('input', { type: 'text', value: s.copyright || '' }),
       lyrics: h('textarea', { class: 'lyrics', rows: 16, value: lyricsToText(s, s.language === 'ml' ? 'ml' : 'en') }),
@@ -211,7 +213,7 @@ export function mount(el, c) {
       const sections = parseLyrics(f.lyrics.value);
       let order = f.order.value.trim().toLowerCase().split(/[\s,]+/).filter((id) => sections.some((x) => x.id === id));
       if (!order.length) order = defaultOrder(sections);
-      return { ...s, title: f.title.value.trim() || 'Untitled', author: f.author.value, ccli: f.ccli.value.trim(), key: f.key.value, copyright: f.copyright.value, sections, order, linesPerSlide: +f.per.value };
+      return { ...s, title: f.title.value.trim() || 'Untitled', author: f.author.value, ccli: f.ccli.value.trim(), number: f.number.value.trim().replace(/^#/, ''), key: f.key.value, copyright: f.copyright.value, sections, order, linesPerSlide: +f.per.value };
     };
     const refresh = () => {
       const tmp = newSong(collect());
@@ -276,7 +278,7 @@ export function mount(el, c) {
         selected._hymn ? null : h('button', { class: 'danger', onclick: del }, t('delete'))),
       selected._hymn ? h('div', { class: 'muted', style: { fontSize: '12px', margin: '4px 0 8px' } }, 'From the built-in hymn library (public domain, courtesy of ', h('a', { href: 'https://hymnary.org', target: '_blank' }, 'Hymnary.org'), '). Present it straight away, or add it to your songs to edit and keep it.') : null,
       h('div', { class: 'split' }, h('div', {}, h('label', {}, t('title')), f.title), h('div', {}, h('label', {}, t('author')), f.author)),
-      h('div', { class: 'row' }, h('div', { class: 'grow' }, h('label', {}, 'CCLI #'), f.ccli), h('div', { class: 'grow' }, h('label', {}, 'Key'), f.key), h('div', { style: { flex: '2' } }, h('label', {}, 'Copyright'), f.copyright)),
+      h('div', { class: 'row' }, h('div', { class: 'grow' }, h('label', {}, 'Song no.'), f.number), h('div', { class: 'grow' }, h('label', {}, 'CCLI #'), f.ccli), h('div', { class: 'grow' }, h('label', {}, 'Key'), f.key), h('div', { style: { flex: '2' } }, h('label', {}, 'Copyright'), f.copyright)),
       h('label', {}, `${t('lyrics')} — label sections with Verse 1 / Chorus / Bridge, or ചരണം 1 / പല്ലവി / അനുപല്ലവി; separate with blank lines`),
       f.lyrics,
       h('div', { class: 'row' }, h('div', { class: 'grow' }, h('label', {}, `${t('order')} (e.g. v1 c v2 c b c — leave empty for automatic)`), f.order), h('div', { style: { width: '200px' } }, h('label', {}, 'Slides'), f.per)),

@@ -5,6 +5,17 @@
 
 export const CHANGELOG = [
   {
+    version: '15.0.0',
+    date: '2026-12-14',
+    title: 'Song numbers, and Live Beam knows every song',
+    tag: 'v15.0.0',
+    notes: [
+      'Songs imported from VerseVIEW keep their VerseVIEW song number. Type the number (e.g. 245 or #245) in any song search to find it straight away; the number shows next to the song. Songs you imported before get their numbers when you import VerseVIEW again.',
+      'You can give any song a number yourself in the song editor (“Song no.”).',
+      'When Live Beam hears singing, it now checks all your songs – VerseVIEW songs included, in Malayalam or Manglish – and the 29,000 built-in hymns, and offers “♪ Sounds like …”. Clicking a hymn adds it to your songs and puts it in preview.',
+    ],
+  },
+  {
     version: '14.0.0',
     date: '2026-12-14',
     title: 'Deepam finds VerseVIEW’s songs for you',

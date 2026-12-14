@@ -131,6 +131,7 @@ export function newSong(fields = {}) {
     author: fields.author || '',
     copyright: fields.copyright || '',
     ccli: fields.ccli || '',
+    number: fields.number != null && fields.number !== '' ? String(fields.number) : '', // the song's number in a songbook or in VerseVIEW
     key: fields.key || '',
     tempo: fields.tempo || '',
     tags: fields.tags || [],
@@ -200,12 +201,15 @@ export function searchSongs(songs, query, keys = new Map(), limit = 200) {
   const qk = phoneticKey(q);
   const qr = normalizeMl(q).toLowerCase();
   const res = [];
+  // "123" or "#123": the song's number (VerseVIEW / songbook), shown first
+  const num = /^#?\s*(\d{1,6})$/.exec(q)?.[1];
   for (const s of songs) {
     const kid = `${s.id}@${s.updated || 0}`;
     let k = keys.get(kid);
     if (!k) { k = songSearchKey(s); keys.set(kid, k); }
     let score = 0;
-    if (s.ccli && s.ccli === q) score = 100;
+    if (num && s.number && String(+s.number) === String(+num)) score = 120;
+    if (s.ccli && s.ccli === q) score = Math.max(score, 100);
     if (k.title.startsWith(qk)) score = Math.max(score, 50);
     else if (k.title.includes(qk)) score = Math.max(score, 35);
     if (k.raw.includes(qr)) score = Math.max(score, 30);
@@ -281,7 +285,11 @@ export class SongFollower {
   }
 }
 
-export function songTrigrams(s) { return trigrams(phoneticKey((s.sections || []).map((x) => x.lines.join(' ')).join(' '))); }
+export function songTrigrams(s) {
+  // the lyrics plus any second-language lines (e.g. Manglish under Malayalam), so either can be recognised
+  const tr = Object.values(s.translation || {}).flat().join(' ');
+  return trigrams(phoneticKey(`${(s.sections || []).map((x) => x.lines.join(' ')).join(' ')} ${tr}`));
+}
 
 /** Which song from the library is being sung? Returns [{song, score}] best first. */
 export function identifySong(songs, recentText, keys = new Map(), limit = 3) {

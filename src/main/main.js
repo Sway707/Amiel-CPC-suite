@@ -9,7 +9,7 @@ import { LiveServer } from './server.js';
 import { importFile, IMPORT_FILTERS, listSongFiles, isVerseViewFile } from './importers/index.js';
 import { findVerseViewDbs, deepFindVerseView } from './importers/verseview.js';
 import { searchOnline, fetchOnline } from './online.js';
-import { searchHymns, hymnSong, hymnCount } from './hymns.js';
+import { searchHymns, hymnSong, hymnCount, identifyHymns } from './hymns.js';
 import { formatLyrics } from '../shared/lyricsformat.js';
 import { openBrowser } from './websearch.js';
 import { cloudTranscribe, CLOUD_DEFAULTS, SPEECH_PROVIDERS } from './cloudasr.js';
@@ -341,6 +341,7 @@ function ipc() {
   // Built-in hymn library
   h('hymns:count', () => hymnCount(HYMNS_FILE()));
   h('hymns:search', (q, limit) => searchHymns(HYMNS_FILE(), q, limit));
+  h('hymns:identify', (text, limit) => identifyHymns(HYMNS_FILE(), text, limit));
   h('hymns:get', (i) => hymnSong(HYMNS_FILE(), i));
   h('hymns:add', (list) => addSongs([].concat(list).map((i) => hymnSong(HYMNS_FILE(), i)).filter(Boolean).map((s) => ({ ...s, id: undefined }))));
   // "Add many songs at once": a list of titles → the hymn library first, then the internet
@@ -521,7 +522,8 @@ async function importPaths(paths) {
   }
   const songs = store.get('songs', []);
   const keyOf = (s) => `${s.title.trim().toLowerCase()}|${(s.sections[0]?.lines[0] || '').trim().toLowerCase()}`;
-  const existing = new Set(songs.map(keyOf));
+  const existing = new Map(songs.map((s) => [keyOf(s), s]));
+  let numbered = 0;
   let added = 0, skipped = 0, lastSent = 0;
   const warnings = [];
   const progress = (done, file) => {
@@ -536,8 +538,13 @@ async function importPaths(paths) {
     if (files.length < 50 || r.songs.length) warnings.push(...r.warnings);
     for (const s of r.songs) {
       const key = keyOf(s);
-      if (existing.has(key)) { skipped++; continue; }
-      existing.add(key);
+      const had = existing.get(key);
+      if (had) {
+        // already there: bring in its number if it had none (songs imported before numbers were read)
+        if (s.number && !had.number) { had.number = s.number; had.updated = Date.now(); numbered++; }
+        skipped++; continue;
+      }
+      existing.set(key, s);
       songs.push(s);
       added++;
     }
@@ -547,7 +554,7 @@ async function importPaths(paths) {
   progress(files.length, '');
   store.set('songs', songs);
   if (added > 500) store.flush('songs');
-  return { added, skipped, files: files.length, warnings: warnings.slice(0, 200) };
+  return { added, skipped, numbered, files: files.length, warnings: warnings.slice(0, 200) };
 }
 
 // QR codes for overlays (offering / UPI links, livestream, website), made once when the overlay is saved
