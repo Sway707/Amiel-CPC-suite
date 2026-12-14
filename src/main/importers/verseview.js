@@ -1,4 +1,4 @@
-// VerseVIEW songs: its song database (song/default.db, table "sm") and its XML song exports
+// VerseVIEW songs: its song database (older song/default.db, table "sm"; newer song/songs.db, table "songs") and its XML song exports
 // (<songDB><type>XMLsong</type><song>…</song></songDB>). In both, a song's slides are joined
 // with the marker "<slide>", lines may be separated by <br>, and a second language (often the
 // Malayalam song in English letters, or an English translation) is in lyrics2 / <slide2>.
@@ -83,22 +83,43 @@ export function importVerseViewXml(text) {
   return out;
 }
 
-/** Is this SQLite database VerseVIEW's (a table "sm" with name and lyrics)? */
+/** Is this SQLite database VerseVIEW's? Older versions: table "sm"; newer versions (song/songs.db): table "songs". */
 export function isVerseViewDb(db) {
-  const cols = db.exec("PRAGMA table_info(sm)")[0]?.values.map((r) => r[1]) || [];
-  return cols.includes('name') && cols.some((c) => /^lyrics/.test(c));
+  const colsOf = (t) => db.exec(`PRAGMA table_info(${t})`)[0]?.values.map((r) => r[1]) || [];
+  const sm = colsOf('sm'), songs = colsOf('songs');
+  return (sm.includes('name') && sm.some((c) => /^lyrics/.test(c))) || (songs.includes('name') && songs.includes('lyrics'));
 }
+
+const json = (v, fallback) => { try { const x = JSON.parse(v); return x ?? fallback; } catch { return fallback; } };
 
 /** VerseVIEW song database (sql.js Database) → songs. Columns differ between versions, so only those present are read. */
 export function importVerseViewDb(db) {
-  const cols = db.exec("PRAGMA table_info(sm)")[0]?.values.map((r) => r[1]) || [];
-  const want = ['name', 'title2', 'lyrics', 'lyrics2', 'copy', 'key', 'tags', 'cat', 'subcat'].filter((c) => cols.includes(c));
-  const res = db.exec(`SELECT ${want.join(',')} FROM sm`)[0];
   const out = [];
-  for (const row of res?.values || []) {
-    const rec = Object.fromEntries(want.map((c, i) => [c, row[i]]));
-    const s = verseViewSong({ ...rec, name2: rec.title2 });
-    if (s) out.push(s);
+  const colsOf = (t) => db.exec(`PRAGMA table_info(${t})`)[0]?.values.map((r) => r[1]) || [];
+  // older VerseVIEW: lyrics are "<slide>"-joined text, a second language in lyrics2
+  const sm = colsOf('sm');
+  if (sm.includes('name')) {
+    const want = ['name', 'title2', 'lyrics', 'lyrics2', 'copy', 'key', 'tags', 'cat', 'subcat'].filter((c) => sm.includes(c));
+    for (const row of db.exec(`SELECT ${want.join(',')} FROM sm`)[0]?.values || []) {
+      const rec = Object.fromEntries(want.map((c, i) => [c, row[i]]));
+      const s = verseViewSong({ ...rec, name2: rec.title2 });
+      if (s) out.push(s);
+    }
+  }
+  // newer VerseVIEW: lyrics are JSON [{ font, slides: [...] }, { font, slides: [...] }] (second language second),
+  // tags a JSON list, the song's own-language title in "title"
+  const sg = colsOf('songs');
+  if (sg.includes('name') && sg.includes('lyrics')) {
+    const want = ['name', 'title', 'lyrics', 'author', 'copyright', 'key', 'tags', 'category'].filter((c) => sg.includes(c));
+    for (const row of db.exec(`SELECT ${want.join(',')} FROM songs`)[0]?.values || []) {
+      const rec = Object.fromEntries(want.map((c, i) => [c, row[i]]));
+      const parts = json(rec.lyrics, null);
+      const slides = (i) => (Array.isArray(parts) ? parts[i]?.slides || [] : []).map((x) => String(x ?? '').replace(/\n/g, '<br>')).join('<slide>');
+      const lyrics = Array.isArray(parts) ? slides(0) : String(rec.lyrics || '');
+      const tags = json(rec.tags, String(rec.tags || '').split(','));
+      const s = verseViewSong({ name: rec.name, name2: rec.title, lyrics, lyrics2: Array.isArray(parts) ? slides(1) : '', copy: rec.copyright, key: rec.key, cat: rec.category, tags: (Array.isArray(tags) ? tags : []).join(',') });
+      if (s) { if (rec.author && rec.author !== 'null') s.author = String(rec.author); out.push(s); }
+    }
   }
   return out;
 }
@@ -108,30 +129,31 @@ export function importVerseViewDb(db) {
  * "Local Store") and the one that came with the program. Newest and biggest first.
  */
 export function findVerseViewDbs({ home = os.homedir(), env = process.env, platform = process.platform } = {}) {
-  const roots = [];
   const ls = (d) => { try { return fs.readdirSync(d, { withFileTypes: true }); } catch { return []; } };
   const vv = (n) => /verse\s*view/i.test(n);
   const storeDirs = platform === 'win32'
-    ? [env.APPDATA || path.join(home, 'AppData', 'Roaming')]
-    : platform === 'darwin' ? [path.join(home, 'Library', 'Application Support'), path.join(home, 'Library', 'Preferences')] : [path.join(home, '.appdata'), path.join(home, '.config')];
-  for (const d of storeDirs) {
-    for (const e of ls(d)) {
-      if (!e.isDirectory() || !vv(e.name)) continue;
-      roots.push(path.join(d, e.name, 'Local Store', 'song', 'default.db'));
-      // AIR puts a publisher id after the name, e.g. VerseVIEW.ABCD1234…
-      for (const x of ls(path.join(d, e.name))) if (x.isDirectory()) roots.push(path.join(d, e.name, x.name, 'song', 'default.db'));
-    }
-  }
+    ? [env.APPDATA || path.join(home, 'AppData', 'Roaming'), env.LOCALAPPDATA || path.join(home, 'AppData', 'Local')]
+    : platform === 'darwin'
+      ? [path.join(home, 'Library', 'Application Support'), path.join(home, 'Library', 'Preferences'), path.join(home, 'Library', 'Containers'), path.join(home, 'Documents')]
+      : [path.join(home, '.appdata'), path.join(home, '.config'), path.join(home, '.local', 'share')];
   const programDirs = platform === 'win32'
     ? [env.ProgramFiles, env['ProgramFiles(x86)'], env.LOCALAPPDATA && path.join(env.LOCALAPPDATA, 'Programs')].filter(Boolean)
-    : platform === 'darwin' ? ['/Applications', path.join(home, 'Applications')] : [];
-  for (const d of programDirs) {
-    for (const e of ls(d)) {
-      if (!vv(e.name)) continue;
-      roots.push(path.join(d, e.name, 'song', 'default.db'));
-      roots.push(path.join(d, e.name, 'Contents', 'Resources', 'song', 'default.db'));
+    : platform === 'darwin' ? ['/Applications', path.join(home, 'Applications'), path.join(home, 'Downloads'), path.join(home, 'Desktop')] : [];
+  // VerseVIEW keeps songs in song/default.db (older) or song/songs.db (newer), inside its own folder
+  // ("Local Store" for the user's copy, or inside the program / .app for the starter songs).
+  // Look through every VerseVIEW folder a few levels deep rather than guess the exact path.
+  const found = new Map();
+  let budget = 20000;
+  const walk = (dir, depth) => {
+    for (const e of ls(dir)) {
+      if (--budget < 0) return;
+      const p = path.join(dir, e.name);
+      if (e.isFile() && /^(default|songs)\.db$/i.test(e.name) && /^song$/i.test(path.basename(dir))) found.set(p, true);
+      else if (e.isDirectory() && depth > 0 && !/^(node_modules|\.git|Frameworks|_CodeSignature|locales)$/.test(e.name)) walk(p, depth - 1);
     }
-  }
-  const found = [...new Set(roots)].map((p) => { try { const st = fs.statSync(p); return st.isFile() ? { path: p, size: st.size, mtime: st.mtimeMs } : null; } catch { return null; } }).filter(Boolean);
-  return found.sort((a, b) => b.size - a.size || b.mtime - a.mtime);
+  };
+  for (const d of [...storeDirs, ...programDirs]) for (const e of ls(d)) if (vv(e.name)) walk(path.join(d, e.name), 7);
+  const files = [...found.keys()].map((p) => { try { const st = fs.statSync(p); return st.isFile() ? { path: p, size: st.size, mtime: st.mtimeMs, user: /Local Store|Application Support|AppData|\.config/i.test(p) } : null; } catch { return null; } }).filter(Boolean);
+  // the user's own songs first (they include anything added), then the biggest and newest
+  return files.sort((a, b) => b.user - a.user || b.size - a.size || b.mtime - a.mtime).map(({ user, ...f }) => f);
 }

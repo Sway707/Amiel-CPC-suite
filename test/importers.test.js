@@ -347,3 +347,39 @@ test('finds VerseVIEW song databases where the program keeps them', () => {
   fs.mkdirSync(path.dirname(mac), { recursive: true }); fs.writeFileSync(mac, 'x');
   assert.deepEqual(findVerseViewDbs({ home, platform: 'darwin', env: {} }).map((f) => f.path), [mac]);
 });
+
+test('newer VerseVIEW song database (song/songs.db, JSON lyrics) imports every song', async () => {
+  const initSqlJs = require('sql.js');
+  const SQL = await initSqlJs();
+  const db = new SQL.Database();
+  db.run(`CREATE TABLE songs (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, title TEXT, serial INTEGER, category TEXT, tags TEXT, lyrics TEXT, youtube TEXT, author TEXT, notes TEXT, copyright TEXT, sequence TEXT, chords TEXT, key TEXT, bpm INTEGER, timestamp INTEGER)`);
+  const ins = db.prepare('INSERT INTO songs (name, title, category, tags, lyrics, author, copyright, key) VALUES (?,?,?,?,?,?,?,?)');
+  ins.run(['Yeshuve ninte sneham', 'യേശുവേ നിൻ സ്നേഹം', 'Malayalam', JSON.stringify(['Worship', 'Love']),
+    JSON.stringify([{ font: 'Noto Sans Malayalam', slides: ['1. യേശുവേ നിൻ സ്നേഹം\nഎത്ര വലിയത്', 'ഹല്ലേലൂയ്യാ പാടും\nഞാൻ എന്നും', '2. ക്രൂശിൽ നീ ചിന്തിയ\nരക്തം മതി', 'ഹല്ലേലൂയ്യാ പാടും\nഞാൻ എന്നും'] },
+      { font: 'Arial', slides: ['Yeshuve nin sneham\nethra valiyathu', 'Halleluya paadum\nnjan ennum', 'Krooshil nee chinthiya\nraktham mathi', 'Halleluya paadum\nnjan ennum'] }]),
+    'Traditional', 'Public domain', 'G']);
+  ins.run(['Blessed Assurance', '', 'English', '[]', JSON.stringify([{ font: '', slides: ['Blessed assurance, Jesus is mine', 'This is my story, this is my song'] }, { font: '', slides: [] }]), 'Fanny Crosby', '', '']);
+  ins.free();
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'vv2-'));
+  const file = path.join(dir, 'songs.db');
+  fs.writeFileSync(file, Buffer.from(db.export()));
+  const r = await importFile(file);
+  assert.deepEqual(r.songs.map((s) => s.title), ['Yeshuve ninte sneham', 'Blessed Assurance']);
+  const s = r.songs[0];
+  assert.equal(s.altTitle, 'യേശുവേ നിൻ സ്നേഹം');
+  assert.deepEqual(s.order, ['v1', 'c', 'v2', 'c']);
+  assert.deepEqual(s.sections.find((x) => x.id === 'c').lines, ['ഹല്ലേലൂയ്യാ പാടും', 'ഞാൻ എന്നും']);
+  assert.deepEqual(s.translation.v2, ['Krooshil nee chinthiya', 'raktham mathi']);
+  assert.equal(s.author, 'Traditional');
+  assert.deepEqual(s.tags.slice(0, 3), ['Malayalam', 'Worship', 'Love']);
+  assert.equal(r.songs[1].author, 'Fanny Crosby');
+});
+
+test('finds the newer songs.db on a Mac, in the app’s storage or inside the .app', () => {
+  const home = fs.mkdtempSync(path.join(tmp, 'mac-'));
+  const store = path.join(home, 'Library', 'Application Support', 'com.verseview.VerseVIEW', 'Local Store', 'song', 'songs.db');
+  const bundled = path.join(home, 'Applications', 'VerseVIEW.app', 'Contents', 'Resources', 'app', 'song', 'songs.db');
+  for (const [p, n] of [[store, 10], [bundled, 9000]]) { fs.mkdirSync(path.dirname(p), { recursive: true }); fs.writeFileSync(p, Buffer.alloc(n)); }
+  fs.writeFileSync(path.join(path.dirname(bundled), 'other.db'), 'x');
+  assert.deepEqual(findVerseViewDbs({ home, platform: 'darwin', env: {} }).map((f) => f.path), [store, bundled], 'the user’s own songs first');
+});

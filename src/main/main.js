@@ -303,8 +303,10 @@ function ipc() {
     let found = ask ? [] : findVerseViewDbs();
     if (!found.length) {
       const r = await dialog.showOpenDialog(controlWin, {
-        title: 'Choose VerseVIEW’s song database (song › default.db) or an exported songs .xml',
-        properties: ['openFile', 'multiSelections'],
+        title: 'Choose VerseVIEW’s song database (song › songs.db or default.db) or an exported songs .xml',
+        message: 'VerseVIEW’s songs are in a folder called “song”, inside VerseVIEW’s folder (Application Support on a Mac, AppData on Windows).',
+        defaultPath: process.platform === 'darwin' ? path.join(app.getPath('home'), 'Library', 'Application Support') : process.platform === 'win32' ? app.getPath('appData') : undefined,
+        properties: ['openFile', 'multiSelections', 'showHiddenFiles'],
         filters: [{ name: 'VerseVIEW songs', extensions: ['db', 'xml'] }, { name: 'All files', extensions: ['*'] }],
       });
       if (r.canceled) return { added: 0, skipped: 0, warnings: [], canceled: true };

@@ -5,6 +5,17 @@
 
 export const CHANGELOG = [
   {
+    version: '13.0.0',
+    date: '2026-12-14',
+    title: 'Songs from the newest VerseVIEW',
+    tag: 'v13.0.0',
+    notes: [
+      'Songs → ⤓ VerseVIEW now finds and reads the song library of newer VerseVIEW versions (song › songs.db) as well as older ones (song › default.db), on Mac and Windows, with the Malayalam title, the second-language lines, author, key and tags.',
+      'It looks through every VerseVIEW folder on the computer, including the app itself in Applications, so a freshly installed VerseVIEW is found too.',
+      'If it still can’t find the songs, the file window opens where VerseVIEW keeps its data and shows hidden folders, so the file is easy to pick.',
+    ],
+  },
+  {
     version: '12.0.0',
     date: '2026-12-14',
     title: 'Tools that other presentation programs have',
