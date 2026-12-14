@@ -1,7 +1,7 @@
 // Settings: displays & outputs, theme, speech, detection, songs, remote, AI, language, backup.
 import { THEME_PRESETS, FONT_STACKS, DEFAULT_THEME } from '../../../shared/render.js';
 import { debounce } from './util.js';
-import { ACCENTS, WALLPAPERS, UI_DEFAULTS, uiOf } from '../appearance.js';
+import { ACCENTS, WALLPAPERS, UI_DEFAULTS, uiOf, THEMES, LAYOUTS, themePatch, colorsPatch } from '../appearance.js';
 
 export const id = 'settings';
 export const icon = '⚙';
@@ -57,24 +57,63 @@ export function mount(el, c) {
     };
     const custom = h('input', { type: 'color', value: ui.accent, title: 'Any colour' });
     custom.addEventListener('input', () => setUiSoon({ accent: custom.value }));
+    // a small picture of each theme: menu, panels, a card and the lamp colour
+    const themeCard = (id) => {
+      const th = THEMES[id], v = { bg: '#0e0d17', panel: '#15141f', panel2: '#1d1b2b', line: '#2a2738', ink: '#ece8f4', muted: '#9a93ad', 'nav-bg': '#110f1c', ...th.vars };
+      const glassBg = id === 'glass' ? WALLPAPERS.dusk.css : v.bg;
+      const isDesign = ui.theme === id && !ui.colors, isColors = ui.colors === id && ui.theme !== id;
+      return h('div', { class: 'th-card' + (isDesign || (ui.theme === id && ui.colors === id) ? ' on' : '') + (isColors ? ' colors-on' : ''), title: th.about, tabindex: 0, role: 'button', onclick: () => setUi(themePatch(id, true)), onkeydown: (e) => { if (e.key === 'Enter') setUi(themePatch(id, true)); } },
+        h('div', { class: 'th-pic', style: { background: glassBg, borderColor: v.line } },
+          h('i', { class: 'th-nav', style: { background: id === 'glass' ? 'rgba(16,15,26,.55)' : v['nav-bg'], borderColor: v.line } }, h('b', { style: { background: th.accent } }), h('b', { style: { background: v.muted } }), h('b', { style: { background: v.muted } })),
+          h('i', { class: 'th-main' }, h('s', { style: { background: id === 'glass' ? 'rgba(255,255,255,.07)' : v.panel2, borderColor: v.line } }), h('s', { style: { background: id === 'glass' ? 'rgba(255,255,255,.07)' : v.panel2, borderColor: v.line } }), h('u', { style: { background: th.accent } })),
+          h('i', { class: 'th-mon', style: { background: id === 'glass' ? 'rgba(16,15,26,.55)' : v.panel, borderColor: v.line } }, h('s'), h('s', { style: { outline: '1.5px solid #e5534b' } }))),
+        h('div', { class: 'th-name' }, th.label, h('span', { class: 'th-ver' }, th.since === '11' ? 'new' : `v${th.since}`)),
+        h('div', { class: 'th-about' }, th.about),
+        h('div', { class: 'th-acts' },
+          h('button', { class: 'small' + (isDesign ? ' primary' : ''), title: 'Colours, design and layout', onclick: (e) => { e.stopPropagation(); setUi(themePatch(id, true)); } }, isDesign ? '✓ In use' : 'Use this look'),
+          h('button', { class: 'small ghost' + (isColors ? ' on' : ''), title: 'Only these colours; keep your current design and layout', onclick: (e) => { e.stopPropagation(); setUi(colorsPatch(id)); } }, isColors ? '✓ Colours only' : 'Colours only')));
+    };
+    const layoutCard = (id) => {
+      const l = LAYOUTS[id];
+      const pic = {
+        guided: [h('i', { class: 'ly-side wide' }, h('b'), h('b'), h('b'), h('b'), h('b')), h('i', { class: 'ly-body' })],
+        top: [h('i', { class: 'ly-top' }, h('b'), h('b'), h('b'), h('b')), h('i', { class: 'ly-body' })],
+        icons: [h('i', { class: 'ly-side thin' }, h('b'), h('b'), h('b'), h('b'), h('b')), h('i', { class: 'ly-body' })],
+        rail: [h('i', { class: 'ly-side' }, h('b'), h('b'), h('b'), h('b'), h('b')), h('i', { class: 'ly-body' })],
+      }[id];
+      return h('button', { class: 'th-card ly' + (ui.layout === id ? ' on' : ''), title: l.about, onclick: () => setUi({ layout: id }) },
+        h('div', { class: 'ly-pic ' + id }, ...pic),
+        h('div', { class: 'th-name' }, l.label, h('span', { class: 'th-ver' }, l.since === '11' ? 'new' : `v${l.since}`)),
+        h('div', { class: 'th-about' }, l.about));
+    };
+    const newIds = Object.keys(THEMES).filter((k) => THEMES[k].since === '11');
+    const oldIds = Object.keys(THEMES).filter((k) => THEMES[k].since !== '11');
     return h('div', { class: 'appearance' },
       h('h3', { style: { marginTop: 0 } }, 'Appearance of this app'),
+      h('div', { class: 'card' },
+        h('label', { style: { marginTop: 0 } }, 'Theme'),
+        h('div', { class: 'th-grid' }, ...newIds.map(themeCard)),
+        h('label', {}, 'Looks from earlier versions'),
+        h('div', { class: 'th-grid' }, ...oldIds.map(themeCard)),
+        h('label', {}, 'Layout of the menu'),
+        h('div', { class: 'th-grid' }, ...Object.keys(LAYOUTS).map(layoutCard)),
+        h('div', { class: 'dim', style: { fontSize: '12px', marginTop: '8px' } }, '“Use this look” changes the colours, the design (shapes, borders, spacing, type) and the menu layout. “Colours only” changes just the colours and keeps everything else. You can change the menu layout on its own below.')),
       h('div', { class: 'card' },
         h('div', { class: 'ap-grid' },
           h('div', {}, h('label', {}, 'Accent colour'),
             h('div', { class: 'row wrap' }, ...Object.entries(ACCENTS).map(([n, c]) => h('button', { class: 'acc-dot' + (ui.accent.toLowerCase() === c ? ' on' : ''), title: n, style: { '--c': c }, onclick: () => setUi({ accent: c }) })), custom)),
           h('div', {}, h('label', {}, 'Wallpaper behind the panels'),
             h('div', { class: 'row wrap' }, ...Object.entries(WALLPAPERS).map(([k, w]) => h('button', { class: 'wall-sw' + (ui.wallpaper === k ? ' on' : ''), title: w.label, style: { background: w.css }, onclick: () => setUi({ wallpaper: k }) }, w.label)))),
-          h('div', {}, h('label', { class: 'inline' }, h('input', { type: 'checkbox', checked: ui.glass, onchange: (e) => setUi({ glass: e.target.checked }) }), 'Frosted glass panels'),
+          h('div', {}, h('label', { class: 'inline', title: THEMES[ui.theme]?.light ? 'Glass is for the dark themes' : '' }, h('input', { type: 'checkbox', checked: ui.glass, disabled: !!THEMES[ui.theme]?.light, onchange: (e) => setUi({ glass: e.target.checked, wallpaper: e.target.checked && ui.wallpaper === 'theme' ? 'dusk' : ui.wallpaper }) }), 'Frosted glass panels'),
             slider(0, 1, 0.05, ui.glassStrength, (v) => (v < 0.3 ? 'subtle' : v < 0.7 ? 'medium' : 'clear'), (v) => setUiSoon({ glassStrength: v }))),
           h('div', {}, h('label', {}, 'Size of everything'),
             slider(0.8, 1.3, 0.05, ui.zoom, (v) => `${Math.round(v * 100)}%`, (v) => setUiSoon({ zoom: v }))),
           h('div', {}, h('label', {}, 'Corner roundness'),
             slider(0, 18, 1, ui.radius, (v) => `${v}px`, (v) => setUiSoon({ radius: v }))),
           h('div', {}, h('label', {}, 'Preview / live panel width'),
-            slider(300, 620, 10, ui.monitorsWidth, (v) => `${v}px`, (v) => setUiSoon({ monitorsWidth: v }))),
+            slider(260, 900, 10, ui.monitorsWidth, (v) => `${v}px`, (v) => setUiSoon({ monitorsWidth: v }))),
           h('div', {}, h('label', {}, 'Spacing'), seg([['cosy', 'Comfortable'], ['compact', 'Compact']], ui.density, (v) => setUi({ density: v }))),
-          h('div', {}, h('label', {}, 'Menu bar'), seg([['left', 'Left'], ['right', 'Right']], ui.rail, (v) => setUi({ rail: v }))),
+          ui.layout === 'top' ? null : h('div', {}, h('label', {}, 'Menu bar'), seg([['left', 'Left'], ['right', 'Right']], ui.rail, (v) => setUi({ rail: v }))),
           h('div', {}, h('label', {}, 'Preview / live panel'), seg([['right', 'Right'], ['left', 'Left']], ui.monitorsSide, (v) => setUi({ monitorsSide: v }))),
           h('div', {}, h('label', { class: 'inline', title: 'For older or slower computers. The projector still shows everything as designed.' }, h('input', { type: 'checkbox', checked: !!ui.lite, onchange: (e) => setUi({ lite: e.target.checked }) }), 'Smooth mode for slower computers'),
             h('div', { class: 'dim', style: { fontSize: '12px' } }, 'Still previews, no glass, no animations in this window. The projector is not affected.'))),

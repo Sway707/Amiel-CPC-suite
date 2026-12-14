@@ -41,6 +41,8 @@ export function mount(el, c) {
   const persist = () => localStorage.setItem('deepam-show', JSON.stringify({ tab: state.tab, libW: state.libW, mode: state.mode }));
   layout();
 
+  split.title = 'Drag to resize the library · double-click to reset';
+  split.addEventListener('dblclick', () => { state.libW = 380; layout(); persist(); });
   split.addEventListener('pointerdown', (e) => {
     const x0 = e.clientX, w0 = state.libW;
     split.setPointerCapture(e.pointerId);

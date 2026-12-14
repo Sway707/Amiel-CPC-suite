@@ -98,7 +98,7 @@ The **Design** view (✦) changes how the screen looks.
 
 ## Making the app your own
 
-**Settings → Appearance of this app** changes only the operator's window: accent colour, wallpaper, frosted-glass panels and how see-through they are, size of everything (80–130%), corner roundness, comfortable or compact spacing, the menu bar on the left or right, and the preview/live panel's side and width.
+**Settings → Appearance of this app** changes only the operator's window. Pick one of 9 themes: Sanctuary (default), Daylight, Kasavu, High contrast, Midnight and Evergreen, or the looks of earlier versions (Glass v6–v10, Workspace v3–v5, Original v1–v2). Each theme brings its own layout and design; press *Colours only* on a theme to take just its colours. The menu layout can be Guided, Top bar, Icons only or Classic. Drag the edge of any column (the menu, the preview/live column, the divider between a list and its editor) to resize it; double-click the edge to reset it. You can also set the accent colour, wallpaper, frosted-glass panels and how see-through they are, size of everything (80–130%), corner roundness, comfortable or compact spacing, the menu bar on the left or right, and the preview/live panel's side and width.
 
 ## Live Beam testing
 

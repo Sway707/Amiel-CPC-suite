@@ -11,6 +11,7 @@ import { Timers } from './timers.js';
 import { AudioEngine } from './audio.js';
 import { serveRemote } from './remoteapi.js';
 import { applyUi } from './appearance.js';
+import { setupResize } from './resize.js';
 import { initQol } from './qol.js';
 import * as showView from './views/show.js';
 import * as liveView from './views/live.js';
@@ -563,6 +564,7 @@ export function show(id, arg) {
     current?.unmount?.();
     el.innerHTML = '';
     current = v;
+    el.dataset.view = v.id;
     v.mount(el, ctx);
   }
   v.onShow?.(arg);
@@ -571,12 +573,51 @@ ctx.show = show;
 ctx.songKeys = songKeys;
 Object.assign(ctx, { lazyMonitor, themeFor, setBackground, toggleOverlay, clearBackground, clearOverlays, clearAudio, clearAll, setPreview, goLive, next, prev, black, clear, logo, showSpecial, sendLive, renderMonitor, itemState, scriptureItem, scriptureList, songItems, presentationItems, slideItem, addDetection, listening, primaryBible, secondaryBible, verseIndex, loadBible, follower });
 
+// Screens grouped by what the operator is doing, in the order of a service week (numbers stay 1–9).
+const NAV_GROUPS = [
+  { en: 'Present', ml: 'അവതരണം', ids: ['show', 'live'] },
+  { en: 'Prepare', ml: 'തയ്യാറെടുപ്പ്', ids: ['songs', 'slides', 'design'] },
+  { en: 'Scripture', ml: 'തിരുവചനം', ids: ['bible', 'lexicon'] },
+  { en: 'Plan & share', ml: 'ആസൂത്രണം', ids: ['service', 'notes'] },
+];
+const NAV_ABOUT = {
+  show: 'Run the service',
+  live: 'Verses follow the sermon',
+  songs: 'Songs and 29,000 hymns',
+  slides: 'Sermon slides, notices',
+  design: 'How the screen looks',
+  bible: 'Malayalam & English',
+  lexicon: 'Greek & Hebrew words',
+  service: 'Plan services ahead',
+  notes: 'Notes on phones',
+  settings: 'Screens, AI, look',
+};
+
 function buildNav() {
   const nav = document.getElementById('nav');
   nav.innerHTML = '';
-  nav.append(h('div', { class: 'brand', title: 'Deepam Suite · Made by Amiel Sam' }, 'ദീ'));
-  for (const v of VIEWS) nav.append(h('button', { 'data-view': v.id, onclick: () => show(v.id) }, h('span', { class: 'ic' }, v.icon), h('span', {}, t(v.id))));
-  nav.append(h('div', { class: 'credit', title: 'Deepam Suite · Made by Amiel Sam', onclick: () => show('settings', 'about') }, 'Made by', h('br'), h('b', {}, 'Amiel Sam')));
+  const ml = ctx.settings?.uiLang === 'ml';
+  const mac = /Mac/i.test(navigator.platform);
+  const item = (v) => {
+    const n = VIEWS.indexOf(v) + 1;
+    return h('button', { 'data-view': v.id, onclick: () => show(v.id), title: `${t(v.id)} — ${NAV_ABOUT[v.id] || ''}${n <= 9 ? `  (key ${n})` : ''}` },
+      h('span', { class: 'ic' }, v.icon),
+      h('span', { class: 'lb' }, h('span', { class: 'nm' }, t(v.id)), ml ? null : h('span', { class: 'ab' }, NAV_ABOUT[v.id] || '')),
+      n <= 9 ? h('kbd', { class: 'nk' }, String(n)) : null);
+  };
+  nav.append(
+    h('div', { class: 'brand', title: 'Deepam Suite · Made by Amiel Sam' }, h('span', { class: 'bm' }, 'ദീ'), h('span', { class: 'bn' }, 'Deepam Suite')),
+    h('button', { class: 'nav-search', onclick: () => ctx.openPalette?.(), title: 'Find any song, verse, screen or setting' }, h('span', { class: 'ic' }, '🔍'), h('span', { class: 'lb' }, ml ? 'തിരയുക' : 'Search everything'), h('kbd', {}, mac ? '⌘K' : 'Ctrl K')));
+  const byId = Object.fromEntries(VIEWS.map((v) => [v.id, v]));
+  for (const g of NAV_GROUPS) {
+    nav.append(h('div', { class: 'nav-group' }, ml ? g.ml : g.en));
+    for (const id of g.ids) if (byId[id]) nav.append(item(byId[id]));
+  }
+  // anything not in a group (future screens) and Settings, kept at the end
+  for (const v of VIEWS) if (!NAV_GROUPS.some((g) => g.ids.includes(v.id)) && v.id !== 'settings') nav.append(item(v));
+  nav.append(h('div', { class: 'nav-end' }, byId.settings ? item(byId.settings) : null,
+    h('div', { class: 'credit', title: 'Deepam Suite · Made by Amiel Sam', onclick: () => show('settings', 'about') }, h('span', { class: 'cr1' }, 'Made by'), ' ', h('b', {}, 'Amiel Sam'))));
+  if (current) document.querySelectorAll('#nav button[data-view]').forEach((b) => b.classList.toggle('on', b.dataset.view === current.id));
   document.querySelectorAll('[data-t]').forEach((el) => (el.textContent = t(el.dataset.t)));
 }
 
@@ -650,6 +691,7 @@ export async function reloadSettings() {
   setLang(ctx.settings.uiLang);
   const wasLite = document.body.classList.contains('lite');
   applyUi(ctx.settings, api);
+  if (document.getElementById('nav')?.childElementCount) buildNav();
   if (ctx.info && wasLite !== document.body.classList.contains('lite')) sendLive();
   await Promise.all([loadBible(ctx.settings.primaryBible), ctx.settings.secondaryBible ? loadBible(ctx.settings.secondaryBible) : null]);
   return ctx.settings;
@@ -681,6 +723,7 @@ async function boot() {
   ctx.info = await api.app.info();
   ctx.mediaBase = `${ctx.info.urls.local}/media/`;
   buildNav();
+  setupResize(ctx);
   // load remaining data in the background
   Promise.all([loadBible('KJV'), loadBible('MAL1910')]).then(() => { verseIndex('en'); verseIndex('ml'); });
   fetch('/data/lexicon/strongs.json').then((r) => r.json()).then((d) => { ctx.lexicon = new Lexicon(d); ctx.emit('lexicon', ctx.lexicon); });

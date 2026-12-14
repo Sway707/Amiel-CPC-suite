@@ -5,6 +5,22 @@
 
 export const CHANGELOG = [
   {
+    version: '11.0.0',
+    date: '2026-12-14',
+    title: 'A new look that is easier to find your way around',
+    tag: 'v11.0.0',
+    notes: [
+      'New Guided menu: every screen has its name and a short line saying what it is for, grouped by what you are doing (Present · Prepare · Scripture · Plan & share), with “Search everything” at the top and Settings at the bottom.',
+      'New Sanctuary theme: calm dark grey with one warm lamp colour, so the slides and your next step stand out instead of the app.',
+      'Each theme is its own design, not just new colours: Daylight has light floating panels with soft shadows and tabs along the top; Kasavu is cream and gold with a book-like serif font; High contrast has bold borders and large text for small screens and older eyes; Midnight has rounded floating panels with the screens on the left; Evergreen is flat and compact with an icon-only menu.',
+      'Choose from 9 themes in Settings → Appearance: 6 new ones (Sanctuary, Daylight, Kasavu, High contrast, Midnight, Evergreen) plus the looks of earlier versions: Glass (v6–v10), Workspace (v3–v5) and Original (v1–v2).',
+      'Want only the colours? Every theme has a “Colours only” button that changes the colours and keeps your current layout and design.',
+      'Choose the menu layout yourself too: Guided, Top bar (tabs like a website), Icons only (the most room) or Classic (as in versions 1 to 10).',
+      'Resize anything by dragging: the edge of the menu, the preview and live column, and the dividers between lists and editors on every screen. Your sizes are remembered; double-click a divider to put it back.',
+      'Liked the old look? Settings → Appearance → Glass brings back version 10 as it was.',
+    ],
+  },
+  {
     version: '10.0.0',
     date: '2026-12-13',
     title: 'Cleaner lyrics from the internet',
