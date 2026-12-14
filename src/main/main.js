@@ -15,6 +15,7 @@ import { openBrowser } from './websearch.js';
 import { cloudTranscribe, CLOUD_DEFAULTS, SPEECH_PROVIDERS } from './cloudasr.js';
 import { aiSlides, aiSermonNotes, aiTranslateLines, aiTest, listModels, AI_PROVIDERS, detectProvider, aiCleanLyrics } from './ai.js';
 import { newSong } from '../shared/songs.js';
+import { addUsage, usageReport, usageCsv } from '../shared/tools.js';
 import { DEFAULT_THEME, fullTheme } from '../shared/render.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -334,6 +335,17 @@ function ipc() {
     fs.writeFileSync(r.filePath, JSON.stringify({ app: 'Deepam Suite', exported: new Date().toISOString(), songs: store.get('songs', []) }, null, 1));
     return r.filePath;
   });
+
+  // Song usage, for CCLI copy reports: which songs were shown on which days
+  h('usage:log', (song) => { const d = new Date(); const date = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; store.set('songUsage', addUsage(store.get('songUsage', []), song, date)); return true; });
+  h('usage:report', ({ from, to } = {}) => usageReport(store.get('songUsage', []), from, to));
+  h('usage:export', async ({ from, to } = {}) => {
+    const r = await dialog.showSaveDialog(controlWin, { title: 'Save song usage report', defaultPath: `song-usage-${from || 'all'}-to-${to || 'today'}.csv`, filters: [{ name: 'CSV (Excel)', extensions: ['csv'] }] });
+    if (r.canceled) return false;
+    fs.writeFileSync(r.filePath, '\ufeff' + usageCsv(usageReport(store.get('songUsage', []), from, to)));
+    return r.filePath;
+  });
+  h('usage:clear', () => { store.set('songUsage', []); return true; });
 
   // Presentations (Slides) and service plans
   for (const coll of ['presentations', 'services', 'overlays', 'timers', 'looks']) {

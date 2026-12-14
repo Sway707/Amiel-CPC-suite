@@ -203,6 +203,7 @@ export function mount(el, c) {
       head.append(h('div', { class: 'seg', title: 'How to show the slides' },
         ...[['cues', '☰ Lines'], ['grid', '▦ Pictures']].map(([m, l]) => h('button', { class: state.mode === m ? 'on' : '', onclick: () => { state.mode = m; persist(); drawStage(); } }, l))));
     }
+    if (it.type !== 'media' && list.items?.length > 1) head.append(autoControl(list));
     if (!state.project?.items.some((x) => x.id === it.itemId)) head.append(h('button', { class: 'small primary', onclick: () => addToProject(projectItemFor(it)) }, '+ Run sheet'));
     stage.append(head);
 
@@ -212,6 +213,21 @@ export function mount(el, c) {
     if (it.type === 'scripture') body.append(verseCards(list));
     else body.append(state.mode === 'grid' ? slideGrid(list) : cueList(list));
     body.querySelector('.live')?.scrollIntoView({ block: 'nearest' });
+  }
+
+  // Move on to the next slide by itself every few seconds (announcement loops before the service).
+  function autoControl(list) {
+    const A = ctx.auto;
+    const on = A.on && isLiveList();
+    const secs = h('select', { title: 'Seconds on each slide', onchange: () => { if (on) ctx.startAuto(+secs.value, loop.checked); else A.sec = +secs.value; } },
+      ...[4, 6, 8, 10, 15, 20, 30, 45, 60].map((n) => h('option', { value: n, selected: n === A.sec }, `${n} s`)));
+    const loop = h('input', { type: 'checkbox', checked: A.loop, onchange: () => { A.loop = loop.checked; if (on) ctx.startAuto(+secs.value, loop.checked); } });
+    const btn = h('button', { class: 'small' + (on ? ' on primary' : ''), title: 'Go to the next slide by itself every few seconds', onclick: () => {
+      if (on) { ctx.stopAuto(); return; }
+      if (!isLiveList()) ctx.goLive(list.items[0], list);
+      ctx.startAuto(+secs.value, loop.checked);
+    } }, on ? '⏸ Auto' : '⏵ Auto');
+    return h('div', { class: 'auto-ctl' + (on ? ' running' : '') }, btn, secs, h('label', { class: 'inline', title: 'Start again from the first slide at the end' }, loop, 'Loop'));
   }
 
   function refreshSongList() {
@@ -632,6 +648,7 @@ export function mount(el, c) {
   offs.push(ctx.on('live', () => { if (state.list) { stage.querySelectorAll('.cue.live').forEach((x) => x.classList.remove('live')); if (isLiveList() && ctx.live.program) { const el = stage.querySelectorAll('.cue')[ctx.live.list.index]; el?.classList.add('live'); el?.scrollIntoView({ block: 'nearest' }); } } }));
   offs.push(ctx.on('songs', () => { if (state.tab === 'songs') drawTab(); if (state.open?.type === 'song') openItem(state.open); else drawRunSheet(); }));
   offs.push(ctx.on('overlays', () => { if (state.tab === 'overlays') drawTab(); }));
+  offs.push(ctx.on('auto', () => { const old = document.querySelector('.cue-head .auto-ctl'); if (old && state.list) old.replaceWith(autoControl(state.list)); }));
   offs.push(ctx.on('output', () => {
     const sig = `${JSON.stringify(ctx.live.background)}|${ctx.live.overlayIds.join(',')}`;
     if (sig === state.layerSig) return;

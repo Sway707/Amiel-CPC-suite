@@ -136,6 +136,7 @@ export function mount(el, c) {
       h('div', { class: 'split' },
         h('div', {}, select('Projector / TV screen', 'projectorDisplayId', dispOpts), h('div', { class: 'row', style: { marginTop: '6px' } }, h('button', { onclick: () => ctx.api.output.open('main', ctx.settings.projectorDisplayId) }, 'Open projector'), h('button', { onclick: () => ctx.api.output.close('main') }, 'Close'))),
         h('div', {}, select('Stage display (confidence monitor)', 'stageDisplayId', dispOpts), h('div', { class: 'row', style: { marginTop: '6px' } }, h('button', { onclick: () => ctx.api.output.open('stage', ctx.settings.stageDisplayId) }, 'Open stage display'), h('button', { onclick: () => ctx.api.output.close('stage') }, 'Close')))),
+      h('div', { class: 'row', style: { marginTop: '8px' } }, h('button', { onclick: () => ctx.testPattern(), title: 'Shows a grid, circles and colour bars on the projector and lower third, to line up and focus the projector' }, '▦ Test pattern on the screens'), h('span', { class: 'muted' }, 'Line up and focus the projector: the red line should just touch every edge, and the circles should look round.')),
       h('div', { class: 'card', style: { marginTop: '10px' } },
         h('b', {}, 'Live streaming (OBS, vMix, Wirecast, Zoom via OBS)'),
         h('div', { class: 'muted', style: { margin: '4px 0 8px' } }, 'Add a “Browser source” at 1920×1080 with one of these addresses. Lower third has a transparent background; stage shows clock, timer and next slide. Any computer or TV browser on the network can also open them.'),

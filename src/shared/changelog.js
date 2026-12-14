@@ -5,6 +5,19 @@
 
 export const CHANGELOG = [
   {
+    version: '12.0.0',
+    date: '2026-12-14',
+    title: 'Tools that other presentation programs have',
+    tag: 'v12.0.0',
+    notes: [
+      'Alert button (next to Stage display): put a nursery call (“Parent of child no. 23…”), a car number or any message across the bottom of the screens over whatever is showing, in English or Malayalam. It goes away by itself after 15 s, 30 s or 1 minute. The phone remote can send alerts too.',
+      'Jump in the song with one key: C for the chorus, V for the next verse, P pre-chorus, Shift B bridge, T tag, E ending, I intro. The phone remote has Verse, Chorus and Bridge buttons.',
+      '⏵ Auto above a song or slides moves to the next slide by itself every few seconds and can loop: good for announcements before the service.',
+      'Song usage (Songs → 📊 Usage): every song shown is counted once a day, with dates, author and CCLI number, and can be saved as a spreadsheet for your CCLI copy report.',
+      'Test pattern (Settings → Screens, or Ctrl K → test pattern): a grid, circles, colour bars and grey steps to line up and focus the projector.',
+    ],
+  },
+  {
     version: '11.0.0',
     date: '2026-12-14',
     title: 'A new look that is easier to find your way around',

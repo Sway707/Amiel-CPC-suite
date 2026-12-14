@@ -70,6 +70,10 @@ function palette(views) {
     { icon: '✕', title: 'Clear everything on the screen', run: () => ctx.clearAll() },
     { icon: '🖥', title: 'Open the projector', run: () => ctx.api.output.open('main', ctx.settings.projectorDisplayId) },
     { icon: '🐢', title: ctx.settings.ui?.lite ? 'Turn off smooth mode' : 'Turn on smooth mode (slower computers)', run: async () => { await ctx.api.settings.set({ ui: { ...(ctx.settings.ui || {}), lite: !ctx.settings.ui?.lite } }); await ctx.reloadSettings(); } },
+    { icon: '📣', title: 'Alert on the screen (nursery, car, message)', run: () => ctx.alertDialog() },
+    { icon: '⏵', title: ctx.auto?.on ? 'Stop moving the slides on by themselves' : 'Move the slides on by themselves (loop)', run: () => (ctx.auto?.on ? ctx.stopAuto() : ctx.startAuto()) },
+    { icon: '▦', title: 'Test pattern on the screens', sub: 'Line up the projector', run: () => ctx.testPattern() },
+    { icon: '📊', title: 'Song usage report (CCLI)', run: () => ctx.usageDialog() },
     { icon: '⌨', title: 'Keyboard shortcuts', run: shortcuts },
     { icon: '✨', title: 'What’s new', run: () => whatsNew(true) },
     { icon: '⬇', title: 'Check for a new version', run: () => checkUpdate(true) },
@@ -115,6 +119,7 @@ function openIn(it, live) { ctx.show('show'); ctx.emit('open-item', { it, live }
 // ------------------------------------------------------------------ shortcuts
 const KEYS = [
   ['Running the service', [['→  Space  PageDown', 'Next slide'], ['←  PageUp', 'Previous slide'], ['Enter', 'Put the preview on the screen'], ['B', 'Black screen'], ['L', 'Logo'], ['Esc', 'Clear the words'], ['Shift Esc', 'Clear everything']]],
+  ['Jump in the song on screen', [['C', 'Chorus'], ['V', 'Next verse'], ['P', 'Pre-chorus'], ['Shift B', 'Bridge'], ['T', 'Tag'], ['E', 'Ending'], ['I', 'Intro']]],
   ['Layers', [['F1', 'Clear the background'], ['F2', 'Clear the words'], ['F3', 'Turn overlays off'], ['F4', 'Stop the audio']]],
   ['Finding things', [['Ctrl/⌘ K', 'Quick search: songs, verses, screens, actions'], ['Ctrl/⌘ F', 'Search the library'], ['1 – 9', 'Switch screens'], ['Ctrl Space', 'Manglish → മലയാളം in reference boxes'], ['?', 'This list']]],
 ];

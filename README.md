@@ -82,8 +82,15 @@ To sign properly, set `CSC_LINK`/`CSC_KEY_PASSWORD` (and Apple notarization vari
 | F3 | Turn off all overlays |
 | F4 | Fade out the audio |
 | Shift+Esc | Clear everything |
+| C · V · P · Shift+B · T · E · I | Jump to the chorus · next verse · pre-chorus · bridge · tag · ending · intro of the song on screen |
 | Ctrl+F | Search the library |
 | 1–9 | Switch module |
+
+**Other tools during a service**
+- **📣 Alert** (next to *Stage display*): a nursery call (“Parent of child no. 23, please come to the nursery”), a car number or any message across the screens, in English or Malayalam; it hides itself after 15 s, 30 s or a minute. The phone remote can send alerts too.
+- **⏵ Auto** above a song or slides: moves to the next slide every few seconds, and can loop (announcements before the service). Clearing the screen stops it.
+- **Songs → 📊 Usage**: each song shown is counted once a day; pick dates and save a spreadsheet (CSV) for the CCLI copy report.
+- **Test pattern** (Settings → Screens, or Ctrl+K → *test pattern*): line up and focus the projector.
 
 ## Design: looks, templates and free layout
 
@@ -117,7 +124,7 @@ The app runs a small server on port **4517** (it picks another port if 4517 is i
 | `/output` | Full-screen output for a second computer, a smart TV browser or an **NDI** converter (for example OBS with the NDI plugin, or NDI Screen Capture). |
 | `/lower` | Transparent lower-third for **OBS / vMix** browser sources (1920×1080). |
 | `/stage` | Stage display: current and next slide, clock, timer, messages. |
-| `/remote` | Phone remote (PIN protected): next/previous, black, clear, logo, stage messages and timers; **Songs**: search, add, edit and delete songs and show any slide; **Bible**: find a passage by reference (English or Malayalam) or by words and show it; **Overlays**: turn overlays on and off, and add, edit or delete name, ticker and clock overlays. Changes appear on the computer and every connected phone at once. |
+| `/remote` | Phone remote (PIN protected): next/previous, black, clear, logo, jump to verse/chorus/bridge, alerts (nursery calls), stage messages and timers; **Songs**: search, add, edit and delete songs and show any slide; **Bible**: find a passage by reference (English or Malayalam) or by words and show it; **Overlays**: turn overlays on and off, and add, edit or delete name, ticker and clock overlays. Changes appear on the computer and every connected phone at once. |
 | `/notes` | Congregation notes app (can be added to the phone's home screen). |
 
 Phones must be on the same Wi-Fi as the presentation computer.

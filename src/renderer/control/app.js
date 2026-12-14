@@ -13,6 +13,8 @@ import { serveRemote } from './remoteapi.js';
 import { applyUi } from './appearance.js';
 import { setupResize } from './resize.js';
 import { initQol } from './qol.js';
+import { initTools } from './tools.js';
+import { alertOverlay, findSection, SECTION_KEYS } from '../../shared/tools.js';
 import * as showView from './views/show.js';
 import * as liveView from './views/live.js';
 import * as songsView from './views/songs.js';
@@ -232,6 +234,16 @@ export function setPreview(item, list = null) {
   document.getElementById('pvLabel').textContent = item?.label || '';
 }
 
+// count each song once a day for the song usage report (CCLI)
+const usageSeen = new Set();
+function logUsage(id) {
+  const key = `${new Date().toDateString()}|${id}`;
+  if (usageSeen.has(key)) return;
+  usageSeen.add(key);
+  const song = ctx.songs?.find((s) => s.id === id);
+  if (song) api.usage?.log({ id: song.id, title: song.title, author: song.author, ccli: song.ccli, copyright: song.copyright }).catch(() => {});
+}
+
 export function goLive(item, list = undefined) {
   const L = ctx.live;
   if (item === undefined) { item = L.preview; list = L.pvList; }
@@ -245,6 +257,7 @@ export function goLive(item, list = undefined) {
   L.special = null;
   L.cleared = false;
   if (L.list?.source?.type === 'song') {
+    logUsage(L.list.source.id);
     if (!follower.slides || L.followSource !== L.list.source.id) { follower.load(L.list.slides || [], L.list.index); L.followSource = L.list.source.id; }
     follower.current = L.list.index;
   }
@@ -301,8 +314,10 @@ export function sendLive() {
 
 /** Overlays that are switched on, with their timers resolved for the outputs. */
 function activeOverlays() {
-  return ctx.live.overlayIds.map((id) => ctx.overlays.find((o) => o.id === id)).filter(Boolean)
+  const list = ctx.live.overlayIds.map((id) => ctx.overlays.find((o) => o.id === id)).filter(Boolean)
     .map((o) => (o.type === 'timer' ? { ...o, timer: ctx.timers.resolve(o.timerId) } : o));
+  const alert = alertOverlay(ctx.live.alert); // a quick alert (nursery call…) sits on top of everything
+  return alert ? [...list, alert] : list;
 }
 function stageTimer() {
   const t = ctx.timers?.list.find((x) => x.stage && ctx.timers.isRunning(x.id));
@@ -318,11 +333,12 @@ export function toggleOverlay(id, on) {
   sendLive();
 }
 export function clearBackground() { ctx.live.background = null; sendLive(); }
-export function clearOverlays() { ctx.live.overlayIds = []; sendLive(); }
+export function clearOverlays() { ctx.live.overlayIds = []; ctx.hideAlert?.(); sendLive(); }
 export function clearAudio() { ctx.audio.stopAll(); }
 export function clearAll() {
   const L = ctx.live;
   Object.assign(L, { black: false, special: null, program: null, list: null, background: null, overlayIds: [] });
+  ctx.stopAuto?.(); ctx.hideAlert?.();
   ctx.audio.stopAll();
   sendLive(); updateToggles(); ctx.emit('live', L);
 }
@@ -358,7 +374,7 @@ export function prev() {
   if (L.list && L.list.index > 0) goLive(L.list.items[L.list.index - 1]);
 }
 export function black() { ctx.live.black = !ctx.live.black; sendLive(); updateToggles(); }
-export function clear() { ctx.live.black = false; ctx.live.special = null; ctx.live.program = null; ctx.live.cleared = true; sendLive(); updateToggles(); ctx.emit('live', ctx.live); }
+export function clear() { ctx.stopAuto?.(); ctx.live.black = false; ctx.live.special = null; ctx.live.program = null; ctx.live.cleared = true; sendLive(); updateToggles(); ctx.emit('live', ctx.live); }
 export function logo() {
   const s = ctx.settings;
   ctx.live.black = false;
@@ -571,7 +587,8 @@ export function show(id, arg) {
 }
 ctx.show = show;
 ctx.songKeys = songKeys;
-Object.assign(ctx, { lazyMonitor, themeFor, setBackground, toggleOverlay, clearBackground, clearOverlays, clearAudio, clearAll, setPreview, goLive, next, prev, black, clear, logo, showSpecial, sendLive, renderMonitor, itemState, scriptureItem, scriptureList, songItems, presentationItems, slideItem, addDetection, listening, primaryBible, secondaryBible, verseIndex, loadBible, follower });
+Object.assign(ctx, { jumpSection, lazyMonitor, themeFor, setBackground, toggleOverlay, clearBackground, clearOverlays, clearAudio, clearAll, setPreview, goLive, next, prev, black, clear, logo, showSpecial, sendLive, renderMonitor, itemState, scriptureItem, scriptureList, songItems, presentationItems, slideItem, addDetection, listening, primaryBible, secondaryBible, verseIndex, loadBible, follower });
+initTools(ctx);
 
 // Screens grouped by what the operator is doing, in the order of a service week (numbers stay 1–9).
 const NAV_GROUPS = [
@@ -621,6 +638,16 @@ function buildNav() {
   document.querySelectorAll('[data-t]').forEach((el) => (el.textContent = t(el.dataset.t)));
 }
 
+/** Jump to the next chorus / verse / bridge… of the song on screen. */
+export function jumpSection(type) {
+  const L = ctx.live.list;
+  if (!L?.items?.length) return false;
+  const i = findSection(L.items, ctx.live.program ? L.index : -1, type);
+  if (i < 0) { toast(`This song has no ${({ c: 'chorus', v: 'verse', p: 'pre-chorus', b: 'bridge', t: 'tag', e: 'ending', i: 'intro' })[type] || 'part like that'}`); return false; }
+  goLive(L.items[i], L);
+  return true;
+}
+
 function keyboard() {
   document.addEventListener('keydown', (e) => {
     if (document.querySelector('.modal')) return; // quick search / dialogs own the keyboard
@@ -634,7 +661,8 @@ function keyboard() {
     if (k === 'ArrowRight' || k === 'PageDown' || k === ' ' || k === 'ArrowDown') { e.preventDefault(); next(); }
     else if (k === 'ArrowLeft' || k === 'PageUp' || k === 'ArrowUp') { e.preventDefault(); prev(); }
     else if (k === 'Enter') { e.preventDefault(); goLive(); }
-    else if (k === 'b' || k === 'B' || k === '.') black();
+    else if (SECTION_KEYS[k] && ctx.live.list?.items?.some((it) => it.slide)) { e.preventDefault(); jumpSection(SECTION_KEYS[k]); }
+    else if (k === 'b' || k === '.') black();
     else if (k === 'l' || k === 'L') logo();
     else if (/^[1-9]$/.test(k) && VIEWS[+k - 1]) show(VIEWS[+k - 1].id);
   });
@@ -653,6 +681,8 @@ function remote() {
     else if (m.cmd === 'stageMessage') { ctx.live.stage = { ...ctx.live.stage, message: m.text || '' }; sendLive(); }
     else if (m.cmd === 'timer') { ctx.live.stage = { ...ctx.live.stage, timerEnd: Date.now() + (m.minutes || 30) * 60000 }; sendLive(); }
     else if (m.cmd === 'clearAll') clearAll();
+    else if (m.cmd === 'alert') { if (m.text) ctx.showAlert({ text: String(m.text).slice(0, 200), seconds: m.seconds ?? 30, position: 'bottom' }); else ctx.hideAlert(); }
+    else if (m.cmd === 'section' && /^[cvpbtei]$/.test(m.type || '')) jumpSection(m.type);
   });
 }
 
@@ -740,6 +770,8 @@ async function boot() {
   document.getElementById('btnPrev').onclick = prev;
   document.getElementById('btnBlack').onclick = black;
   document.getElementById('btnLogo').onclick = logo;
+  document.getElementById('btnAlert').onclick = () => ctx.alertDialog();
+  ctx.on('alert', (a) => document.getElementById('btnAlert').classList.toggle('on', !!a));
   document.getElementById('clrBg').onclick = clearBackground;
   document.getElementById('clrSlide').onclick = clear;
   document.getElementById('clrOv').onclick = clearOverlays;

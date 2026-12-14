@@ -97,6 +97,11 @@
     <button data-cmd="clearAll" class="ghost">Clear everything</button>
     <h3>Detected scriptures</h3><div class="list" id="det"><div class="empty">None yet</div></div>
     <h3>Showing now</h3><div class="list" id="items"></div>
+    <h3>Jump in the song</h3>
+    <div class="grid3"><button data-sec="v">Verse</button><button data-sec="c" class="gold">Chorus</button><button data-sec="b">Bridge</button></div>
+    <h3>Alert on the screen</h3>
+    <input id="alertTxt" placeholder="e.g. Parent of child no. 12, please come to the nursery">
+    <div class="grid3"><button id="nurseryBtn">Nursery no.</button><button id="sendAlert" class="gold">Show 30 s</button><button id="hideAlert">Hide</button></div>
     <h3>Stage message</h3>
     <input id="msg" placeholder="Message to the stage display (e.g. 5 minutes)">
     <div class="grid3"><button id="sendMsg">Send</button><button id="clearMsg">Clear</button><button id="timer">Timer 30m</button></div>
@@ -370,6 +375,10 @@ for (const id of ['next', 'next2']) $(id).onclick = () => send({ cmd: 'next' });
 for (const id of ['prev', 'prev2']) $(id).onclick = () => send({ cmd: 'prev' });
 document.querySelectorAll('[data-cmd]').forEach((b) => (b.onclick = () => send({ cmd: b.dataset.cmd })));
 $('sendMsg').onclick = () => send({ cmd: 'stageMessage', text: $('msg').value });
+document.querySelectorAll('[data-sec]').forEach((b) => (b.onclick = () => send({ cmd: 'section', type: b.dataset.sec })));
+$('sendAlert').onclick = () => { if ($('alertTxt').value.trim()) send({ cmd: 'alert', text: $('alertTxt').value.trim(), seconds: 30 }); };
+$('hideAlert').onclick = () => send({ cmd: 'alert', text: '' });
+$('nurseryBtn').onclick = () => { const n = prompt('Child number'); if (n) { $('alertTxt').value = `Parent of child no. ${n}, please come to the nursery`; send({ cmd: 'alert', text: $('alertTxt').value, seconds: 30 }); } };
 $('clearMsg').onclick = () => { $('msg').value = ''; send({ cmd: 'stageMessage', text: '' }); };
 $('timer').onclick = () => send({ cmd: 'timer', minutes: 30 });
 connect();

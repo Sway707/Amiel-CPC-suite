@@ -662,3 +662,21 @@ body.style-flat .view-head h2{font-weight:700;letter-spacing:.01em}
 body.resizing,body.resizing *{cursor:col-resize!important;user-select:none!important}
 body.resizing iframe,body.resizing webview{pointer-events:none}
 .lib-split{cursor:col-resize}
+
+/* tools from other presentation programs (tools.js) */
+#btnAlert.on{background:#b3261e;border-color:#b3261e;color:#fff}
+.alert-dlg{display:flex;flex-direction:column;gap:12px}
+.modal-box.alert-modal{width:min(700px,92vw)}
+.modal-box.alert-modal .modal-body{overflow-x:hidden}
+.alert-dlg .chips{display:flex;flex-wrap:wrap;gap:6px}
+.alert-dlg .chips button{border-radius:999px}
+.alert-preview{background:#b3261e;color:#fff;padding:12px 16px;border-radius:8px;font-size:17px;text-align:center;min-height:1.4em}
+.auto-ctl{display:flex;align-items:center;gap:6px}
+.auto-ctl select{width:auto;padding:3px 6px}
+.auto-ctl.running button{animation:deepam-pulse 1.6s ease-in-out infinite}
+@keyframes deepam-pulse{50%{box-shadow:0 0 0 4px color-mix(in srgb,var(--accent) 30%,transparent)}}
+.modal-box.usage-modal{width:min(820px,94vw)}
+.usage-modal .modal-body{max-height:60vh;overflow:auto}
+.usage-table{width:100%;border-collapse:collapse;font-size:13.5px}
+.usage-table th{text-align:left;color:var(--muted);font-weight:600;padding:6px 8px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--panel)}
+.usage-table td{padding:6px 8px;border-bottom:1px solid var(--line)}

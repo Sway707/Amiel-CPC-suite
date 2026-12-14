@@ -254,6 +254,7 @@ export function frameParts(state, mode = 'main', opts = {}) {
   const kind = state?.kind || 'blank';
   if (mode === 'stage') return { bg: '', bgKey: 'stage', content: stageHtml(state, theme), overlays: '' };
   if (kind === 'black') return { bg: '<div class="frame black"></div>', bgKey: 'black', content: '', overlays: '' };
+  if (kind === 'test') return { bg: '<div class="frame black"></div>', bgKey: 'test', content: testPatternHtml(state.content || {}, mode), overlays: '' };
   const overlays = overlaysHtml(state, theme, mediaBase);
   if (mode === 'lower') {
     const content = (kind === 'blank' || kind === 'logo')
@@ -268,6 +269,29 @@ export function frameParts(state, mode = 'main', opts = {}) {
   const body = kind === 'blank' ? '' : contentHtml(kind, state.content, bgTheme, { mediaBase });
   const content = `<div class="frame main fg kind-${kind}">${textBox(bgTheme, body)}${captionHtml(state, bgTheme, false)}</div>`;
   return { bg, bgKey: bg, content, overlays };
+}
+
+/** A test pattern for lining up projectors and TVs: edges, a grid, circles that should look round, colour bars and the screen's name. */
+export function testPatternHtml(c = {}, mode = 'main') {
+  const bars = ['#ffffff', '#ffff00', '#00ffff', '#00ff00', '#ff00ff', '#ff0000', '#0000ff', '#000000'];
+  const grid = [];
+  for (let x = 0; x <= 1920; x += 120) grid.push(`<line x1="${x}" y1="0" x2="${x}" y2="1080"/>`);
+  for (let y = 0; y <= 1080; y += 120) grid.push(`<line x1="0" y1="${y}" x2="1920" y2="${y}"/>`);
+  const steps = Array.from({ length: 11 }, (_, i) => `<rect x="${360 + i * 109}" y="830" width="109" height="70" fill="rgb(${Math.round(i * 25.5)},${Math.round(i * 25.5)},${Math.round(i * 25.5)})"/>`).join('');
+  const name = esc(c.name || (mode === 'lower' ? 'Lower third' : 'Screen'));
+  return `<div class="frame test-pattern" style="position:absolute;inset:0;background:#0b0b10">` +
+    `<svg viewBox="0 0 1920 1080" width="1920" height="1080" style="position:absolute;inset:0" font-family="Inter,Arial,sans-serif">` +
+    `<g stroke="#3a3a48" stroke-width="2">${grid.join('')}</g>` +
+    `<rect x="3" y="3" width="1914" height="1074" fill="none" stroke="#ff3b30" stroke-width="6"/>` +
+    `<rect x="96" y="54" width="1728" height="972" fill="none" stroke="#ffcc00" stroke-width="3" stroke-dasharray="18 12"/>` +
+    `<line x1="0" y1="0" x2="1920" y2="1080" stroke="#555" stroke-width="2"/><line x1="1920" y1="0" x2="0" y2="1080" stroke="#555" stroke-width="2"/>` +
+    `<circle cx="960" cy="540" r="420" fill="none" stroke="#fff" stroke-width="4"/>` +
+    [[150, 150], [1770, 150], [150, 930], [1770, 930]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="90" fill="none" stroke="#fff" stroke-width="3"/>`).join('') +
+    bars.map((b, i) => `<rect x="${360 + i * 150}" y="250" width="150" height="160" fill="${b}"/>`).join('') + steps +
+    `<text x="960" y="540" fill="#fff" font-size="96" font-weight="700" text-anchor="middle">${name}</text>` +
+    `<text x="960" y="640" fill="#c8c8d8" font-size="40" text-anchor="middle">1920 × 1080 · the red line is the very edge · yellow is the safe area</text>` +
+    `<text x="960" y="760" fill="#9a9ab0" font-size="34" text-anchor="middle">Circles should look round. All 11 grey steps should be different.</text>` +
+    `</svg></div>`;
 }
 
 export function frameHtml(state, mode = 'main', opts = {}) {

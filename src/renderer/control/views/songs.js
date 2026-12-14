@@ -30,6 +30,7 @@ export function mount(el, c) {
       h('button', { onclick: doImport, title: 'EasyWorship, ProPresenter, OpenLP (songs & services), OpenLyrics, OpenSong, SongBeamer, Quelea, VideoPsalm, FreeShow, SongSelect, ChordPro, Excel/CSV, Word, PowerPoint, RTF, text, or a .zip of any of these' }, '⤓ ' + t('import')),
       h('button', { onclick: async () => report(await ctx.api.songs.importFolder()), title: 'Import every song file in a folder and all its subfolders — for moving a whole library' }, '📁 Folder'),
       h('button', { onclick: importVerseView, title: 'Finds VerseVIEW’s song database on this computer and brings in every song, with its second-language lines. You can also pick VerseVIEW’s default.db or an exported songs .xml.' }, '⤓ VerseVIEW'),
+      h('button', { onclick: () => ctx.usageDialog(), title: 'Which songs were shown and how often, for your CCLI copy report' }, '📊 Usage'),
       h('button', { onclick: () => addMany(), title: 'Paste a list of song names: each one is found in the hymn library or on the internet and added' }, '＋ Add many'),
       h('button', { onclick: async () => { const p = await ctx.api.songs.export(); if (p) ctx.toast(`Saved ${p}`); } }, t('export'))),
     h('div', { class: 'view-body' },
