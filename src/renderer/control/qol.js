@@ -135,7 +135,7 @@ function whatsNew(all = false) {
   if (!entries.length) return;
   const { close } = modal('news', h('div', { class: 'modal-head' }, h('h2', {}, all ? 'Version history' : `What’s new in Deepam Suite ${ctx.info.version}`), h('span', { class: 'sp' }), h('button', { class: 'small ghost', onclick: () => close() }, '✕')),
     h('div', { class: 'news-list' }, ...entries.map((c) => h('div', { class: 'news-item' },
-      h('div', { class: 'news-v' }, h('b', {}, `Version ${c.version}`), h('span', { class: 'dim' }, new Date(c.date).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }))),
+      h('div', { class: 'news-v' }, h('b', {}, `${c.kind === 'minor' ? 'Update' : 'Version'} ${c.version}`), c.kind === 'minor' ? h('span', { class: 'pill soft' }, 'small') : null, h('span', { class: 'dim' }, new Date(c.date).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }))),
       h('div', { class: 'news-t' }, c.title),
       h('ul', {}, ...c.notes.map((n) => h('li', {}, n)))))),
     h('div', { class: 'row', style: { marginTop: '12px' } }, h('span', { class: 'sp' }), h('button', { class: 'primary', onclick: () => close() }, 'Got it')));

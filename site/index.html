@@ -97,6 +97,9 @@
   .rel .v b{font-size:19px}
   .rel .v .d{color:var(--dim);font-size:14px}
   .pill{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.07em;padding:2px 9px;border-radius:999px;background:var(--gold);color:#1b1406}
+  .pill.soft{background:#2b2740;color:var(--muted)}
+  .rel.minor::before{width:9px;height:9px;left:-27px;top:8px;background:#211d33}
+  .rel.minor .v b{font-size:16px;color:var(--muted)}
   .rel .t{font-weight:600;margin:2px 0 6px}
   .rel ul{margin:0;padding-left:20px;color:var(--muted);font-size:15px}
   .rel li{margin:3px 0}
@@ -360,7 +363,7 @@
   </article>
 
   <h2 id="history">Version history</h2>
-  <p class="intro">Every update since the first version. The download buttons at the top always give you the newest one.</p>
+  <p class="intro">Every update since the first version. The download buttons at the top always give you the newest one. From version 16, a <b>big</b> update gets a new whole number (17, 18 …) and a <b>small</b> update adds a point (16.1, 16.2, 16.3 …), so the number tells you how large the change was.</p>
   <div class="hist" id="hist"><p class="intro">Loading…</p></div>
 
   <footer>
@@ -428,9 +431,10 @@ document.getElementById('hist').innerHTML = CHANGELOG.map((c, i) => {
   const d = new Date(c.date).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
   const links = c.tag
     ? FILES.map(([n, f]) => `<a href="${DL}${c.tag}/${f}">${n}</a>`).join('')
-    : '<span>Not published as a separate download; included in later versions.</span>';
-  return `<div class="rel${i === 0 ? ' latest' : ' old'}">
-    <div class="v"><b>Version ${esc(c.version)}</b>${i === 0 ? '<span class="pill">Latest</span>' : ''}<span class="d">${d}</span></div>
+    : `<span>Not released on its own${c.includedIn ? ` — included in version ${esc(c.includedIn)}` : '; included in a later version'}.</span>`;
+  const minor = c.kind === 'minor';
+  return `<div class="rel${i === 0 ? ' latest' : ' old'}${minor ? ' minor' : ''}">
+    <div class="v"><b>${minor ? 'Update' : 'Version'} ${esc(c.version)}</b>${i === 0 ? '<span class="pill">Latest</span>' : minor ? '<span class="pill soft">Small update</span>' : ''}<span class="d">${d}</span></div>
     <div class="t">${esc(c.title)}</div>
     <ul>${c.notes.map((n) => `<li>${esc(n)}</li>`).join('')}</ul>
     ${i === 0 ? '' : '<button class="more">Show changes</button>'}

@@ -1,9 +1,24 @@
 // Version history, shared by the app ("What's new") and the download page.
-// The major version counts the change requests made for the app: each request is one version.
-// `tag` is the release on the public downloads repo that holds that version's installers
-// (versions before 6 were not published separately).
+// Version numbering (from version 16 on): a big change — new features or a rework — gets a new
+// whole number (16 → 17 → 18 …); a small change — a fix or a little addition — adds a point
+// (16 → 16.1 → 16.2 …). Versions 1 to 16 each counted as a whole number under the older scheme,
+// where every change request was one version; those released numbers are kept as they were.
+// `kind: 'minor'` marks a small update, shown more quietly. `tag` is the release on the public
+// downloads repo that holds that version's installers (some versions were not published on their
+// own and are included in a later one — those have no `tag`).
 
 export const CHANGELOG = [
+  {
+    version: '16.1.0',
+    kind: 'minor',
+    date: '2026-12-14',
+    title: 'Clearer version numbers',
+    tag: 'v16.1.0',
+    notes: [
+      'From now on, big updates get a new whole number (17, 18 …) and small updates add a point (16.1, 16.2 …), so the number tells you how large a change it was.',
+      'Tidied the version history: version 13 was never released on its own — its new-VerseVIEW reading went out as part of version 14 — so it no longer shows broken download links.',
+    ],
+  },
   {
     version: '16.0.0',
     date: '2026-12-14',
@@ -40,9 +55,10 @@ export const CHANGELOG = [
   },
   {
     version: '13.0.0',
+    kind: 'minor',
     date: '2026-12-14',
     title: 'Songs from the newest VerseVIEW',
-    tag: 'v13.0.0',
+    includedIn: '14.0.0',
     notes: [
       'Songs → ⤓ VerseVIEW now finds and reads the song library of newer VerseVIEW versions (song › songs.db) as well as older ones (song › default.db), on Mac and Windows, with the Malayalam title, the second-language lines, author, key and tags.',
       'It looks through every VerseVIEW folder on the computer, including the app itself in Applications, so a freshly installed VerseVIEW is found too.',
