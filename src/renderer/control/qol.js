@@ -151,8 +151,39 @@ async function checkUpdate(manual = false) {
   let r;
   try { r = await ctx.api.app.latestVersion(); } catch (e) { r = { error: e.message }; }
   if (r?.error || !r?.version) { if (manual) ctx.toast(`Could not check for a new version${r?.error ? `: ${r.error}` : ''}`, true); return; }
-  if (compareVersions(r.version, ctx.info.version) > 0) banner(`Deepam Suite ${r.version} is available — you have ${ctx.info.version}.`, 'Download', () => ctx.api.app.openExternal(SITE), 'update');
-  else if (manual) ctx.toast(`You have the newest version (${ctx.info.version})`);
+  if (compareVersions(r.version, ctx.info.version) > 0) {
+    const canInstall = ctx.info.platform === 'win32' || ctx.info.platform === 'darwin';
+    banner(`Deepam Suite ${r.version} is available — you have ${ctx.info.version}.`,
+      canInstall ? 'Download & install' : 'Download',
+      canInstall ? () => downloadUpdate(r.version) : () => ctx.api.app.openExternal(SITE), 'update');
+  } else if (manual) ctx.toast(`You have the newest version (${ctx.info.version})`);
+}
+
+// Fetch the matching installer in the background, then launch it — no website trip.
+let updating = false;
+async function downloadUpdate(version) {
+  if (updating) return;
+  updating = true;
+  const mac = ctx.info.platform === 'darwin';
+  banner(`Downloading Deepam Suite ${version}… 0%`, 'Cancel', () => ctx.api.app.cancelUpdate(), 'update');
+  const off = ctx.api.app.onUpdateProgress(({ pct }) => {
+    const span = document.querySelector('.banner[data-id="update"] span');
+    if (span) span.textContent = `Downloading Deepam Suite ${version}… ${pct}%`;
+  });
+  try {
+    const res = await ctx.api.app.downloadUpdate();
+    off(); updating = false;
+    banner(`Deepam Suite ${version} is ready to install.`, mac ? 'Open installer' : 'Install now', async () => {
+      try {
+        await ctx.api.app.installUpdate(res.file);
+        banner(mac ? `Opening the installer — drag Deepam Suite to Applications to finish, then reopen it.` : `Starting the installer… Deepam Suite will close so it can update.`, null, null, 'update');
+      } catch (e) { ctx.toast(`Could not start the installer: ${e.message}`, true); }
+    }, 'update');
+  } catch (e) {
+    off(); updating = false;
+    if (/cancel/i.test(e.message || '')) { banner('Update canceled.', 'Try again', () => downloadUpdate(version), 'update'); return; }
+    banner(`Couldn’t download the update: ${e.message}. You can get it from the website instead.`, 'Open the website', () => ctx.api.app.openExternal(SITE), 'update');
+  }
 }
 
 export function banner(text, label, run, id) {

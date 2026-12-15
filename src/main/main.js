@@ -31,6 +31,13 @@ protocol.registerSchemesAsPrivileged([
 let store, server, controlWin = null, projectorWin = null, stageWin = null;
 let liveState = { seq: 0, kind: 'blank', content: null, theme: DEFAULT_THEME, next: null, stage: {}, caption: null, label: '' };
 let blocker = null;
+let updateAbort = null;
+// The installer file on the public downloads release that matches this computer.
+function updateAssetName() {
+  if (process.platform === 'win32') return 'Deepam-Suite-Windows.exe';
+  if (process.platform === 'darwin') return process.arch === 'arm64' ? 'Deepam-Suite-Mac-Apple-Silicon.dmg' : 'Deepam-Suite-Mac-Intel.dmg';
+  return null; // Linux and others: fall back to the website
+}
 
 const DEFAULT_SETTINGS = {
   port: 4517,
@@ -275,6 +282,59 @@ function ipc() {
     } catch (e) { return { error: e.message }; }
   });
   h('app:openDataFolder', () => shell.openPath(app.getPath('userData')));
+
+  // ---- In-app update: download the matching installer and launch it (no website trip) ----
+  h('app:downloadUpdate', async () => {
+    const name = updateAssetName();
+    if (!name) throw new Error('This system has no in-app installer; use the website.');
+    const r = await net.fetch('https://api.github.com/repos/Sway707/deepam-suite-downloads/releases/latest', { headers: { Accept: 'application/vnd.github+json', 'User-Agent': 'DeepamSuite' } });
+    if (!r.ok) throw new Error(`GitHub answered ${r.status}`);
+    const j = await r.json();
+    const asset = (j.assets || []).find((a) => a.name === name);
+    const url = asset?.browser_download_url;
+    if (!url) throw new Error('The installer was not found in the latest release.');
+    if (!/^https:\/\/([a-z0-9-]+\.)*github(usercontent)?\.com\//i.test(url)) throw new Error('Unexpected download location.');
+    const dir = path.join(app.getPath('userData'), 'updates');
+    fs.mkdirSync(dir, { recursive: true });
+    for (const f of fs.readdirSync(dir)) { try { fs.rmSync(path.join(dir, f), { force: true }); } catch { /* ignore */ } }
+    const file = path.join(dir, name);
+    const res = await net.fetch(url);
+    if (!res.ok || !res.body) throw new Error(`Download failed (${res.status}).`);
+    const total = asset.size || Number(res.headers.get('content-length')) || 0;
+    const reader = res.body.getReader();
+    const out = fs.createWriteStream(file);
+    updateAbort = { canceled: false };
+    let got = 0, lastPct = -1;
+    try {
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        if (updateAbort.canceled) throw new Error('Canceled');
+        await new Promise((rz, rj) => out.write(Buffer.from(value), (e) => (e ? rj(e) : rz())));
+        got += value.length;
+        const pct = total ? Math.round((got / total) * 100) : 0;
+        if (pct !== lastPct) { lastPct = pct; controlWin?.webContents.send('update-progress', { pct, got, total }); }
+      }
+      await new Promise((rz, rj) => out.end((e) => (e ? rj(e) : rz())));
+    } catch (e) {
+      out.destroy(); try { await reader.cancel(); } catch { /* ignore */ }
+      try { fs.rmSync(file, { force: true }); } catch { /* ignore */ }
+      throw e;
+    } finally { updateAbort = null; }
+    if (total && got !== total) { try { fs.rmSync(file, { force: true }); } catch { /* ignore */ } throw new Error('The download was incomplete; please try again.'); }
+    return { file, name, version: (String(j.tag_name).match(/(\d+\.\d+\.\d+)/) || [])[1] || '' };
+  });
+  h('app:cancelUpdate', () => { if (updateAbort) updateAbort.canceled = true; return true; });
+  h('app:installUpdate', async (file) => {
+    const dir = path.join(app.getPath('userData'), 'updates') + path.sep;
+    const f = path.normalize(String(file || ''));
+    if (!f.startsWith(dir) || !fs.existsSync(f)) throw new Error('Installer not found.');
+    const err = await shell.openPath(f);
+    if (err) throw new Error(err);
+    // On Windows the running app must close so the installer can replace its files.
+    if (process.platform === 'win32') setTimeout(() => app.quit(), 1500);
+    return true;
+  });
 
   h('displays:list', () => screen.getAllDisplays().map((d, i) => ({ id: d.id, label: d.label || `Display ${i + 1}`, primary: d.id === screen.getPrimaryDisplay().id, size: `${d.size.width}×${d.size.height}` })));
   h('output:open', (kind, displayId) => openOutput(kind, displayId));

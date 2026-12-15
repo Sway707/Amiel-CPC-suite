@@ -646,7 +646,7 @@ function buildNav() {
       n <= 9 ? h('kbd', { class: 'nk' }, String(n)) : null);
   };
   nav.append(
-    h('div', { class: 'brand', title: 'Deepam Suite · Made by Amiel Sam' }, h('span', { class: 'bm' }, 'ദീ'), h('span', { class: 'bn' }, 'Deepam Suite')),
+    h('div', { class: 'brand', title: 'Deepam Suite' }, h('span', { class: 'bm' }, 'ദീ'), h('span', { class: 'bn' }, 'Deepam Suite')),
     h('button', { class: 'nav-search', onclick: () => ctx.openPalette?.(), title: 'Find any song, verse, screen or setting' }, h('span', { class: 'ic' }, '🔍'), h('span', { class: 'lb' }, ml ? 'തിരയുക' : 'Search everything'), h('kbd', {}, mac ? '⌘K' : 'Ctrl K')));
   const byId = Object.fromEntries(VIEWS.map((v) => [v.id, v]));
   for (const g of NAV_GROUPS) {
@@ -655,8 +655,7 @@ function buildNav() {
   }
   // anything not in a group (future screens) and Settings, kept at the end
   for (const v of VIEWS) if (!NAV_GROUPS.some((g) => g.ids.includes(v.id)) && v.id !== 'settings') nav.append(item(v));
-  nav.append(h('div', { class: 'nav-end' }, byId.settings ? item(byId.settings) : null,
-    h('div', { class: 'credit', title: 'Deepam Suite · Made by Amiel Sam', onclick: () => show('settings', 'about') }, h('span', { class: 'cr1' }, 'Made by'), ' ', h('b', {}, 'Amiel Sam'))));
+  nav.append(h('div', { class: 'nav-end' }, byId.settings ? item(byId.settings) : null));
   if (current) document.querySelectorAll('#nav button[data-view]').forEach((b) => b.classList.toggle('on', b.dataset.view === current.id));
   document.querySelectorAll('[data-t]').forEach((el) => (el.textContent = t(el.dataset.t)));
 }

@@ -9,6 +9,17 @@
 
 export const CHANGELOG = [
   {
+    version: '16.2.0',
+    kind: 'minor',
+    date: '2026-12-15',
+    title: 'Updates install themselves',
+    tag: 'v16.2.0',
+    notes: [
+      'Check for a new version now downloads the update and starts the installer for you, with a progress bar you can cancel — no more going to the website. On Windows it runs the installer and closes the app so it can update; on Mac it opens the installer to drag into Applications.',
+      'The “Made by Amiel Sam” credit and copyright now live only in Settings → About, instead of showing around the app.',
+    ],
+  },
+  {
     version: '16.1.0',
     kind: 'minor',
     date: '2026-12-14',
