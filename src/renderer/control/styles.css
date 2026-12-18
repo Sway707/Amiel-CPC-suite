@@ -47,9 +47,13 @@ body.simple-mode #monitors .mon-actions.grid4{grid-template-columns:1fr 1fr;gap:
 body.simple-mode #monitors .mon-actions.grid4 > *{display:none}
 body.simple-mode #monitors .mon-actions.grid4 > #btnPrev,body.simple-mode #monitors .mon-actions.grid4 > #btnNext{display:block;min-height:92px;font-size:26px;font-weight:700;border-radius:14px;padding:14px 8px}
 body.simple-mode .layer-clear,body.simple-mode .status-bar{display:none}
+/* simple mode keeps only the live monitor, the big Prev/Next buttons and the extra panel, so all of it fits without scrolling */
+body.simple-mode #monitors{padding-bottom:54px}
+body.simple-mode #monitors > .mon-block:first-child{display:none}
+body.simple-mode .live-list{max-height:84px}
 .simple-extra{display:none}
-body.simple-mode .simple-extra{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:8px}
-body.simple-mode .simple-extra button{min-height:52px;font-size:16px;font-weight:600;border-radius:12px;padding:8px 6px}
+body.simple-mode .simple-extra{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:6px 0 2px}
+body.simple-mode .simple-extra button{min-height:46px;font-size:15px;font-weight:600;border-radius:12px;padding:6px 6px}
 body.simple-mode .cue{padding-top:12px;padding-bottom:12px}
 body.simple-mode .cue-words,body.simple-mode .cue-no{font-size:17px}
 body.simple-mode .rs-card{width:170px;min-height:70px}

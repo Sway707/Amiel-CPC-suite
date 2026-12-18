@@ -36,12 +36,13 @@ export function mount(el, c) {
   rmBtn = h('button', { title: 'Remove an imported Bible version' }, '🗑 Remove imported');
   rmBtn.onclick = () => {
     const custom = (ctx.bibleInfo || []).filter((b) => b.custom || !['MAL1910', 'KJV'].includes(b.id));
+    const langName = (code) => ({ ml: 'Malayalam', en: 'English', ta: 'Tamil', hi: 'Hindi' }[code] || String(code || '').toUpperCase() || 'Other');
     const body = h('div', {});
     const close = ctx.modal({ title: 'Remove an imported Bible version', body, buttons: [h('span', { class: 'sp' }), h('button', { onclick: () => close() }, 'Close')] });
     if (!custom.length) { body.append(h('div', { class: 'empty' }, 'No imported Bible versions. The built-in Malayalam (1910) and English (KJV) Bibles always stay.')); return; }
     for (const b of custom) {
       body.append(h('div', { class: 'row', style: { margin: '6px 0', gap: '10px' } },
-        h('span', { class: 'grow ml' }, h('b', {}, b.name), h('span', { class: 'muted', style: { fontSize: '12px' } }, ` · ${b.lang === 'ml' ? 'Malayalam' : 'English'}${b.verses ? ` · ${b.verses.toLocaleString()} verses` : ''}`)),
+        h('span', { class: 'grow ml' }, h('b', {}, b.name), h('span', { class: 'muted', style: { fontSize: '12px' } }, ` · ${langName(b.lang)}${b.verses ? ` · ${b.verses.toLocaleString()} verses` : ''}`)),
         h('button', { class: 'small danger', onclick: async () => {
           if (!confirm(`Remove “${b.name}”? The built-in Bibles are not touched.`)) return;
           try {

@@ -9,6 +9,18 @@
 
 export const CHANGELOG = [
   {
+    version: '17.4.1',
+    kind: 'minor',
+    date: '2026-12-18',
+    title: 'Simple mode fits small screens; captions and Bible language fixes',
+    tag: 'v17.4.1',
+    notes: [
+      'Simple mode now fits on a small screen without scrolling: it shows only the live monitor, the large Previous and Next buttons and the quick buttons (Bible, Overlays, Black, Logo, Clear words, Clear all, Alert). The Exit simple mode button no longer covers the panel.',
+      'The Captions button in the Simple mode Overlays panel now turns on live captions by itself when captions are off, using the spoken language.',
+      'The Bible “Remove imported” list shows the correct language name for an imported Bible (for example Tamil).',
+    ],
+  },
+  {
     version: '17.4.0',
     kind: 'minor',
     date: '2026-12-18',

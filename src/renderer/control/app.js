@@ -888,9 +888,16 @@ function simpleBibleDialog() {
 function simpleOverlaysDialog() {
   const listEl = h('div', {});
   let draw = () => {};
-  const capBtn = h('button', { onclick: () => {
+  const capBtn = h('button', { onclick: async () => {
     ctx.live.captionOn = !ctx.live.captionOn;
-    if (ctx.live.captionOn && ctx.settings.captions === 'off') toast('Choose a caption mode in Settings → Speech.');
+    if (ctx.live.captionOn && ctx.settings.captions === 'off') {
+      // in simple mode the button must work on its own: turn on live captions in the spoken language
+      try {
+        await api.settings.set({ captions: 'original' });
+        ctx.settings = await api.settings.get();
+        toast('Live captions on: the words that are spoken');
+      } catch { toast('Could not turn on captions'); }
+    }
     sendLive(); updateToggles(); draw();
   } }, 'Captions: Off');
   draw = () => {
