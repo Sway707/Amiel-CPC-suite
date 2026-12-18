@@ -13,7 +13,7 @@ The **Show** workspace (key `1`, opens first) puts it together: a **Library** on
 
 **Download:** https://sway707.github.io/deepam-suite-downloads/ (installers, a how-to guide for every screen, and the version history).
 
-**Version numbers.** The major version counts the rounds of changes asked for so far; the current version is **17.0.0**. The list of changes lives in `src/shared/changelog.js`. The app shows it under *Settings → About → Version history*, and the download page shows it too.
+**Version numbers.** The major version counts the rounds of changes asked for so far; the current version is **17.1.0**. The list of changes lives in `src/shared/changelog.js`. The app shows it under *Settings → About → Version history*, and the download page shows it too.
 
 Also included: Bible reader with Malayalam (1910) and KJV in parallel, import of any other Bible version (JSON, Zefania or OSIS XML, or a text/CSV/TSV table) from Settings → Bible versions or the Bible page, Greek/Hebrew lexicon (Strong's) with spoken detection ("ഗ്രീക്കിൽ അഗാപ്പെ…"), service plans, a stage display, an OBS lower-third, a phone remote, and live captions.
 
@@ -66,7 +66,7 @@ To sign properly, set `CSC_LINK`/`CSC_KEY_PASSWORD` (and Apple notarization vari
 
 ## Using it during a service
 
-- **Live Beam** (key `2`): press **Listen**. Detected verses appear as cards with confidence and type (*direct*, *context*, *keyword*, *semantic*, *lexicon*). Click a card or press **Enter** to show it. Turn on **Auto-beam** to show high-confidence direct references without a click. When singing is heard it suggests the song ("♪ Sounds like …"), checking your own songs (VerseVIEW imports included, Malayalam or Manglish) and the built-in hymn library.
+- **Live Beam** (key `2`): press **Listen**. Detected verses appear as cards with confidence and type (*direct*, *context*, *keyword*, *semantic*, *lexicon*). Click a card or press **Enter** to show it. Turn on **Auto-beam** to show high-confidence direct references without a click. When singing is heard it suggests the song ("♪ Sounds like …"), checking your own songs (VerseVIEW imports included, Malayalam or Manglish) and the built-in hymn library. If the microphone hears the church speaker from across the room, quiet speech is caught at a lower level and each phrase is lifted to a normal level before recognition. On weak WiFi the cloud engine sends fewer, longer phrases when it answers slowly and tries the cloud again after a short pause.
 - Type a reference in any form in the quick box: `jn 3 16`, `യോഹ 3:16`, `യോഹന്നാൻ മൂന്നാം അധ്യായം പതിനാറാം വാക്യം`, `yohannan 3 16`. Press **Ctrl+Space** to switch to Malayalam typing (Mozhi).
 - **Songs** (key `3`): search in Malayalam, Manglish (`yahova idayan`) or English. Double-click to show the song. With **Follow** on and listening started, the slide moves along with the singing.
 
@@ -217,6 +217,8 @@ The source is closed; only released installers are published.
 | Problem | Fix |
 |---|---|
 | "Listening" shows no text | Check the microphone choice and the level meter. On macOS, allow the microphone in Privacy settings and restart the app. |
+| The mic hears the church speaker poorly | Put the laptop near the speaker and choose the laptop microphone in Live Beam. Quiet phrases are lifted automatically and low hum is cut; watch the level meter while the speaker talks. |
+| Cloud speech is slow or drops on weak WiFi | Live Beam sends fewer, longer phrases when the cloud is slow and falls back to the computer model when the connection drops. A free Groq key is the fastest cloud option. |
 | Slow transcription | Choose the *Base* model, or use a computer with a WebGPU-capable graphics card. The Live Beam view shows *Listening · GPU* or *CPU*. |
 | Phones can't open `/notes` | Same Wi-Fi network; allow the app in the firewall; try the IP address shown in Settings. |
 | The app feels slow | Use the right download for the computer: a Mac with an Apple chip needs the *Apple chip* version (the app warns if it is running the Intel one). On older computers, tick *Settings → Appearance → Smooth mode for slower computers*. |

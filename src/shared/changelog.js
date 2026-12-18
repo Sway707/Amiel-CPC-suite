@@ -9,6 +9,19 @@
 
 export const CHANGELOG = [
   {
+    version: '17.1.0',
+    kind: 'minor',
+    date: '2026-12-18',
+    title: 'Live Beam hears the church speaker and holds on over weak WiFi',
+    tag: 'v17.1.0',
+    notes: [
+      'Live Beam now hears the church speaker better through a laptop microphone: quiet speech starts a phrase at a lower level, soft syllables and trailing words are kept, and each quiet phrase is lifted to a normal level before recognition.',
+      'On weak WiFi the cloud speech engine sends fewer, longer phrases when it answers slowly, gives the cloud a fresh try after a pause, and does not let the English caption hold the sermon words back.',
+      'The speech engine gets a short guide with worship words, Bible book names, the title and lines of the song being sung and the last words said, so names and verses are spelled better. Gemini and OpenRouter are told to expect fast speech, an accent and loudspeaker sound.',
+      'Low hum and rumble from a room microphone or loudspeaker are cut before speech is detected.',
+    ],
+  },
+  {
     version: '17.0.0',
     date: '2026-12-18',
     title: 'Any Bible version, and translated Malayalam songs split neatly',

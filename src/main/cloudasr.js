@@ -80,6 +80,7 @@ export function compactSilence(samples, sampleRate = 16000) {
 const LANG_NAME = { ml: 'Malayalam', en: 'English' };
 const ASK = (language, task, prompt) => [
   task === 'translate' ? 'Translate this church sermon audio into English.' : `Transcribe this church sermon audio word for word${LANG_NAME[language] ? ` in ${LANG_NAME[language]} script` : ''}.`,
+  'The speaker may talk fast, with a Malayalam or Indian English accent, and the sound may come from a church loudspeaker. Write every word you hear; do not summarize or skip parts.',
   'Write Bible references as said (e.g. John 3:16). Reply with only the words, nothing else. If there is no speech, reply with nothing.',
   prompt ? `Earlier words, for spelling: ${prompt.slice(-160)}` : '',
 ].filter(Boolean).join(' ');

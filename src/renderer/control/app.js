@@ -4,7 +4,7 @@ import { Bible, BOOKS, formatRef, refKey, findReferences, VerseIndex } from '../
 import { Lexicon } from '../../shared/lexicon.js';
 import { songSlides, SongFollower, identifySong, songSearchKey, songTrigrams } from '../../shared/songs.js';
 import { hasMalayalam } from '../../shared/malayalam.js';
-import { Listener, AsrQueue, CloudAsrQueue, adaptiveMaxSegment } from './listen.js';
+import { Listener, AsrQueue, CloudAsrQueue, adaptiveMaxSegment, speechPrompt } from './listen.js';
 import { SemanticIndex } from './semantic.js';
 import { detectScripture } from '../../shared/detect.js';
 import { Timers } from './timers.js';
@@ -435,7 +435,7 @@ function updateToggles() {
 // Listening: transcription -> detection
 // ---------------------------------------------------------------------------
 export const follower = new SongFollower();
-let worker = null, queue = null, cloudQueue = null, listener = null, procAvg = 0;
+let worker = null, queue = null, cloudQueue = null, listener = null, procAvg = 0, cloudAvg = 0;
 const recentRefs = new Map();
 const songKeys = new Map();
 
@@ -487,14 +487,15 @@ export const listening = {
         const s2 = ctx.settings;
         const opts = { model: s2.asrModel, device: s2.asrDevice, language: s2.speechLang, task: 'transcribe', prompt: promptText() };
         const q = cloudQueue || queue;
-        if (s2.captions === 'english' && s2.speechLang !== 'en') q.push(audio.slice(0), { ...opts, task: 'translate', captionOnly: true });
+        // the words go first: on a weak network the English caption must not hold the sermon back
         q.push(audio, opts);
+        if (s2.captions === 'english' && s2.speechLang !== 'en') q.push(audio.slice(0), { ...opts, task: 'translate', captionOnly: true });
       },
       onLevel: (lvl, voiced) => { this.level = lvl; this.voiced = voiced; ctx.emit('level', this); },
       onState: (st) => { if (st === 'listening' && this.state === 'ready') this.state = 'listening'; ctx.emit('listening', this); },
     });
-    listener.maxSeg = adaptiveMaxSegment(procAvg, { cloud });
-    listener.pause = cloud ? 0.4 : 0.5; // end a phrase at a shorter pause when the answer comes back fast
+    listener.maxSeg = adaptiveMaxSegment(cloud ? cloudAvg : procAvg, { cloud });
+    listener.pause = 0.5; // end a phrase at a short pause; fast speakers still get full sentences
     await listener.start(deviceId);
     if (this.state === 'ready' || this.state === 'stopped') this.state = this.model ? 'listening' : 'loading';
     ctx.emit('listening', this);
@@ -509,17 +510,31 @@ export const listening = {
   get running() { return !!listener?.running; },
 };
 
-// Whisper "prompt": recent context + vocabulary helps it spell book names and names correctly
+// Whisper "prompt": worship words, book names, the song being sung and recent words help it spell names right
 function promptText() {
   const lastWords = ctx.transcript.slice(-2).map((s) => s.text).join(' ').split(/\s+/).slice(-25).join(' ');
-  const vocab = ctx.settings.speechLang === 'ml' ? 'യേശു ക്രിസ്തു, യോഹന്നാൻ 3:16, സങ്കീർത്തനം 23, റോമർ 8:28.' : 'Jesus Christ, John 3:16, Psalm 23, Romans 8:28.';
-  return `${vocab} ${lastWords}`.trim();
+  const L = ctx.live;
+  const song = L.list?.source?.type === 'song' && L.program?.kind === 'song' ? L.program : null;
+  return speechPrompt({
+    lang: ctx.settings.speechLang,
+    lastWords,
+    song: song ? L.list.source.title : '',
+    lines: song?.content?.lines || [],
+    translation: song?.content?.translation || [],
+  });
 }
 
 function onTranscript(m, opts) {
   if (m.type === 'error') return;
   // learn how fast this computer transcribes, and size the phrases to match
-  if (m.cloud && m.ms && !opts.captionOnly) { listening.lastMs = m.ms; ctx.emit('listening', listening); }
+  if (m.cloud && m.ms) {
+    if (!opts.captionOnly) {
+      listening.lastMs = m.ms; ctx.emit('listening', listening);
+      // weak WiFi: measure how long the cloud takes, and send longer phrases so we do not fall behind
+      cloudAvg = cloudAvg ? cloudAvg * 0.7 + (m.ms / 1000) * 0.3 : m.ms / 1000;
+      if (listener && cloudQueue) listener.maxSeg = adaptiveMaxSegment(cloudAvg, { cloud: true });
+    }
+  }
   if (m.ms && !m.cloud && !opts.captionOnly) {
     procAvg = procAvg ? procAvg * 0.7 + (m.ms / 1000) * 0.3 : m.ms / 1000;
     if (listener && !cloudQueue) listener.maxSeg = adaptiveMaxSegment(procAvg);

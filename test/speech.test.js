@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
 import { cloudTranscribe, encodeWav, parseDuration, compactSilence, SPEECH_PROVIDERS } from '../src/main/cloudasr.js';
-import { CloudAsrQueue, adaptiveMaxSegment } from '../src/renderer/control/listen.js';
+import { CloudAsrQueue, adaptiveMaxSegment, speechPrompt, Listener } from '../src/renderer/control/listen.js';
 
 test('WAV encoding: header and 16-bit samples', () => {
   const w = encodeWav(new Float32Array([0, 1, -1, 0.5]), 16000);
@@ -79,9 +79,79 @@ test('cloud queue merges quick phrases, respects the rate limit, and falls back'
 
 test('phrase length adapts to recogniser speed', () => {
   assert.equal(adaptiveMaxSegment(0, { cloud: true }), 4.5);
+  assert.equal(adaptiveMaxSegment(0.4, { cloud: true }), 4.5); // fast cloud: short phrases stay
+  assert.ok(adaptiveMaxSegment(3, { cloud: true }) > 6, 'weak WiFi: longer phrases so the queue keeps up');
+  assert.equal(adaptiveMaxSegment(9, { cloud: true }), 10);
   assert.equal(adaptiveMaxSegment(0.4), 4);   // fast GPU
   assert.ok(adaptiveMaxSegment(3) > 8);       // slow CPU
   assert.equal(adaptiveMaxSegment(20), 12);
+});
+
+test('speech prompt guides spelling with worship words, the song being sung and recent words', () => {
+  const p = speechPrompt({ lang: 'ml', lastWords: 'യോഹന്നാൻ മൂന്നാം അദ്ധ്യായം', song: 'ആരാധന', lines: ['യേശു എന്റെ രക്ഷകൻ'] });
+  assert.match(p, /യേശു ക്രിസ്തു/);
+  assert.match(p, /ആരാധന/);
+  assert.match(p, /യേശു എന്റെ രക്ഷകൻ/);
+  assert.match(p, /യോഹന്നാൻ മൂന്നാം അദ്ധ്യായം$/);
+  assert.ok(p.length <= 200);
+  assert.match(speechPrompt({ lang: 'en', lastWords: 'turn to Romans' }), /^Jesus Christ/);
+  // auto picks the script of what was just heard
+  assert.match(speechPrompt({ lang: 'auto', lastWords: 'യോഹന്നാൻ മൂന്നാം അദ്ധ്യായം' }), /യേശു ക്രിസ്തു/);
+  assert.match(speechPrompt({ lang: 'auto', lastWords: 'turn to Romans' }), /^Jesus Christ/);
+  // long recent words lose the oldest words first, not the spelling guide
+  const long = speechPrompt({ lang: 'en', lastWords: Array.from({ length: 80 }, (_, i) => `word${i}`).join(' ') });
+  assert.ok(long.length <= 200);
+  assert.ok(long.startsWith('Jesus Christ'));
+  assert.match(long, /word79$/);
+});
+
+test('after a cloud pause ends the service gets a fresh try', async () => {
+  const sent = [], local = [];
+  const q = new CloudAsrQueue(async () => { throw Object.assign(new Error('offline'), { status: 0 }); },
+    () => {}, { minInterval: 0, fallback: (a) => local.push(a.length) });
+  q.failures = 2; q.pausedUntil = Date.now() - 1;
+  q.push(new Float32Array(10), { task: 'transcribe' });
+  await tick(10);
+  assert.equal(q.failures, 1, 'a fresh try counts from zero, so one failure does not pause another 60 s');
+  assert.equal(q.pausedUntil, 0);
+  assert.deepEqual(local, [10]);
+  assert.equal(sent.length, 0);
+});
+
+// Feed 128-sample frames (8 ms at 16 kHz) like the audio worklet does.
+function feedTone(l, amp, seconds, freq = 300) {
+  const n = Math.round((seconds * l.sr) / 128);
+  for (let k = 0; k < n; k++) {
+    const f = new Float32Array(128);
+    for (let i = 0; i < 128; i++) f[i] = Math.sin((2 * Math.PI * freq * (k * 128 + i)) / l.sr) * amp;
+    l.onFrame(f);
+  }
+}
+
+test('quiet speech from a speaker through a laptop mic is caught and lifted to a normal level', () => {
+  const got = [];
+  const l = new Listener({ onSegment: (a, sr) => got.push({ a, sr }) });
+  l.sr = 16000; l.noise = 0.004; l.pause = 0.5; l.reset();
+  feedTone(l, 0.0015, 0.5); // room tone alone makes no phrase
+  assert.equal(got.length, 0);
+  feedTone(l, 0.06, 1.2);   // quiet speech from the speaker (about -24 dBFS)
+  feedTone(l, 0.0005, 0.7); // pause ends the phrase
+  assert.equal(got.length, 1);
+  let peak = 0; for (const x of got[0].a) peak = Math.max(peak, Math.abs(x));
+  assert.ok(peak > 0.85 && peak <= 0.91, `phrase lifted to peak ${peak}`);
+  assert.equal(got[0].sr, 16000);
+  assert.ok(got[0].a.length > 16000 * 1.2, 'whole phrase kept');
+});
+
+test('a very quiet phrase is boosted as far as the limit, without clipping', () => {
+  const got = [];
+  const l = new Listener({ onSegment: (a) => got.push(a) });
+  l.sr = 16000; l.noise = 0.003; l.pause = 0.5; l.reset();
+  feedTone(l, 0.02, 1.2);
+  feedTone(l, 0.0005, 0.7);
+  assert.equal(got.length, 1);
+  let peak = 0; for (const x of got[0]) peak = Math.max(peak, Math.abs(x));
+  assert.ok(peak > 0.25 && peak <= 0.33, `peak ${peak}`); // gain capped at 16×: 0.02 → 0.32
 });
 
 test('durations from rate-limit headers and messages', () => {

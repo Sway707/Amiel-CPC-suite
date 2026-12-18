@@ -69,7 +69,12 @@ async function transcribe({ id, audio, language, task, prompt, model }) {
     const l = LANG[language];
     if (l) opts.language = l;
     if (prompt && asr.tokenizer) {
-      try { opts.prompt_ids = asr.tokenizer(prompt, { add_special_tokens: false }).input_ids; } catch { /* older models */ }
+      try {
+        // keep the prompt short enough that prompt + answer fit Whisper's 448-token window
+        const ids = Array.from(asr.tokenizer(prompt, { add_special_tokens: false }).input_ids, Number).slice(-120);
+        opts.prompt_ids = ids;
+        opts.max_new_tokens = Math.min(opts.max_new_tokens, 440 - ids.length);
+      } catch { /* older models */ }
     }
   } else if (task === 'translate') { self.postMessage({ type: 'result', id, text: '', task, ms: 0 }); return; }
   const out = await asr(audio, opts);
