@@ -158,6 +158,7 @@ export function applyUi(settings, api) {
   for (const id of Object.keys(LAYOUTS)) b.toggle(`layout-${id}`, (LAYOUTS[ui.layout] ? ui.layout : 'guided') === id);
   document.documentElement.style.colorScheme = pal.light ? 'light' : 'dark';
   b.toggle('lite', !!ui.lite);
+  b.toggle('simple-mode', !!settings?.simpleMode);
   b.toggle('compact', ui.density === 'compact');
   b.toggle('rail-right', ui.rail === 'right');
   b.toggle('mon-left', ui.monitorsSide === 'left');

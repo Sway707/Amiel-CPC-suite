@@ -1,5 +1,5 @@
 import { t, setLang } from './i18n.js';
-import { frameHtml, frameParts, fitText, tickClocks, FRAME_CSS, DEFAULT_THEME, fullTheme } from '../../shared/render.js';
+import { frameHtml, frameParts, fitText, tickClocks, FRAME_CSS, DEFAULT_THEME, fullTheme, withMinText } from '../../shared/render.js';
 import { Bible, BOOKS, formatRef, refKey, findReferences, VerseIndex } from '../../shared/bible.js';
 import { Lexicon } from '../../shared/lexicon.js';
 import { songSlides, SongFollower, identifySong, songSearchKey, songTrigrams } from '../../shared/songs.js';
@@ -151,7 +151,8 @@ export function verseIndex(lang) {
 /** The look for a kind of content: the main look, or the song / scripture look when one is chosen. */
 export function themeFor(kind) {
   const own = kind === 'song' ? ctx.settings.songTheme : kind === 'scripture' || kind === 'lexicon' ? ctx.settings.scriptureTheme : null;
-  return fullTheme(own || ctx.settings.theme || DEFAULT_THEME);
+  const th = fullTheme(own || ctx.settings.theme || DEFAULT_THEME);
+  return ctx.settings.minTextOn ? withMinText(th, ctx.settings.minTextSize) : th;
 }
 
 export function scriptureContent(ref) {
@@ -653,6 +654,7 @@ function sendRemoteInfoSoon() { clearTimeout(remoteTimer); remoteTimer = setTime
 const VIEWS = [showView, liveView, songsView, slidesView, designView, bibleView, lexiconView, serviceView, notesView, settingsView];
 let current = null;
 export function show(id, arg) {
+  if (ctx.settings?.simpleMode && ctx.info && id !== 'show') id = 'show'; // simple mode: Show screen only
   const v = VIEWS.find((x) => x.id === id) || VIEWS[0];
   document.querySelectorAll('#nav button[data-view]').forEach((b) => b.classList.toggle('on', b.dataset.view === v.id));
   const el = document.getElementById('view');
@@ -802,6 +804,7 @@ export async function reloadSettings() {
   const wasLite = document.body.classList.contains('lite');
   applyUi(ctx.settings, api);
   if (document.getElementById('nav')?.childElementCount) buildNav();
+  if (ctx.settings.simpleMode && ctx.info && current && current.id !== 'show') show('show');
   if (ctx.info && wasLite !== document.body.classList.contains('lite')) sendLive();
   await refreshBibles();
   try { await loadBible(ctx.settings.primaryBible); }
@@ -873,11 +876,25 @@ async function boot() {
   remote();
   outputsUi();
   statusBar();
+  // simple / accessible mode: leave the big buttons to go back to the full controls
+  document.getElementById('simpleExit').onclick = async () => {
+    await api.settings.set({ simpleMode: false });
+    await reloadSettings();
+    toast('Simple mode is off');
+  };
+  // sync with another computer
+  ctx.syncStatus = await api.sync.status();
+  api.sync.onChange((st) => { ctx.syncStatus = st; ctx.emit('sync-status', st); });
+  api.sync.onChanged(async () => {
+    await ctx.refreshSongs();
+    ctx.emit('sync');
+    toast('Songs and plans updated from the other computer');
+  });
   api.displays.onChange(() => ctx.emit('displays'));
   document.fonts.ready.then(() => { renderMonitor(pvMon, itemState(ctx.live.preview)); sendLive(); });
   // reopen the screen that was in use last time (the main screens only)
   const lastView = localStorage.getItem('deepam-view');
-  show(['show', 'live', 'songs', 'slides', 'design', 'bible', 'service', 'notes'].includes(lastView) ? lastView : 'show');
+  show(ctx.settings.simpleMode ? 'show' : ['show', 'live', 'songs', 'slides', 'design', 'bible', 'service', 'notes'].includes(lastView) ? lastView : 'show');
   initQol(ctx, VIEWS);
 }
 

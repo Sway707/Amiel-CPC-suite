@@ -37,6 +37,7 @@ contextBridge.exposeInMainWorld('deepam', {
   transcript: { save: invoke('transcript:save'), get: invoke('transcript:get') },
   ai: { slides: invoke('ai:slides'), notes: invoke('ai:notes'), translate: invoke('ai:translate'), cleanLyrics: invoke('ai:cleanLyrics'), providers: invoke('ai:providers'), test: invoke('ai:test'), models: invoke('ai:models') },
   backup: { export: invoke('backup:export'), import: invoke('backup:import') },
+  sync: { status: invoke('sync:status'), now: invoke('sync:now'), chooseFolder: invoke('sync:chooseFolder'), onChange: on('sync-status'), onChanged: on('sync-changed') },
   onRemote: on('remote'),
   onClients: on('clients'),
   pathForFile: (file) => webUtils.getPathForFile(file),

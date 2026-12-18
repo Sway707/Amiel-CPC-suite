@@ -13,6 +13,7 @@ import { searchHymns, hymnSong, hymnCount, identifyHymns } from './hymns.js';
 import { formatLyrics } from '../shared/lyricsformat.js';
 import { openBrowser } from './websearch.js';
 import { listBibles, importBibleFile, readBible, deleteBibleFile } from './bibles.js';
+import { SYNC_COLLECTIONS, SYNC_FILE, mergeSync, readSyncFile, syncFileText, writeSyncFile } from './sync.js';
 import { cloudTranscribe, CLOUD_DEFAULTS, SPEECH_PROVIDERS } from './cloudasr.js';
 import { aiSlides, aiSermonNotes, aiTranslateLines, aiTest, listModels, AI_PROVIDERS, detectProvider, aiCleanLyrics } from './ai.js';
 import { newSong } from '../shared/songs.js';
@@ -83,6 +84,11 @@ const DEFAULT_SETTINGS = {
   linesPerSlide: 0,
   songFooter: true,
   ccliLicense: '',
+  simpleMode: false, // big Previous / Next buttons and fewer controls
+  minTextOn: false, // never shrink slide text below minTextSize
+  minTextSize: 60, // smallest slide text in px on a 1920-wide screen
+  syncEnabled: false, // sync songs and plans with another computer through a shared folder
+  syncFolder: '',
 };
 
 function settings() {
@@ -101,6 +107,91 @@ function saveSettings(patch) {
   return publicSettings();
 }
 const SECRET_KEYS = ['anthropicKey', 'cloudAsrKey', 'aiKey'];
+
+// ---------------------------------------------------------------------------
+// Sync songs and plans with another computer through a shared folder.
+// Both sides are merged: the newest edit wins, and a delete is kept.
+// ---------------------------------------------------------------------------
+let syncTimer = null, syncWatch = null, syncDirty = true, syncSeen = null;
+let syncStatus = { ok: null, at: null, folder: '' };
+
+function syncLocalData() {
+  return { songs: store.get('songs', []), presentations: store.get('presentations', []), services: store.get('services', []), deleted: store.get('deleted', {}) || {} };
+}
+function syncNotify(channel, payload) { if (controlWin && !controlWin.isDestroyed()) controlWin.webContents.send(channel, payload); }
+function syncNow(force = false) {
+  const s = settings();
+  const base = { enabled: !!s.syncEnabled, folder: s.syncFolder || '' };
+  if (!s.syncEnabled || !s.syncFolder) {
+    syncStatus = { ...base, ok: null, at: null };
+    syncNotify('sync-status', syncStatus);
+    return syncStatus;
+  }
+  const folder = s.syncFolder;
+  const file = path.join(folder, SYNC_FILE);
+  let sig = null;
+  try { const st = fs.statSync(file); sig = `${st.mtimeMs}:${st.size}`; } catch { /* not there yet */ }
+  // nothing changed here or in the shared folder since the last sync
+  if (!force && !syncDirty && syncStatus.ok && syncStatus.folder === folder && sig && sig === syncSeen) return { ...syncStatus, ...base };
+  try {
+    fs.mkdirSync(folder, { recursive: true });
+    const remote = readSyncFile(file) || {};
+    const local = syncLocalData();
+    const merged = mergeSync(local, remote);
+    let changed = false;
+    if (syncFileText(local) !== syncFileText(merged)) {
+      for (const coll of SYNC_COLLECTIONS) store.set(coll, merged[coll]);
+      store.set('deleted', merged.deleted || {});
+      store.flush();
+      changed = true;
+    }
+    const written = writeSyncFile(file, merged);
+    syncDirty = false;
+    try { const st = fs.statSync(file); syncSeen = `${st.mtimeMs}:${st.size}`; } catch { syncSeen = null; }
+    syncStatus = { ...base, ok: true, at: new Date().toISOString(), changed, written, counts: { songs: merged.songs.length, presentations: merged.presentations.length, services: merged.services.length } };
+    if (changed) syncNotify('sync-changed', { counts: syncStatus.counts });
+  } catch (e) {
+    syncStatus = { ...base, ok: false, at: new Date().toISOString(), error: String(e?.message || e) };
+    syncDirty = true;
+  }
+  syncNotify('sync-status', syncStatus);
+  return syncStatus;
+}
+/** After a change here: merge with the shared folder in a moment. */
+function queueSync() {
+  syncDirty = true;
+  const s = settings();
+  if (!s.syncEnabled || !s.syncFolder) return;
+  clearTimeout(syncTimer);
+  syncTimer = setTimeout(() => syncNow(false), 1200);
+}
+function stopSyncWatch() { clearTimeout(syncTimer); syncTimer = null; try { syncWatch?.close(); } catch { /* ignore */ } syncWatch = null; }
+function startSyncWatch() {
+  stopSyncWatch();
+  const s = settings();
+  syncDirty = true; syncSeen = null;
+  if (!s.syncEnabled || !s.syncFolder) return;
+  syncNow(true);
+  try {
+    syncWatch = fs.watch(s.syncFolder, (_ev, name) => {
+      if (name && name !== SYNC_FILE) return;
+      clearTimeout(syncTimer);
+      syncTimer = setTimeout(() => syncNow(false), 1000);
+    });
+    syncWatch.on('error', () => { try { syncWatch?.close(); } catch { /* ignore */ } syncWatch = null; });
+  } catch { syncWatch = null; } // network folders may not allow watching: the 15-second check still works
+}
+/** Remember that an item was deleted, so the other computer deletes it too (a delete beats an older edit). */
+function markDeleted(coll, ids) {
+  if (!SYNC_COLLECTIONS.includes(coll)) return;
+  const all = { ...(store.get('deleted', {}) || {}) };
+  const m = { ...(all[coll] || {}) };
+  const now = Date.now();
+  for (const id of [].concat(ids)) if (id) m[id] = now;
+  all[coll] = m;
+  store.set('deleted', all);
+}
+
 /** The AI service the church set up: any provider's key works (see ai.js). */
 function aiCfg() {
   const s = settings();
@@ -268,6 +359,7 @@ function ipc() {
   h('settings:set', (patch) => {
     const out = saveSettings(patch);
     if (patch.theme) setLive({ ...liveState, theme: settings().theme });
+    if ('syncEnabled' in patch || 'syncFolder' in patch) startSyncWatch();
     return out;
   });
   h('app:info', () => ({ version: app.getVersion(), platform: process.platform, arch: process.arch, translated: !!app.runningUnderARM64Translation, userData: app.getPath('userData'), urls: server.urls(), clients: server.counts() }));
@@ -375,9 +467,16 @@ function ipc() {
     const i = songs.findIndex((x) => x.id === s.id);
     if (i >= 0) songs[i] = s; else songs.push(s);
     store.set('songs', songs);
+    queueSync();
     return s;
   });
-  h('songs:delete', (ids) => { const set = new Set([].concat(ids)); store.set('songs', store.get('songs', []).filter((s) => !set.has(s.id))); return true; });
+  h('songs:delete', (ids) => {
+    const set = new Set([].concat(ids));
+    store.set('songs', store.get('songs', []).filter((s) => !set.has(s.id)));
+    markDeleted('songs', [...set]);
+    queueSync();
+    return true;
+  });
   h('songs:import', async () => {
     const r = await dialog.showOpenDialog(controlWin, { title: 'Import songs', properties: ['openFile', 'multiSelections'], filters: IMPORT_FILTERS });
     if (r.canceled) return { added: 0, warnings: [] };
@@ -463,9 +562,14 @@ function ipc() {
       const i = list.findIndex((x) => x.id === doc.id);
       if (i >= 0) list[i] = doc; else list.push(doc);
       store.set(coll, list);
+      if (SYNC_COLLECTIONS.includes(coll)) queueSync();
       return doc;
     });
-    h(`${coll}:delete`, (id) => { store.set(coll, store.get(coll, []).filter((x) => x.id !== id)); return true; });
+    h(`${coll}:delete`, (id) => {
+      store.set(coll, store.get(coll, []).filter((x) => x.id !== id));
+      if (SYNC_COLLECTIONS.includes(coll)) { markDeleted(coll, id); queueSync(); }
+      return true;
+    });
   }
 
   // Media
@@ -521,7 +625,7 @@ function ipc() {
     const r = await dialog.showSaveDialog(controlWin, { title: 'Back up Deepam library', defaultPath: `deepam-backup-${new Date().toISOString().slice(0, 10)}.json`, filters: [{ name: 'JSON', extensions: ['json'] }] });
     if (r.canceled) return false;
     const s = { ...settings() }; delete s.anthropicKey;
-    fs.writeFileSync(r.filePath, JSON.stringify({ app: 'Deepam Suite', version: app.getVersion(), exported: new Date().toISOString(), settings: s, songs: store.get('songs', []), presentations: store.get('presentations', []), services: store.get('services', []), overlays: store.get('overlays', []), timers: store.get('timers', []), looks: store.get('looks', []), sessions: store.get('sessions', []) }));
+    fs.writeFileSync(r.filePath, JSON.stringify({ app: 'Deepam Suite', version: app.getVersion(), exported: new Date().toISOString(), settings: s, songs: store.get('songs', []), presentations: store.get('presentations', []), services: store.get('services', []), overlays: store.get('overlays', []), timers: store.get('timers', []), looks: store.get('looks', []), sessions: store.get('sessions', []), deleted: store.get('deleted', {}) }));
     return r.filePath;
   });
   h('backup:import', async () => {
@@ -530,8 +634,21 @@ function ipc() {
     const d = JSON.parse(fs.readFileSync(r.filePaths[0], 'utf8'));
     if (d.app !== 'Deepam Suite') throw new Error('Not a Deepam Suite backup file');
     for (const k of ['songs', 'presentations', 'services', 'overlays', 'timers', 'looks', 'sessions']) if (Array.isArray(d[k])) store.set(k, d[k]);
+    if (d.deleted && typeof d.deleted === 'object') store.set('deleted', d.deleted);
     if (d.settings) saveSettings(Object.fromEntries(Object.entries(d.settings).filter(([k]) => k !== 'anthropicKey')));
+    queueSync();
     return true;
+  });
+
+  // Sync songs, presentations and service plans with another computer through a shared folder
+  h('sync:status', () => ({ ...syncStatus, enabled: !!settings().syncEnabled, folder: settings().syncFolder || '' }));
+  h('sync:now', () => syncNow(true));
+  h('sync:chooseFolder', async () => {
+    const r = await dialog.showOpenDialog(controlWin, { title: 'Choose a shared folder for syncing (OneDrive, Google Drive, Dropbox, network drive or USB)', properties: ['openDirectory', 'createDirectory'] });
+    if (r.canceled || !r.filePaths?.[0]) return null;
+    saveSettings({ syncFolder: r.filePaths[0], syncEnabled: true });
+    startSyncWatch();
+    return { folder: r.filePaths[0], status: syncStatus };
   });
 }
 
@@ -550,7 +667,7 @@ function addSongs(list) {
     songs.push(s);
     added.push(s);
   }
-  if (added.length) store.set('songs', songs);
+  if (added.length) { store.set('songs', songs); queueSync(); }
   return { added: added.length, skipped, songs: added };
 }
 
@@ -640,6 +757,7 @@ async function importPaths(paths) {
   progress(files.length, '');
   store.set('songs', songs);
   if (added > 500) store.flush('songs');
+  queueSync();
   return { added, skipped, numbered, files: files.length, warnings: warnings.slice(0, 200) };
 }
 
@@ -727,7 +845,7 @@ app.on('web-contents-created', (_e, wc) => {
 
 app.on('second-instance', () => { if (controlWin) { if (controlWin.isMinimized()) controlWin.restore(); controlWin.focus(); } });
 app.on('window-all-closed', () => app.quit());
-app.on('before-quit', () => { store?.flush(); server?.stop(); });
+app.on('before-quit', () => { store?.flush(); server?.stop(); stopSyncWatch(); });
 
 app.whenReady().then(async () => {
   store = new Store(path.join(app.getPath('userData'), 'library'));
@@ -765,4 +883,6 @@ app.whenReady().then(async () => {
   screen.on('display-added', () => controlWin?.webContents.send('displays-changed'));
   screen.on('display-removed', () => controlWin?.webContents.send('displays-changed'));
   setInterval(() => controlWin?.webContents.send('clients', server.counts()), 5000);
+  startSyncWatch(); // merge with the shared folder when sync is switched on
+  setInterval(() => { const s = settings(); if (s.syncEnabled && s.syncFolder) syncNow(false); }, 15000);
 });

@@ -62,6 +62,17 @@ export function fullTheme(t = {}) {
   return { ...DEFAULT_THEME, ...t, bg: { ...DEFAULT_BG, ...(t.bg || {}) }, box: { ...DEFAULT_THEME.box, ...(t.box || {}) }, panel: { ...DEFAULT_THEME.panel, ...(t.panel || {}) } };
 }
 
+/** Raise the smallest size slide text may shrink to, so words stay readable on the screen. 0 = off. */
+export function withMinText(theme, px) {
+  const min = Math.max(0, Math.min(240, +px || 0));
+  if (!min) return theme;
+  return {
+    ...theme,
+    minFontSize: Math.max(+theme.minFontSize || 0, min),
+    maxFontSize: Math.max(+theme.maxFontSize || 86, min),
+  };
+}
+
 export const THEME_PRESETS = [
   DEFAULT_THEME,
   { ...DEFAULT_THEME, name: 'Pure Black', bg: { ...DEFAULT_BG, type: 'color', color: '#000000', color2: '#000000', dim: 0 }, accent: '#9ad0ff' },

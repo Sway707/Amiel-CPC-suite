@@ -33,6 +33,25 @@ h3{font-size:12px;margin:14px 0 6px;color:var(--muted);text-transform:uppercase;
 
 #app{display:grid;grid-template-columns:var(--nav-w,76px) minmax(0,1fr) var(--mon-w,400px);grid-template-areas:"nav view mon";height:100vh}
 #nav{grid-area:nav}#view{grid-area:view}#monitors{grid-area:mon}
+
+/* Simple / accessible mode: large Previous / Next buttons and fewer controls */
+#simpleExit{display:none}
+body.simple-mode #nav{display:none}
+body.simple-mode #app{grid-template-columns:minmax(0,1fr) var(--mon-w,400px)!important;grid-template-areas:"view mon"!important}
+body.simple-mode.mon-left #app{grid-template-columns:var(--mon-w,400px) minmax(0,1fr)!important;grid-template-areas:"mon view"!important}
+body.simple-mode .show-ws{display:flex!important;height:100%}
+body.simple-mode .ws-main{flex:1;min-width:0}
+body.simple-mode .lib,body.simple-mode .lib-split{display:none!important}
+body.simple-mode #monitors .mon-actions .primary.wide{display:none}
+body.simple-mode #monitors .mon-actions.grid4{grid-template-columns:1fr 1fr;gap:10px}
+body.simple-mode #monitors .mon-actions.grid4 > *{display:none}
+body.simple-mode #monitors .mon-actions.grid4 > #btnPrev,body.simple-mode #monitors .mon-actions.grid4 > #btnNext{display:block;min-height:92px;font-size:26px;font-weight:700;border-radius:14px;padding:14px 8px}
+body.simple-mode .layer-clear,body.simple-mode .status-bar{display:none}
+body.simple-mode .cue{padding-top:12px;padding-bottom:12px}
+body.simple-mode .cue-words,body.simple-mode .cue-no{font-size:17px}
+body.simple-mode .rs-card{width:170px;min-height:70px}
+body.simple-mode .rs-tx{font-size:14px}
+body.simple-mode #simpleExit{display:block;position:fixed;right:12px;bottom:12px;z-index:60;font-size:13px;padding:8px 14px;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--muted);opacity:.82}
 #nav{background:var(--nav-bg,linear-gradient(180deg,#141127,#0b0a12));border-right:1px solid var(--line);display:flex;flex-direction:column;padding:8px 6px;gap:3px}
 #nav .brand{font-weight:700;text-align:center;font-size:20px;margin:4px 0 10px;color:var(--accent-soft)}
 #nav button{display:flex;flex-direction:column;align-items:center;gap:3px;border:0;background:transparent;color:var(--muted);padding:9px 2px;border-radius:9px;font-size:11px;white-space:normal;text-align:center;line-height:1.2}

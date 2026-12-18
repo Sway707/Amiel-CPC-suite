@@ -25,6 +25,7 @@ export function mount(el, c) {
     await ctx.api.settings.set(patch);
     await ctx.reloadSettings();
     if (patch.theme || patch.songTheme) ctx.sendLive();
+    if ('minTextOn' in patch || 'minTextSize' in patch) { ctx.sendLive(); ctx.setPreview(ctx.live.preview, ctx.live.pvList); }
     if (redraw) draw();
   }
 
@@ -130,6 +131,48 @@ export function mount(el, c) {
 
     // ---- Appearance of this app
     body.append(appearance());
+
+    // ---- Simple mode & readable text
+    body.append(h('h3', {}, 'Simple mode & readable text'),
+      h('div', { class: 'card' },
+        check('Simple mode — large Previous / Next buttons, fewer controls', 'simpleMode', 'Hides the other screens and the library. Use the run sheet and cue list to choose what to show, then the big Previous and Next buttons. Press “Exit simple mode” in the corner to return to the full controls.'),
+        check('Never shrink slide text below a set size', 'minTextOn', 'Keeps the words on the projector large enough to read. Long lines wrap onto more lines instead of getting smaller.'),
+        select('Smallest slide text (on a 1920-wide screen)', 'minTextSize', [[40, '40 px – small'], [50, '50 px'], [60, '60 px – recommended'], [70, '70 px'], [80, '80 px – large'], [100, '100 px – very large'], [120, '120 px – huge']])));
+
+    // ---- Sync with another computer
+    const syncDesc = h('div', { class: 'dim', style: { fontSize: '12px', marginTop: '4px' } }, '');
+    const syncState = h('div', { class: 'muted', style: { fontSize: '13px', marginTop: '4px' } }, '');
+    const showSync = (st) => {
+      const cur = st || ctx.syncStatus || {};
+      const folder = cur.folder || ctx.settings.syncFolder || '';
+      syncDesc.textContent = folder ? `Shared folder: ${folder}` : 'No shared folder chosen yet. Choose a folder that both computers can open.';
+      if (!(cur.enabled ?? ctx.settings.syncEnabled)) syncState.textContent = 'Sync is off.';
+      else if (cur.ok === true) syncState.textContent = `Last synced at ${new Date(cur.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}${cur.counts ? ` — ${cur.counts.songs} songs, ${cur.counts.presentations + cur.counts.services} slides & plans` : ''}.`;
+      else if (cur.ok === false) syncState.textContent = `Sync failed: ${cur.error || 'unknown error'}`;
+      else syncState.textContent = 'Ready — press “Sync now”.';
+    };
+    offs.push(ctx.on('sync-status', (st) => showSync(st)));
+    body.append(h('h3', {}, 'Sync with another computer'),
+      h('div', { class: 'card' },
+        check('Sync songs and plans with another computer', 'syncEnabled', 'Choose a shared folder that both computers can open — OneDrive, Google Drive, Dropbox, a church network drive or a USB drive. Songs, presentations and service plans are merged both ways; the newest edit wins.'),
+        h('div', { class: 'row wrap', style: { marginTop: '8px' } },
+          h('button', { onclick: async () => {
+            try {
+              const r = await ctx.api.sync.chooseFolder();
+              if (!r) return;
+              ctx.syncStatus = r.status;
+              await ctx.reloadSettings();
+              draw();
+              ctx.toast('Sync folder chosen — songs and plans are syncing');
+            } catch (e) { ctx.toast(String(e.message || e), true); }
+          } }, 'Choose shared folder…'),
+          h('button', { onclick: async () => {
+            try { const r = await ctx.api.sync.now(); ctx.syncStatus = r; showSync(r); ctx.toast(r?.ok ? 'Synced with the shared folder' : (r?.error || 'Sync failed'), !r?.ok); }
+            catch (e) { ctx.toast(String(e.message || e), true); }
+          } }, 'Sync now')),
+        syncDesc, syncState));
+    showSync();
+    ctx.api.sync.status().then((st) => { ctx.syncStatus = st; showSync(st); }).catch(() => {});
 
     // ---- Outputs
     body.append(h('h3', {}, 'Screens & outputs'),

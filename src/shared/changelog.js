@@ -9,6 +9,19 @@
 
 export const CHANGELOG = [
   {
+    version: '17.2.0',
+    kind: 'minor',
+    date: '2026-12-18',
+    title: 'Sync songs and plans between computers, and a Simple mode with big buttons',
+    tag: 'v17.2.0',
+    notes: [
+      'Sync with another computer: in Settings → Sync with another computer, choose a shared folder both computers can open (OneDrive, Google Drive, Dropbox, a church network drive or a USB drive). Songs, presentations and service plans from both computers are merged both ways. The newest edit wins, and a delete on one computer deletes the item on the other too.',
+      'Sync runs by itself: a change is shared about a second after you save, and the shared folder is checked every 15 seconds and watched for changes. “Sync now” runs it at once. Everything can be switched off with the sync toggle.',
+      'Simple / Accessible mode: in Settings → Simple mode & readable text, turn on Simple mode to hide the other screens and the library. Only the Show screen and two large Previous and Next buttons stay. A small “Exit simple mode” button in the corner returns to the full controls. Turn it off in Settings whenever you like.',
+      'Minimum slide text size: a new toggle keeps the words on the projector large enough to read. Long lines wrap onto more lines instead of getting smaller. Choose the smallest size from 40 to 120 px.',
+    ],
+  },
+  {
     version: '17.1.0',
     kind: 'minor',
     date: '2026-12-18',

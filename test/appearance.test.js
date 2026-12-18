@@ -32,3 +32,16 @@ test('themes are readable: body text stands out from the background', () => {
     assert.ok(ratio(t.vars.muted, t.vars.panel) >= 4.5, `${id} secondary text ${ratio(t.vars.muted, t.vars.panel).toFixed(2)}`);
   }
 });
+
+test('minimum slide text size raises the smallest size and never shrinks the largest', async () => {
+  const { DEFAULT_THEME, withMinText } = await import('../src/shared/render.js');
+  const th = { ...DEFAULT_THEME };
+  assert.equal(withMinText(th, 0), th);
+  const a = withMinText(th, 60);
+  assert.equal(a.minFontSize, 60);
+  assert.equal(a.maxFontSize, DEFAULT_THEME.maxFontSize);
+  const b = withMinText({ ...th, maxFontSize: 40 }, 60);
+  assert.equal(b.minFontSize, 60);
+  assert.equal(b.maxFontSize, 60);
+  assert.equal(withMinText(th, 999).minFontSize, 240, 'size is capped');
+});
