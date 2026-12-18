@@ -123,7 +123,7 @@
     <p class="byline">Made by <b>Amiel Sam</b></p>
     <p class="copy">© 2026 Amiel Sam. All rights reserved. Deepam Suite™ and the Deepam lamp logo are trademarks of Amiel Sam.</p>
     <p class="tag">A free church presentation app with real Malayalam support. Songs, Bible verses that appear as the preacher speaks, slides and livestream overlays.</p>
-    <span class="ver" id="ver">Version 17.3.0 · Windows 10/11 · macOS 12 or newer</span>
+    <span class="ver" id="ver">Version 17.4.0 · Windows 10/11 · macOS 12 or newer</span>
   </header>
 
   <section class="panel" id="download">
@@ -155,7 +155,7 @@
       </div>
       <p class="note">Not sure which Mac you have? Click the Apple menu → <b>About This Mac</b>. If it says <b>Chip: Apple M…</b>, choose Apple chip; if it says <b>Processor: Intel</b>, choose Intel. The download is large because the speech recognition works offline, so start it on good Wi-Fi.</p>
     </div>
-    <p class="note">✨ <b>New in 17.3:</b> <b>AI Manglish</b> in the song editor writes each Malayalam line in Manglish (Malayalam in English letters) under it as second lyrics, so everyone can follow. Version 17.2 also added sync between computers through a shared folder, a <b>Simple mode</b> with large Prev/Next buttons, and a <b>minimum slide text size</b>. <a href="#history">See what changed</a></p>
+    <p class="note">✨ <b>New in 17.4:</b> old-font Tamil songs from VerseVIEW now show as readable Tamil, and you can remove an imported song library (Songs → <b>🗑 Imported…</b>) or an imported Bible version (Bible → <b>🗑 Remove imported</b>). <b>Simple mode</b> also gained Bible, overlays, black, logo, clear and alert buttons. Version 17.3 added <b>AI Manglish</b>, and 17.2 added sync between computers. <a href="#history">See what changed</a></p>
   </section>
 
   <figure class="hero-shot">
@@ -248,6 +248,8 @@
       <li>Press <b>+ New song</b>, type a title, and paste the lyrics. Separate parts with a blank line and label them <i>Verse 1</i>, <i>Chorus</i>, <i>Bridge</i>. Tick <b>Manglish typing</b> to type Malayalam with an English keyboard.</li>
       <li>Set the <b>Order</b> (for example <code>v1 c v2 c</code>) and how many lines go on each slide; the thumbnails at the bottom show the result. For a Malayalam song with an English translation, both languages are split evenly across the slides automatically; leave <b>Slides</b> on Automatic unless you want a fixed number of lines.</li>
       <li><b>AI translate</b> adds an English (or Malayalam) line under each line. <b>AI Manglish</b> writes each Malayalam line in English letters (Manglish) under it as second lyrics; it keeps the meaning and does not translate it. Both use the AI service from Settings → AI. Check the lines, then press Save.</li>
+      <li>Tamil songs that were stored in the old <b>Bamini</b> font now import as readable Unicode Tamil; songs already in your library are fixed when the app starts.</li>
+      <li><b>🗑 Imported…</b> lists the imported song databases in your library (VerseVIEW, other song programs, online searches) with how many songs came from each. Press <b>Remove</b> to remove one, or remove all imported songs. Your own songs and the built-in hymns stay, and the other program’s own database is not touched.</li>
       <li>Press <b>Save</b>, then <b>Present</b> to open it in Show.</li>
       <li><b>Import</b> or <b>Folder</b> brings in song files from other programs, in bulk; <b>Export</b> backs them up.</li>
       <li><b>⤓ VerseVIEW</b> finds VerseVIEW on the computer and brings in all its songs, with the second language as a translation. If VerseVIEW is on another computer, copy its <i>song › default.db</i> file (or export the songs as .xml) and choose that.</li>
@@ -357,11 +359,11 @@
     <img class="shot" src="screenshots/settings.jpg" alt="Settings screen" loading="lazy">
     <ol>
       <li><b>Screens &amp; outputs:</b> choose which screen is the projector and which is the stage display.</li>
-      <li><b>Bible versions:</b> choose the primary and second Bible, import another version, or remove an imported one. <b>Default lines per slide</b> sets how many lines a song slide takes.</li>
+      <li><b>Bible versions:</b> choose the primary and second Bible, import another version, or remove an imported one (also with <b>🗑 Remove imported</b> on the Bible page). The built-in Malayalam (1910) and English (KJV) Bibles always stay. <b>Default lines per slide</b> sets how many lines a song slide takes.</li>
       <li><b>Live streaming:</b> copy the addresses into OBS (or vMix, Wirecast) as a browser source for full-screen words, a see-through lower third, or a stage view.</li>
       <li><b>Appearance of this app:</b> 9 themes (each with its own layout and design, or “Colours only”), the menu layout, accent colour, wallpaper and the size of everything. Glass brings back the look of versions 6–10.</li>
       <li>On an older or slower computer, tick <b>Smooth mode for slower computers</b>. The projector is not affected.</li>
-      <li><b>Simple mode &amp; readable text:</b> turn on <b>Simple mode</b> for large Previous / Next buttons and fewer controls (press <i>Exit simple mode</i> in the corner to return). Turn on <b>Never shrink slide text below a set size</b> and pick the smallest size, so long lines wrap instead of getting small.</li>
+      <li><b>Simple mode &amp; readable text:</b> turn on <b>Simple mode</b> for large Previous / Next buttons and fewer controls. It also has quick buttons for <b>📖 Bible</b> (find a verse and show it), <b>◧ Overlays</b> (overlays and live captions), Black, Logo, Clear words, Clear all and Alert. Press <i>Exit simple mode</i> in the corner to return. Turn on <b>Never shrink slide text below a set size</b> and pick the smallest size, so long lines wrap instead of getting small.</li>
       <li><b>Sync with another computer:</b> choose a shared folder both computers can open. Songs, slides and service plans merge both ways, the newest edit wins, and deletes reach the other computer too. Use the toggle to turn sync off.</li>
       <li><b>About</b> has the version history, <b>Check for a new version</b>, and backup and restore.</li>
     </ol>

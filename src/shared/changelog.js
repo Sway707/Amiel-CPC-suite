@@ -9,6 +9,19 @@
 
 export const CHANGELOG = [
   {
+    version: '17.4.0',
+    kind: 'minor',
+    date: '2026-12-18',
+    title: 'Remove imported song and Bible libraries, readable old-font Tamil songs, more Simple mode controls',
+    tag: 'v17.4.0',
+    notes: [
+      'Songs imported from VerseVIEW or other files that were stored in the old Bamini Tamil font no longer show as gibberish. They are converted to Unicode Tamil when imported, and songs already in your library are fixed when the app starts. Section labels like “Verse 1” and English lines stay as they are.',
+      'New “🗑 Imported…” button on the Songs page: it lists the imported song databases in your library (for example VerseVIEW, another song program, or an online search) with how many songs came from each, and lets you remove one or all of them. Songs you made yourself and the built-in hymns stay. The other program’s own database on the computer is not touched.',
+      'New “🗑 Remove imported” button on the Bible page (also in Settings → Bible versions) removes an imported Bible version. The built-in Malayalam (1910) and English (KJV) Bibles stay.',
+      'Simple mode now has more controls beside the two large Previous and Next buttons: 📖 Bible (find a verse by reference or words and show it), ◧ Overlays (show or hide each overlay and live captions), ■ Black, ◆ Logo, ▭ Clear words, ✕ Clear all and 📣 Alert.',
+    ],
+  },
+  {
     version: '17.3.0',
     kind: 'minor',
     date: '2026-12-18',

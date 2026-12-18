@@ -10,6 +10,7 @@ import { importSongBeamer, isOpenSong, importOpenSong, importOpenLPService, impo
 import { parseLyrics, newSong } from '../../shared/songs.js';
 import { isVerseViewXml, importVerseViewXml, isVerseViewDb, importVerseViewDb } from './verseview.js';
 import { normalizeMl } from '../../shared/malayalam.js';
+import { fixLegacySong } from '../../shared/legacy-tamil.js';
 
 const require = createRequire(import.meta.url);
 let SQL = null;
@@ -47,6 +48,7 @@ export async function importFile(file, depth = 0) {
   const base = path.basename(file, path.extname(file));
   const warnings = [];
   let songs = [];
+  let src = '';
   const buf = fs.readFileSync(file);
   try {
     if (ext === 'zip') return await importZip(buf, warnings, depth);
@@ -59,9 +61,9 @@ export async function importFile(file, depth = 0) {
     else if (ext === 'rtf') songs = importText(normalizeMl(rtfToText(buf.toString('latin1'))), base);
     else if (['cho', 'chordpro', 'chopro', 'crd'].includes(ext)) songs = [importChordPro(decodeText(buf), base)];
     else if (ext === 'usr') songs = [importUsr(decodeText(buf), base)];
-    else if (ext === 'xml') { const t = decodeText(buf); songs = isVerseViewXml(t) ? importVerseViewXml(t) : [isOpenSong(t) ? importOpenSong(t, base) : importOpenLyrics(t, base)]; }
+    else if (ext === 'xml') { const t = decodeText(buf); if (isVerseViewXml(t)) { songs = importVerseViewXml(t); src = 'verseview'; } else songs = [isOpenSong(t) ? importOpenSong(t, base) : importOpenLyrics(t, base)]; }
     else if (ext === 'sqlite') songs = await importOpenLP(buf);
-    else if (ext === 'db') songs = (await verseViewDb(buf)) || await importEasyWorshipDb(file, buf, warnings);
+    else if (ext === 'db') { const vv = await verseViewDb(buf); if (vv) { songs = vv; src = 'verseview'; } else songs = await importEasyWorshipDb(file, buf, warnings); }
     else if (ext === 'ewsx') songs = await importEwsx(buf, warnings);
     else if (ext === 'pro6') songs = [importPro6(decodeText(buf), base)];
     else if (ext === 'pro') songs = [importPro7(buf, base)];
@@ -79,7 +81,11 @@ export async function importFile(file, depth = 0) {
     warnings.push(`${path.basename(file)}: ${e.message}`);
     songs = [];
   }
-  songs = songs.filter((s) => s && s.sections && s.sections.length).map((s) => newSong({ ...s, source: s.source || `${ext}:${path.basename(file)}` }));
+  songs = songs.filter((s) => s && s.sections && s.sections.length).map((s) => {
+    // old-font lyrics (for example Tamil songs saved in the Bamini font) are turned into Unicode here
+    const fixed = fixLegacySong(s);
+    return newSong({ ...fixed, source: fixed.source || src || `${ext}:${path.basename(file)}` });
+  });
   return { songs, warnings };
 }
 

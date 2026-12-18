@@ -13,7 +13,7 @@ The **Show** workspace (key `1`, opens first) puts it together: a **Library** on
 
 **Download:** https://sway707.github.io/deepam-suite-downloads/ (installers, a how-to guide for every screen, and the version history).
 
-**Version numbers.** The major version counts the rounds of changes asked for so far; the current version is **17.3.0**. The list of changes lives in `src/shared/changelog.js`. The app shows it under *Settings → About → Version history*, and the download page shows it too.
+**Version numbers.** The major version counts the rounds of changes asked for so far; the current version is **17.4.0**. The list of changes lives in `src/shared/changelog.js`. The app shows it under *Settings → About → Version history*, and the download page shows it too.
 
 Also included: Bible reader with Malayalam (1910) and KJV in parallel, import of any other Bible version (JSON, Zefania or OSIS XML, or a text/CSV/TSV table) from Settings → Bible versions or the Bible page, Greek/Hebrew lexicon (Strong's) with spoken detection ("ഗ്രീക്കിൽ അഗാപ്പെ…"), service plans, a stage display, an OBS lower-third, a phone remote, and live captions.
 
@@ -107,7 +107,7 @@ The **Design** view (✦) changes how the screen looks.
 
 **Settings → Appearance of this app** changes only the operator's window. Pick one of 9 themes: Sanctuary (default), Daylight, Kasavu, High contrast, Midnight and Evergreen, or the looks of earlier versions (Glass v6–v10, Workspace v3–v5, Original v1–v2). Each theme brings its own layout and design; press *Colours only* on a theme to take just its colours. The menu layout can be Guided, Top bar, Icons only or Classic. Drag the edge of any column (the menu, the preview/live column, the divider between a list and its editor) to resize it; double-click the edge to reset it. You can also set the accent colour, wallpaper, frosted-glass panels and how see-through they are, size of everything (80–130%), corner roundness, comfortable or compact spacing, the menu bar on the left or right, and the preview/live panel's side and width.
 
-**Simple / Accessible mode** (Settings → Simple mode & readable text): hides the other screens and the library and keeps only the Show screen with two large Previous and Next buttons. Use the run sheet and cue list to pick what to show. A small *Exit simple mode* button in the corner returns to the full controls. The same card has a **Never shrink slide text below a set size** toggle with a size from 40 to 120 px; long lines wrap instead of getting smaller. Both have an on/off switch.
+**Simple / Accessible mode** (Settings → Simple mode & readable text): hides the other screens and the library and keeps only the Show screen with two large Previous and Next buttons. It also has quick buttons for **📖 Bible** (find a verse by reference or words and show it), **◧ Overlays** (show or hide each overlay and live captions), **■ Black**, **◆ Logo**, **▭ Clear words**, **✕ Clear all** and **📣 Alert**. Use the run sheet and cue list to pick what to show. A small *Exit simple mode* button in the corner returns to the full controls. The same card has a **Never shrink slide text below a set size** toggle with a size from 40 to 120 px; long lines wrap instead of getting smaller. Both have an on/off switch.
 
 ## Live Beam testing
 
@@ -201,6 +201,10 @@ Songs, presentations, plans, settings and media are stored in the user data fold
 - macOS: `~/Library/Application Support/Deepam Suite`
 
 Use **Settings → Backup** to export everything to one file and restore it on another computer.
+
+**Remove an imported library:** on the Songs page, **🗑 Imported…** lists each imported song database (VerseVIEW, another song program, an online search) with its song count and removes one or all of them; your own songs and the built-in hymns stay, and the other program's database on the computer is not touched. On the Bible page (and in Settings → Bible versions), **🗑 Remove imported** removes an imported Bible version; the built-in Malayalam (1910) and English (KJV) Bibles stay.
+
+**Old Tamil fonts:** Tamil songs stored in the old Bamini font (common in Tamil Christian song databases and VerseVIEW) are converted to Unicode Tamil when imported, and songs already in the library are fixed when the app starts. Detection leaves English, Malayalam and Unicode Tamil words alone.
 
 **Sync between computers** (Settings → Sync with another computer): turn on sync and choose a shared folder that both computers can open — OneDrive, Google Drive, Dropbox, a church network drive or a USB drive. Both computers merge songs, presentations and service plans through one file, `deepam-sync.json`, in that folder. The newest edit wins, and a delete on one computer deletes the item on the other too. Changes are shared about a second after saving; the folder is also checked every 15 seconds and watched for changes. The toggle turns sync off.
 

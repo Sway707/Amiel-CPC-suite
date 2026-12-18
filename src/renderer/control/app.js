@@ -839,6 +839,79 @@ function warmSongKeys() {
   warmSongKeys.t = setTimeout(() => (window.requestIdleCallback || ((f) => f()))(step), 300);
 }
 
+// ---- Simple mode helpers: quick Bible and overlay controls ----
+function simpleBibleDialog() {
+  const input = h('input', { type: 'search', class: 'ml', placeholder: 'John 3:16 · യോഹന്നാൻ 3:16 · or words like peace', autocomplete: 'off' });
+  const out = h('div', { style: { marginTop: '10px', maxHeight: '55vh', overflow: 'auto' } });
+  let close;
+  const show = (ref) => {
+    const l = ctx.scriptureList(ref);
+    if (!l?.items?.length) { toast('That verse was not found', true); return; }
+    ctx.goLive(l.items[l.index], l);
+    close?.();
+    toast(`Showing ${l.items[l.index].label || 'verse'}`);
+  };
+  const row = (label, text, ref) => h('div', { class: 'row', style: { margin: '5px 0', gap: '10px' } },
+    h('span', { class: 'grow' }, h('b', {}, label), h('div', { class: 'muted ml' }, text)),
+    h('button', { class: 'primary', onclick: () => show(ref) }, 'Show'));
+  const draw = () => {
+    const q = input.value.trim();
+    out.innerHTML = '';
+    if (!q) { out.append(h('div', { class: 'muted' }, 'Type a reference (John 3:16), a few words, or Manglish. Press Enter to show the first match.')); return; }
+    const bible = ctx.primaryBible();
+    const refs = findReferences(q, { bible }).slice(0, 6);
+    for (const r of refs) out.append(row(formatRef(r, bible.lang), (bible.verse(r.book, r.chapter, r.verse || 1) || '').slice(0, 110), r));
+    if (!refs.length) {
+      const lang = hasMalayalam(q) ? 'ml' : 'en';
+      const idx = ctx.verseIndex(lang);
+      const bib = ctx.bibleForLang(lang);
+      const res = idx ? idx.search(q, 12, 1) : [];
+      for (const r of res) out.append(row(formatRef(r, bib.lang), (bib.verse(r.book, r.chapter, r.verse) || '').slice(0, 110), r));
+      if (!res.length) out.append(h('div', { class: 'empty' }, 'No verse found. Type a reference like John 3:16, or a word from the verse.'));
+    }
+  };
+  let timer = null;
+  input.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(draw, 200); });
+  input.addEventListener('keydown', (e) => {
+    e.stopPropagation();
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      const r = findReferences(input.value.trim(), { bible: ctx.primaryBible() })[0];
+      if (r) show(r);
+      else out.querySelector('button.primary')?.click();
+    }
+  });
+  close = ctx.modal({ title: '📖 Bible — find a verse and show it', body: h('div', {}, input, out) });
+  draw();
+  input.focus();
+}
+function simpleOverlaysDialog() {
+  const listEl = h('div', {});
+  let draw = () => {};
+  const capBtn = h('button', { onclick: () => {
+    ctx.live.captionOn = !ctx.live.captionOn;
+    if (ctx.live.captionOn && ctx.settings.captions === 'off') toast('Choose a caption mode in Settings → Speech.');
+    sendLive(); updateToggles(); draw();
+  } }, 'Captions: Off');
+  draw = () => {
+    listEl.innerHTML = '';
+    const ovs = ctx.overlays || [];
+    if (!ovs.length) listEl.append(h('div', { class: 'empty' }, 'No overlays yet. Add overlays in Show → Overlays, or use captions below.'));
+    for (const o of ovs) {
+      const on = ctx.live.overlayIds.includes(o.id);
+      listEl.append(h('div', { class: 'row', style: { margin: '6px 0', gap: '10px' } },
+        h('span', { class: 'grow' }, h('b', {}, o.name || o.type), h('span', { class: 'muted' }, ` · ${o.type}`)),
+        h('button', { class: on ? 'primary' : '', onclick: () => { ctx.toggleOverlay(o.id, !on); draw(); } }, on ? 'On — hide' : 'Show')));
+    }
+    capBtn.textContent = `Captions (CC): ${ctx.live.captionOn ? 'On' : 'Off'}`;
+    capBtn.className = ctx.live.captionOn ? 'primary' : '';
+  };
+  const offBtn = h('button', { class: 'danger', onclick: () => { clearOverlays(); draw(); } }, 'Turn all overlays off');
+  ctx.modal({ title: '◧ Overlays on the screen', body: h('div', {},
+    h('p', { class: 'muted', style: { margin: '0 0 8px' } }, 'Show or hide overlays on the projector. Captions show the spoken words on the lower third.'),
+    listEl, h('div', { class: 'row wrap', style: { marginTop: '10px', gap: '8px' } }, capBtn, offBtn)) });
+  draw();
+}
 async function boot() {
   document.head.append(h('style', {}, FRAME_CSS));
   await reloadSettings();
@@ -882,6 +955,14 @@ async function boot() {
     await reloadSettings();
     toast('Simple mode is off');
   };
+  // simple mode: quick Bible, overlays, black/logo/clear/alert and next run-sheet item
+  document.getElementById('simpleBible').onclick = simpleBibleDialog;
+  document.getElementById('simpleOverlays').onclick = simpleOverlaysDialog;
+  document.getElementById('simpleBlack').onclick = black;
+  document.getElementById('simpleLogo').onclick = logo;
+  document.getElementById('simpleClear').onclick = clear;
+  document.getElementById('simpleClearAll').onclick = clearAll;
+  document.getElementById('simpleAlert').onclick = () => ctx.alertDialog?.();
   // sync with another computer
   ctx.syncStatus = await api.sync.status();
   api.sync.onChange((st) => { ctx.syncStatus = st; ctx.emit('sync-status', st); });

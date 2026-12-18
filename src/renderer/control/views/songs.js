@@ -1,5 +1,5 @@
 // Songs: library with Manglish/Malayalam search, editor, import from other worship apps, live follow.
-import { searchSongs, parseLyrics, lyricsToText, defaultOrder, newSong, sectionLabel } from '../../../shared/songs.js';
+import { searchSongs, parseLyrics, lyricsToText, defaultOrder, newSong, sectionLabel, importedSongGroups } from '../../../shared/songs.js';
 import { attachManglish, thumbGrid, debounce } from './util.js';
 
 export const id = 'songs';
@@ -32,6 +32,7 @@ export function mount(el, c) {
       h('button', { onclick: importVerseView, title: 'Finds VerseVIEW’s song database on this computer (old or new VerseVIEW) and brings in every song, with its second-language lines. Shift-click to pick the file yourself: song › songs.db or default.db, or an exported songs .xml.' }, '⤓ VerseVIEW'),
       h('button', { onclick: () => ctx.usageDialog(), title: 'Which songs were shown and how often, for your CCLI copy report' }, '📊 Usage'),
       h('button', { onclick: () => addMany(), title: 'Paste a list of song names: each one is found in the hymn library or on the internet and added' }, '＋ Add many'),
+      h('button', { onclick: () => removeImported(), title: 'Remove all songs that came from an import (for example VerseVIEW, another song program, or an online search). Your own songs and the built-in hymns stay.' }, '🗑 Imported…'),
       h('button', { onclick: async () => { const p = await ctx.api.songs.export(); if (p) ctx.toast(`Saved ${p}`); } }, t('export'))),
     h('div', { class: 'view-body' },
       h('div', { class: 'pane', style: { width: '320px', flex: 'none' } }, h('div', { class: 'pane-head' }, search), h('div', { class: 'pane-head', style: { minHeight: '28px', padding: '4px 12px' } }, count), list),
@@ -178,6 +179,45 @@ export function mount(el, c) {
       go.disabled = false; stop.hidden = true; ta.disabled = false;
     };
     void close;
+  }
+  function removeImported() {
+    const body = h('div');
+    const close = ctx.modal({ title: 'Remove imported songs', body, buttons: [h('span', { class: 'sp' }), h('button', { onclick: () => close() }, 'Close')] });
+    const draw = () => {
+      body.innerHTML = '';
+      body.append(h('p', { class: 'muted', style: { margin: '0 0 10px' } }, 'Choose an imported song database to remove from your songs. Songs you made yourself and the built-in hymns stay. The other program’s own database on this computer is not touched.'));
+      const groups = importedSongGroups(ctx.songs);
+      if (!groups.length) { body.append(h('div', { class: 'empty' }, 'No imported songs in your library.')); return; }
+      for (const g of groups) {
+        body.append(h('div', { class: 'row', style: { margin: '6px 0', gap: '10px' } },
+          h('span', { class: 'grow' }, h('b', {}, g.label), h('span', { class: 'muted' }, ` · ${g.count} song${g.count === 1 ? '' : 's'}`)),
+          h('button', { class: 'small danger', onclick: async () => {
+            if (!confirm(`Remove ${g.count} song${g.count === 1 ? '' : 's'} imported from ${g.label}? Your own songs are kept.`)) return;
+            try {
+              const r = await ctx.api.songs.removeBySource([g.key]);
+              await ctx.refreshSongs();
+              if (selected && !ctx.songs.some((x) => x.id === selected.id)) selected = null;
+              drawList(); drawEditor(); draw();
+              ctx.toast(`Removed ${r.removed} song${r.removed === 1 ? '' : 's'}`);
+            } catch (e) { ctx.toast(String(e.message || e), true); }
+          } }, 'Remove')));
+      }
+      if (groups.length > 1) {
+        body.append(h('div', { class: 'row', style: { marginTop: '10px' } },
+          h('button', { class: 'small danger', onclick: async () => {
+            const total = importedSongGroups(ctx.songs).reduce((n, g) => n + g.count, 0);
+            if (!confirm(`Remove all ${total} imported songs? Your own songs are kept.`)) return;
+            try {
+              const r = await ctx.api.songs.removeBySource(importedSongGroups(ctx.songs).map((g) => g.key));
+              await ctx.refreshSongs();
+              if (selected && !ctx.songs.some((x) => x.id === selected.id)) selected = null;
+              drawList(); drawEditor(); draw();
+              ctx.toast(`Removed ${r.removed} imported songs`);
+            } catch (e) { ctx.toast(String(e.message || e), true); }
+          } }, 'Remove all imported songs')));
+      }
+    };
+    draw();
   }
   async function report(r) {
     if (!r) return;

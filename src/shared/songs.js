@@ -332,3 +332,37 @@ export function identifySong(songs, recentText, keys = new Map(), limit = 3) {
 }
 
 export { hasMalayalam };
+
+// ---------------------------------------------------------------------------
+// Imported songs: which import a song came from, so a whole imported database can be removed
+// ---------------------------------------------------------------------------
+/** One key for every song that came from the same import (VerseVIEW, another song program, an online search…). */
+export function songImportKey(source) {
+  const s = String(source || '').trim();
+  if (!s) return '';
+  if (/^verseview/i.test(s) || /^db:(songs|default)\.db$/i.test(s)) return 'verseview'; // VerseVIEW imports from before the label existed
+  return s;
+}
+
+/** Readable name for an import source. */
+export function importSourceLabel(key) {
+  const s = String(key || '');
+  if (s === 'verseview') return 'VerseVIEW';
+  if (/^online:/i.test(s)) return 'Online search';
+  const m = /^([a-z0-9]+):(.*)$/i.exec(s);
+  if (m) return `${m[1].toUpperCase()} · ${m[2]}`;
+  return s || 'Imported songs';
+}
+
+/** Group the imported songs (songs that have a source) by their import. */
+export function importedSongGroups(songs) {
+  const map = new Map();
+  for (const s of songs || []) {
+    const key = songImportKey(s?.source);
+    if (!key) continue;
+    const g = map.get(key) || { key, label: importSourceLabel(key), count: 0 };
+    g.count++;
+    map.set(key, g);
+  }
+  return [...map.values()].sort((a, b) => b.count - a.count || a.label.localeCompare(b.label));
+}

@@ -16,7 +16,8 @@ import { listBibles, importBibleFile, readBible, deleteBibleFile } from './bible
 import { SYNC_COLLECTIONS, SYNC_FILE, mergeSync, readSyncFile, syncFileText, writeSyncFile } from './sync.js';
 import { cloudTranscribe, CLOUD_DEFAULTS, SPEECH_PROVIDERS } from './cloudasr.js';
 import { aiSlides, aiSermonNotes, aiTranslateLines, aiTest, listModels, AI_PROVIDERS, detectProvider, aiCleanLyrics } from './ai.js';
-import { newSong } from '../shared/songs.js';
+import { newSong, songImportKey } from '../shared/songs.js';
+import { fixLegacySong, hasLegacyTamilSong } from '../shared/legacy-tamil.js';
 import { addUsage, usageReport, usageCsv } from '../shared/tools.js';
 import { DEFAULT_THEME, fullTheme } from '../shared/render.js';
 
@@ -463,7 +464,7 @@ function ipc() {
   h('songs:list', () => store.get('songs', []));
   h('songs:save', (song) => {
     const songs = store.get('songs', []);
-    const s = newSong({ ...song, created: song.created });
+    const s = newSong({ ...fixLegacySong(song), created: song.created });
     const i = songs.findIndex((x) => x.id === s.id);
     if (i >= 0) songs[i] = s; else songs.push(s);
     store.set('songs', songs);
@@ -476,6 +477,18 @@ function ipc() {
     markDeleted('songs', [...set]);
     queueSync();
     return true;
+  });
+  // Remove all songs that came from one import (VerseVIEW, another song program, an online search…).
+  h('songs:removeBySource', (keys) => {
+    const want = new Set([].concat(keys || []).map(songImportKey));
+    const keep = [], gone = [];
+    for (const s of store.get('songs', [])) (s.source && want.has(songImportKey(s.source)) ? gone : keep).push(s);
+    if (!gone.length) return { removed: 0 };
+    store.set('songs', keep);
+    markDeleted('songs', gone.map((s) => s.id));
+    store.flush();
+    queueSync();
+    return { removed: gone.length };
   });
   h('songs:import', async () => {
     const r = await dialog.showOpenDialog(controlWin, { title: 'Import songs', properties: ['openFile', 'multiSelections'], filters: IMPORT_FILTERS });
@@ -661,7 +674,7 @@ function addSongs(list) {
   const added = [];
   let skipped = 0;
   for (const raw of list) {
-    const s = newSong(raw);
+    const s = newSong(fixLegacySong(raw));
     if (existing.has(songKey(s))) { skipped++; continue; }
     existing.add(songKey(s));
     songs.push(s);
@@ -669,6 +682,24 @@ function addSongs(list) {
   }
   if (added.length) { store.set('songs', songs); queueSync(); }
   return { added: added.length, skipped, songs: added };
+}
+
+/** Old-font lyrics (for example Tamil songs saved in the Bamini font) that are already in the library become Unicode. */
+function fixOldFontSongs() {
+  const songs = store.get('songs', []);
+  let fixed = 0;
+  const now = Date.now();
+  const out = songs.map((s) => {
+    if (!hasLegacyTamilSong(s)) return s;
+    fixed++;
+    return { ...fixLegacySong(s), updated: now };
+  });
+  if (fixed) {
+    store.set('songs', out);
+    store.flush('songs');
+    queueSync();
+  }
+  return fixed;
 }
 
 let addManyCancel = false;
@@ -854,6 +885,7 @@ app.whenReady().then(async () => {
     try { store.set('songs', JSON.parse(fs.readFileSync(path.join(APP_ROOT, 'data', 'songs', 'starter.json'), 'utf8')).map((s) => newSong(s))); } catch { store.set('songs', []); }
   }
   liveState.theme = settings().theme;
+  fixOldFontSongs(); // turn old-font (Bamini) song lyrics already in the library into Unicode
 
   registerAppProtocol();
   // Microphone for live listening; nothing else is granted.

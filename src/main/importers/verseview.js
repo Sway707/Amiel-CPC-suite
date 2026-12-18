@@ -6,6 +6,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
 import { normalizeMl } from '../../shared/malayalam.js';
+import { fixLegacySong } from '../../shared/legacy-tamil.js';
 
 const clean = (t) => normalizeMl(String(t ?? '')
   .replace(/<br\s*\/?>/gi, '\n').replace(/<\/?(?:p|div|span|font|b|i|u)[^>]*>/gi, '').replace(/&nbsp;/gi, ' ')
@@ -53,7 +54,8 @@ export function verseViewSong(rec) {
   const number = numOf(rec.serial) || numOf(rec.subcat);
   const tags = [rec.cat, numOf(rec.subcat) ? '' : rec.subcat, ...String(rec.tags || '').split(/[,\x1F]/)].map((t) => String(t || '').trim()).filter((t) => t && !/^_/.test(t) && t !== 'null');
   const simple = order.length === sections.length && order.every((id, i) => id === sections[i].id);
-  return {
+  // some VerseVIEW songs (Tamil ones, for example) are stored in old Bamini font codes: make them Unicode
+  return fixLegacySong({
     title: clean(rec.name).replace(/\s+/g, ' ').trim() || 'Untitled',
     altTitle: clean(rec.name2 || rec.title2 || '').replace(/\s+/g, ' ').trim(),
     copyright: rec.copy && rec.copy !== 'null' ? String(rec.copy) : '',
@@ -63,7 +65,7 @@ export function verseViewSong(rec) {
     sections,
     order: simple ? [] : order,
     translation: Object.keys(translation).length ? translation : null,
-  };
+  });
 }
 
 /** Is this XML a VerseVIEW song export? */

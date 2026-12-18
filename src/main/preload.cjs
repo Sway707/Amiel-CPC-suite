@@ -10,7 +10,7 @@ contextBridge.exposeInMainWorld('deepam', {
   displays: { list: invoke('displays:list'), onChange: on('displays-changed') },
   output: { open: invoke('output:open'), close: invoke('output:close'), status: invoke('output:status'), onChange: on('outputs') },
   live: { set: invoke('live:set') },
-  songs: { list: invoke('songs:list'), save: invoke('songs:save'), delete: invoke('songs:delete'), import: invoke('songs:import'), importPaths: invoke('songs:importPaths'), importFolder: invoke('songs:importFolder'), importVerseView: invoke('songs:importVerseView'), importVerseViewCancel: invoke('songs:importVerseViewCancel'), onVerseViewSearch: on('vv-search'), addMany: invoke('songs:addMany'), addManyCancel: invoke('songs:addManyCancel'), onAddManyProgress: on('addmany-progress'), onImportProgress: on('import-progress'), export: invoke('songs:export') },
+  songs: { list: invoke('songs:list'), save: invoke('songs:save'), delete: invoke('songs:delete'), import: invoke('songs:import'), importPaths: invoke('songs:importPaths'), importFolder: invoke('songs:importFolder'), importVerseView: invoke('songs:importVerseView'), importVerseViewCancel: invoke('songs:importVerseViewCancel'), onVerseViewSearch: on('vv-search'), removeBySource: invoke('songs:removeBySource'), addMany: invoke('songs:addMany'), addManyCancel: invoke('songs:addManyCancel'), onAddManyProgress: on('addmany-progress'), onImportProgress: on('import-progress'), export: invoke('songs:export') },
   asr: { cloud: invoke('asr:cloud') },
   remoteApi: {
     serve: (handler) => ipcRenderer.on('remote-req', async (_e, r) => {

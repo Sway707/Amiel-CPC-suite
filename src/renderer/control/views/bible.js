@@ -15,6 +15,7 @@ export function mount(el, c) {
   const prim = h('select', { style: { width: '200px' } });
   const sec = h('select', { style: { width: '200px' } });
   const shortName = (b) => (b.id === 'MAL1910' ? 'മലയാളം (1910)' : b.id === 'KJV' ? 'English (KJV)' : b.name);
+  let rmBtn = null;
   const fillVersions = () => {
     const list = ctx.bibleInfo?.length ? ctx.bibleInfo : [{ id: 'MAL1910', name: 'മലയാളം (1910)' }, { id: 'KJV', name: 'English (KJV)' }];
     prim.innerHTML = ''; sec.innerHTML = '';
@@ -22,6 +23,7 @@ export function mount(el, c) {
     sec.append(h('option', { value: '' }, 'No second version'));
     for (const b of list) sec.append(h('option', { value: b.id }, shortName(b)));
     prim.value = ctx.settings.primaryBible; sec.value = ctx.settings.secondaryBible || '';
+    if (rmBtn) rmBtn.hidden = !list.some((b) => b.custom || !['MAL1910', 'KJV'].includes(b.id));
   };
   fillVersions();
   const impBtn = h('button', { title: 'Import another Bible version (JSON, Zefania XML, OSIS XML, or a text/CSV/TSV table)' }, '⤓ Import Bible');
@@ -31,6 +33,27 @@ export function mount(el, c) {
       if (r) { fillVersions(); drawBooks(); drawChapter(); ctx.toast(`Added “${r.name}” — choose it in the version menu`); }
     } catch (e) { ctx.toast(String(e?.message || e).replace(/^Error invoking remote method '[^']+': (Error: )?/, ''), true); }
   };
+  rmBtn = h('button', { title: 'Remove an imported Bible version' }, '🗑 Remove imported');
+  rmBtn.onclick = () => {
+    const custom = (ctx.bibleInfo || []).filter((b) => b.custom || !['MAL1910', 'KJV'].includes(b.id));
+    const body = h('div', {});
+    const close = ctx.modal({ title: 'Remove an imported Bible version', body, buttons: [h('span', { class: 'sp' }), h('button', { onclick: () => close() }, 'Close')] });
+    if (!custom.length) { body.append(h('div', { class: 'empty' }, 'No imported Bible versions. The built-in Malayalam (1910) and English (KJV) Bibles always stay.')); return; }
+    for (const b of custom) {
+      body.append(h('div', { class: 'row', style: { margin: '6px 0', gap: '10px' } },
+        h('span', { class: 'grow ml' }, h('b', {}, b.name), h('span', { class: 'muted', style: { fontSize: '12px' } }, ` · ${b.lang === 'ml' ? 'Malayalam' : 'English'}${b.verses ? ` · ${b.verses.toLocaleString()} verses` : ''}`)),
+        h('button', { class: 'small danger', onclick: async () => {
+          if (!confirm(`Remove “${b.name}”? The built-in Bibles are not touched.`)) return;
+          try {
+            await ctx.deleteBible(b.id);
+            fillVersions(); drawBooks(); drawChapter();
+            close();
+            ctx.toast(`Removed “${b.name}”`);
+          } catch (e) { ctx.toast(String(e?.message || e), true); }
+        } }, 'Remove')));
+    }
+  };
+  fillVersions();
   const par = h('input', { type: 'checkbox', checked: s.showParallel });
   const saveVersions = async () => { await ctx.api.settings.set({ primaryBible: prim.value, secondaryBible: sec.value, showParallel: par.checked }); await ctx.reloadSettings(); drawBooks(); drawChapter(); };
   prim.onchange = sec.onchange = par.onchange = saveVersions;
@@ -42,7 +65,7 @@ export function mount(el, c) {
   const results = h('div', { class: 'scroll', style: { display: 'none' } });
 
   el.append(
-    h('div', { class: 'view-head' }, h('h2', {}, t('bible')), h('div', { class: 'grow' }, search), prim, sec, h('label', { class: 'inline' }, par, 'Show both'), impBtn),
+    h('div', { class: 'view-head' }, h('h2', {}, t('bible')), h('div', { class: 'grow' }, search), prim, sec, h('label', { class: 'inline' }, par, 'Show both'), impBtn, rmBtn),
     h('div', { class: 'view-body' },
       h('div', { class: 'pane', style: { width: '210px', flex: 'none' } }, books),
       h('div', { class: 'pane', style: { flex: '1' } }, chapters, verses, results)),
