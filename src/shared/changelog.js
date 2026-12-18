@@ -9,6 +9,18 @@
 
 export const CHANGELOG = [
   {
+    version: '17.0.0',
+    date: '2026-12-18',
+    title: 'Any Bible version, and translated Malayalam songs split neatly',
+    tag: 'v17.0.0',
+    notes: [
+      'Import any Bible version from Settings → Bible versions or the Bible page: JSON, Zefania or OSIS XML, or a text/CSV/TSV table. Imported versions work in the Bible reader, Show, Live Beam, slides and the phone remote.',
+      'Malayalam songs with an English translation now split both languages evenly across slides by themselves — no need to change “Lines per slide” to 8. Each slide gets the same number of Malayalam and English lines.',
+      'Fixed lines-per-slide choices now work for translated songs too, and a song with no line setting splits automatically at 6 lines per language.',
+      '“Default lines per slide” in Settings → Songs now offers 8 lines as well.',
+    ],
+  },
+  {
     version: '16.2.0',
     kind: 'minor',
     date: '2026-12-15',

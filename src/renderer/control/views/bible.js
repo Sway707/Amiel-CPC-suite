@@ -12,9 +12,25 @@ let book = 42, chapter = 3, selVerse = 0;
 export function mount(el, c) {
   ctx = c; h = c.h; t = c.t;
   const s = ctx.settings;
-  const prim = h('select', { style: { width: '200px' } }, h('option', { value: 'MAL1910' }, 'മലയാളം (1910)'), h('option', { value: 'KJV' }, 'English (KJV)'));
-  const sec = h('select', { style: { width: '200px' } }, h('option', { value: '' }, 'No second version'), h('option', { value: 'KJV' }, 'English (KJV)'), h('option', { value: 'MAL1910' }, 'മലയാളം (1910)'));
-  prim.value = s.primaryBible; sec.value = s.secondaryBible || '';
+  const prim = h('select', { style: { width: '200px' } });
+  const sec = h('select', { style: { width: '200px' } });
+  const shortName = (b) => (b.id === 'MAL1910' ? 'മലയാളം (1910)' : b.id === 'KJV' ? 'English (KJV)' : b.name);
+  const fillVersions = () => {
+    const list = ctx.bibleInfo?.length ? ctx.bibleInfo : [{ id: 'MAL1910', name: 'മലയാളം (1910)' }, { id: 'KJV', name: 'English (KJV)' }];
+    prim.innerHTML = ''; sec.innerHTML = '';
+    for (const b of list) prim.append(h('option', { value: b.id }, shortName(b)));
+    sec.append(h('option', { value: '' }, 'No second version'));
+    for (const b of list) sec.append(h('option', { value: b.id }, shortName(b)));
+    prim.value = ctx.settings.primaryBible; sec.value = ctx.settings.secondaryBible || '';
+  };
+  fillVersions();
+  const impBtn = h('button', { title: 'Import another Bible version (JSON, Zefania XML, OSIS XML, or a text/CSV/TSV table)' }, '⤓ Import Bible');
+  impBtn.onclick = async () => {
+    try {
+      const r = await ctx.importBible();
+      if (r) { fillVersions(); drawBooks(); drawChapter(); ctx.toast(`Added “${r.name}” — choose it in the version menu`); }
+    } catch (e) { ctx.toast(String(e?.message || e).replace(/^Error invoking remote method '[^']+': (Error: )?/, ''), true); }
+  };
   const par = h('input', { type: 'checkbox', checked: s.showParallel });
   const saveVersions = async () => { await ctx.api.settings.set({ primaryBible: prim.value, secondaryBible: sec.value, showParallel: par.checked }); await ctx.reloadSettings(); drawBooks(); drawChapter(); };
   prim.onchange = sec.onchange = par.onchange = saveVersions;
@@ -26,7 +42,7 @@ export function mount(el, c) {
   const results = h('div', { class: 'scroll', style: { display: 'none' } });
 
   el.append(
-    h('div', { class: 'view-head' }, h('h2', {}, t('bible')), h('div', { class: 'grow' }, search), prim, sec, h('label', { class: 'inline' }, par, 'Show both')),
+    h('div', { class: 'view-head' }, h('h2', {}, t('bible')), h('div', { class: 'grow' }, search), prim, sec, h('label', { class: 'inline' }, par, 'Show both'), impBtn),
     h('div', { class: 'view-body' },
       h('div', { class: 'pane', style: { width: '210px', flex: 'none' } }, books),
       h('div', { class: 'pane', style: { flex: '1' } }, chapters, verses, results)),
@@ -34,7 +50,7 @@ export function mount(el, c) {
 
   function drawBooks() {
     books.innerHTML = '';
-    const ml = ctx.settings.primaryBible === 'MAL1910';
+    const ml = ctx.primaryBible().lang === 'ml';
     BOOKS.forEach((b, i) => {
       if (i === 39) books.append(h('div', { class: 'pane-head muted', style: { minHeight: '26px', fontSize: '11px' } }, 'NEW TESTAMENT'));
       if (i === 0) books.append(h('div', { class: 'pane-head muted', style: { minHeight: '26px', fontSize: '11px' } }, 'OLD TESTAMENT'));
@@ -75,7 +91,7 @@ export function mount(el, c) {
     const lang = hasMalayalam(q) ? 'ml' : 'en';
     const idx = ctx.verseIndex(lang);
     if (!idx) return;
-    const bib = lang === 'ml' ? ctx.bibles.MAL1910 : ctx.bibles.KJV;
+    const bib = ctx.bibleForLang(lang);
     const res = idx.search(q, 40, 1);
     verses.style.display = 'none'; chapters.style.display = 'none'; results.style.display = '';
     results.innerHTML = '';

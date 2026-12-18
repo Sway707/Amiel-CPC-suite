@@ -71,6 +71,7 @@ export const ctx = {
   info: null,
   mediaBase: '',
   bibles: {},
+  bibleInfo: [],
   indexes: {},
   lexicon: null,
   songs: [],
@@ -85,21 +86,63 @@ export const ctx = {
 };
 
 // ---------------------------------------------------------------------------
-// Bibles
+// Bibles (two built-in versions plus any versions the church imports)
 // ---------------------------------------------------------------------------
 export const BIBLE_FILES = { KJV: '/data/bible/kjv.json', MAL1910: '/data/bible/mal.json' };
+export const BUILTIN_BIBLES = [
+  { id: 'MAL1910', name: 'മലയാളം – സത്യവേദപുസ്തകം 1910', lang: 'ml' },
+  { id: 'KJV', name: 'English – King James Version', lang: 'en' },
+];
 async function loadBible(id) {
   if (ctx.bibles[id]) return ctx.bibles[id];
-  const r = await fetch(BIBLE_FILES[id]);
-  ctx.bibles[id] = new Bible(await r.json());
+  let data;
+  if (BIBLE_FILES[id]) {
+    const r = await fetch(BIBLE_FILES[id]);
+    data = await r.json();
+  } else {
+    data = await api.bibles.load(id);
+    if (!data || !data.books) throw new Error('That Bible version was not found');
+  }
+  ctx.bibles[id] = new Bible(data);
   return ctx.bibles[id];
 }
+/** Built-in and imported versions, for the version menus. */
+export async function refreshBibles() {
+  let custom = [];
+  try { custom = await api.bibles.list(); } catch { /* first run */ }
+  ctx.bibleInfo = [...BUILTIN_BIBLES, ...(custom || []).map((b) => ({ id: b.id, name: b.name, lang: b.lang, verses: b.verses, custom: true }))];
+  return ctx.bibleInfo;
+}
+export async function importBible() {
+  const res = await api.bibles.import();
+  if (!res) return null;
+  await refreshBibles();
+  await loadBible(res.id);
+  return res;
+}
+export async function deleteBible(id) {
+  await api.bibles.delete(id);
+  delete ctx.bibles[id];
+  delete ctx.indexes[id];
+  await reloadSettings();
+  return true;
+}
 export function primaryBible() { return ctx.bibles[ctx.settings.primaryBible] || ctx.bibles.KJV; }
-export function secondaryBible() { const id = ctx.settings.secondaryBible; return id && id !== ctx.settings.primaryBible ? ctx.bibles[id] : null; }
+export function secondaryBible() { const id = ctx.settings.secondaryBible; return id && id !== ctx.settings.primaryBible ? ctx.bibles[id] || null : null; }
+/** The loaded version for a language: the main or second Bible when it is in that language, else the built-in one. */
+export function bibleForLang(lang) {
+  const p = ctx.bibles[ctx.settings.primaryBible];
+  if (p && p.lang === lang) return p;
+  const sid = ctx.settings.secondaryBible;
+  const s = sid && sid !== ctx.settings.primaryBible ? ctx.bibles[sid] : null;
+  if (s && s.lang === lang) return s;
+  return ctx.bibles[lang === 'ml' ? 'MAL1910' : 'KJV'] || p || s || null;
+}
 export function verseIndex(lang) {
-  const id = lang === 'ml' ? 'MAL1910' : 'KJV';
-  if (!ctx.indexes[id] && ctx.bibles[id]) ctx.indexes[id] = new VerseIndex(ctx.bibles[id]);
-  return ctx.indexes[id];
+  const b = bibleForLang(lang);
+  if (!b) return null;
+  if (!ctx.indexes[b.id]) ctx.indexes[b.id] = new VerseIndex(b);
+  return ctx.indexes[b.id];
 }
 
 // ---------------------------------------------------------------------------
@@ -121,7 +164,7 @@ export function scriptureContent(ref) {
   return {
     ref: formatRef(ref, p.lang),
     refAlt: s ? formatRef(ref, s.lang) : '',
-    version: p.id === 'MAL1910' ? 'സത്യവേദപുസ്തകം' : p.id,
+    version: p.id === 'MAL1910' ? 'സത്യവേദപുസ്തകം' : p.id === 'KJV' ? 'KJV' : (p.name || p.id),
     verses, parallel,
   };
 }
@@ -610,7 +653,7 @@ export function show(id, arg) {
 }
 ctx.show = show;
 ctx.songKeys = songKeys;
-Object.assign(ctx, { jumpSection, lazyMonitor, themeFor, setBackground, toggleOverlay, clearBackground, clearOverlays, clearAudio, clearAll, setPreview, goLive, next, prev, black, clear, logo, showSpecial, sendLive, renderMonitor, itemState, scriptureItem, scriptureList, songItems, presentationItems, slideItem, addDetection, listening, primaryBible, secondaryBible, verseIndex, loadBible, follower });
+Object.assign(ctx, { jumpSection, lazyMonitor, themeFor, setBackground, toggleOverlay, clearBackground, clearOverlays, clearAudio, clearAll, setPreview, goLive, next, prev, black, clear, logo, showSpecial, sendLive, renderMonitor, itemState, scriptureItem, scriptureList, songItems, presentationItems, slideItem, addDetection, listening, primaryBible, secondaryBible, bibleForLang, verseIndex, loadBible, refreshBibles, importBible, deleteBible, follower });
 initTools(ctx);
 
 // Screens grouped by what the operator is doing, in the order of a service week (numbers stay 1–9).
@@ -745,7 +788,16 @@ export async function reloadSettings() {
   applyUi(ctx.settings, api);
   if (document.getElementById('nav')?.childElementCount) buildNav();
   if (ctx.info && wasLite !== document.body.classList.contains('lite')) sendLive();
-  await Promise.all([loadBible(ctx.settings.primaryBible), ctx.settings.secondaryBible ? loadBible(ctx.settings.secondaryBible) : null]);
+  await refreshBibles();
+  try { await loadBible(ctx.settings.primaryBible); }
+  catch {
+    ctx.settings = await api.settings.set({ primaryBible: 'MAL1910' });
+    await loadBible('MAL1910');
+  }
+  if (ctx.settings.secondaryBible) {
+    try { await loadBible(ctx.settings.secondaryBible); }
+    catch { ctx.settings = await api.settings.set({ secondaryBible: '' }); }
+  }
   return ctx.settings;
 }
 ctx.reloadSettings = reloadSettings;

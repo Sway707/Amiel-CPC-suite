@@ -232,6 +232,10 @@ export function mount(el, c) {
         })() : null));
 
     // ---- Detection
+    const versions = ctx.bibleInfo?.length ? ctx.bibleInfo : [{ id: 'MAL1910', name: 'മലയാളം – സത്യവേദപുസ്തകം 1910' }, { id: 'KJV', name: 'English – King James Version' }];
+    const verOpts = versions.map((b) => [b.id, b.name]);
+    const customVersions = versions.filter((b) => b.custom);
+    const cleanErr = (e) => String(e?.message || e).replace(/^Error invoking remote method '[^']+': (Error: )?/, '');
     body.append(h('h3', {}, 'Scripture detection'),
       h('div', { class: 'card' },
         check('Find verses that are quoted or paraphrased without a reference', 'paraphraseDetect', 'Matches the spoken words against the Bible text (Malayalam and English).'),
@@ -244,16 +248,29 @@ export function mount(el, c) {
         })()),
         check('Detect Greek/Hebrew word studies', 'lexiconDetect', '“The Greek word agape…” shows the Strong’s entry in the detections list.'),
         check(t('autoBeam'), 'autoBeam', 'When on, references spoken with chapter and verse go straight to the screen.'),
-        h('div', { class: 'split' }, select('Primary Bible', 'primaryBible', [['MAL1910', 'മലയാളം – സത്യവേദപുസ്തകം 1910'], ['KJV', 'English – King James Version']]),
-          select('Second Bible (shown underneath)', 'secondaryBible', [['', 'None'], ['KJV', 'English – King James Version'], ['MAL1910', 'മലയാളം – സത്യവേദപുസ്തകം 1910']])),
-        check('Show both versions together', 'showParallel')));
+        h('div', { class: 'split' }, select('Primary Bible', 'primaryBible', verOpts),
+          select('Second Bible (shown underneath)', 'secondaryBible', [['', 'None'], ...verOpts])),
+        check('Show both versions together', 'showParallel'),
+        h('div', { style: { marginTop: '12px', paddingTop: '10px', borderTop: '1px solid var(--line, #2a2f3a)' } },
+          h('b', {}, 'Bible versions'),
+          h('div', { class: 'dim', style: { fontSize: '12px', marginTop: '3px' } }, 'Import any Bible version to use it as the main Bible or the second Bible. Accepted files: JSON, Zefania XML, OSIS XML, or a plain text, CSV or TSV table with Book, Chapter, Verse and Text columns.'),
+          customVersions.length
+            ? h('div', { style: { marginTop: '6px' } }, ...customVersions.map((b) => h('div', { class: 'row', style: { margin: '3px 0' } },
+              h('span', { class: 'grow ml' }, b.name, h('span', { class: 'muted', style: { fontSize: '12px' } }, ` · ${b.lang === 'ml' ? 'Malayalam' : 'English'}${b.verses ? ` · ${b.verses.toLocaleString()} verses` : ''}`)),
+              h('button', { class: 'small danger', onclick: async () => { if (!confirm(`Remove “${b.name}”?`)) return; await ctx.deleteBible(b.id); ctx.toast('Removed'); draw(); } }, 'Remove'))))
+            : h('div', { class: 'muted', style: { fontSize: '12px', marginTop: '6px' } }, 'No imported versions yet.'),
+          h('div', { class: 'row', style: { marginTop: '8px' } },
+            h('button', { onclick: async () => {
+              try { const r = await ctx.importBible(); if (r) { ctx.toast(`Added “${r.name}” — choose it above to use it`); draw(); } }
+              catch (e) { ctx.toast(cleanErr(e), true); }
+            } }, '⤓ Import Bible version…')))));
 
     // ---- Songs
     body.append(h('h3', {}, 'Songs'),
       h('div', { class: 'card' },
         check('Follow the singing and turn lyric slides automatically', 'songFollow'),
         check('Show song credits footer (title, author, CCLI)', 'songFooter'),
-        h('div', { class: 'split' }, text('CCLI licence number', 'ccliLicense'), select('Default lines per slide', 'linesPerSlide', [['0', 'Automatic'], ['2', '2'], ['4', '4'], ['6', '6']]))));
+        h('div', { class: 'split' }, text('CCLI licence number', 'ccliLicense'), select('Default lines per slide', 'linesPerSlide', [['0', 'Automatic'], ['2', '2'], ['4', '4'], ['6', '6'], ['8', '8']]))));
 
     // ---- Church & remote
     body.append(h('h3', { id: 'remote' }, 'Church, remote & network'),

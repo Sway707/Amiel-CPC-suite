@@ -18,7 +18,7 @@ export function mount(el, c) {
   const sugg = h('div', { class: 'row muted', style: { fontSize: '12px' } });
   quick.addEventListener('input', () => {
     const r = findReferences(quick.value, { bible: ctx.primaryBible() });
-    sugg.textContent = r.length ? `→ ${r.map((x) => formatRef(x, ctx.primaryBible().lang)).join(', ')}` : (suggestBooks(quick.value.replace(/\s*\d.*$/, '')).slice(0, 4).map((b) => (s.primaryBible === 'MAL1910' ? BOOKS[b].ml : BOOKS[b].en)).join(' · '));
+    sugg.textContent = r.length ? `→ ${r.map((x) => formatRef(x, ctx.primaryBible().lang)).join(', ')}` : (suggestBooks(quick.value.replace(/\s*\d.*$/, '')).slice(0, 4).map((b) => (ctx.primaryBible().lang === 'ml' ? BOOKS[b].ml : BOOKS[b].en)).join(' · '));
   });
   quick.addEventListener('keydown', (e) => {
     if (e.key === ' ' && e.ctrlKey) { e.preventDefault(); quick.value = mozhi(quick.value); quick.dispatchEvent(new Event('input')); }

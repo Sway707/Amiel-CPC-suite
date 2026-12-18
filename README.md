@@ -5,7 +5,7 @@ A church presentation suite for Windows 10/11 and macOS, with full **Malayalam**
 | Module | What it does |
 |---|---|
 | **Live Beam** | Listens to the sermon on this computer, finds Bible references as they are spoken (in Malayalam or English, typed or spoken forms, paraphrases too) and puts them on screen in one keypress, or automatically. |
-| **Songs** | Song library with Malayalam and Manglish search, section labels (പല്ലവി / അനുപല്ലവി / ചരണം), imports from other presentation programs, and *song follow*: the slide moves along as the congregation sings. |
+| **Songs** | Song library with Malayalam and Manglish search, section labels (പല്ലവി / അനുപല്ലവി / ചരണം), imports from other presentation programs, and *song follow*: the slide moves along as the congregation sings. Translated Malayalam/English songs split both languages evenly across slides automatically. |
 | **Slides** | Turns sermon notes into slides, offline or with optional AI; themes, images, verse slides. |
 | **Notes** | A congregation web app. People scan a QR code on their phones, see each scripture and slide as it is shown, take their own notes and keep a summary. No app store install is needed. |
 
@@ -13,9 +13,9 @@ The **Show** workspace (key `1`, opens first) puts it together: a **Library** on
 
 **Download:** https://sway707.github.io/deepam-suite-downloads/ (installers, a how-to guide for every screen, and the version history).
 
-**Version numbers.** The major version counts the rounds of changes asked for so far; the current version is **7.0.0**. The list of changes lives in `src/shared/changelog.js`. The app shows it under *Settings → About → Version history*, and the download page shows it too.
+**Version numbers.** The major version counts the rounds of changes asked for so far; the current version is **17.0.0**. The list of changes lives in `src/shared/changelog.js`. The app shows it under *Settings → About → Version history*, and the download page shows it too.
 
-Also included: Bible reader with Malayalam (1910) and KJV in parallel, Greek/Hebrew lexicon (Strong's) with spoken detection ("ഗ്രീക്കിൽ അഗാപ്പെ…"), service plans, a stage display, an OBS lower-third, a phone remote, and live captions.
+Also included: Bible reader with Malayalam (1910) and KJV in parallel, import of any other Bible version (JSON, Zefania or OSIS XML, or a text/CSV/TSV table) from Settings → Bible versions or the Bible page, Greek/Hebrew lexicon (Strong's) with spoken detection ("ഗ്രീക്കിൽ അഗാപ്പെ…"), service plans, a stage display, an OBS lower-third, a phone remote, and live captions.
 
 ---
 

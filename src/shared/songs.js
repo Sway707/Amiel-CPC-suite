@@ -155,34 +155,59 @@ export function detectLanguage(sections) {
   return ml > la ? 'ml' : 'en';
 }
 
+/** Split lines into `parts` chunks of nearly equal size (earlier chunks may be one line longer). */
+function splitEven(lines, parts) {
+  const out = [];
+  let start = 0;
+  for (let p = 0; p < parts; p++) {
+    const size = start < lines.length ? Math.ceil((lines.length - start) / (parts - p)) : 0;
+    out.push(lines.slice(start, start + size));
+    start += size;
+  }
+  return out;
+}
+
+/** A translation may arrive as one string with line breaks (or <br>) inside: keep every line. */
+function translationLines(tr) {
+  if (!tr || !tr.length) return null;
+  const out = [];
+  for (const item of tr) {
+    for (const line of String(item ?? '').split(/<br\s*\/?>|\r?\n/gi)) {
+      const l = line.trim();
+      if (l) out.push(l);
+    }
+  }
+  return out.length ? out : null;
+}
+
 /** Build display slides from a song following its order. */
 export function songSlides(song, { linesPerSlide = 0, lang = 'en' } = {}) {
   const per = song.linesPerSlide || linesPerSlide || 0;
+  const limit = per > 0 ? per : 6; // automatic keeps at most 6 lines of each language on a slide
   const byId = Object.fromEntries((song.sections || []).map((s) => [s.id, s]));
   const order = (song.order && song.order.length ? song.order : (song.sections || []).map((s) => s.id)).filter((id) => byId[id]);
   const slides = [];
   order.forEach((id, orderIndex) => {
     const sec = byId[id];
-    const chunks = [];
-    if (per > 0) for (let i = 0; i < sec.lines.length; i += per) chunks.push(sec.lines.slice(i, i + per));
-    else {
-      // automatic: split sections longer than 6 lines into balanced halves
-      const n = sec.lines.length;
-      const parts = Math.ceil(n / 6) || 1;
-      const size = Math.ceil(n / parts);
-      for (let i = 0; i < n; i += size) chunks.push(sec.lines.slice(i, i + size));
-    }
-    chunks.forEach((lines, part) => {
-      const tr = song.translation?.[id];
+    const main = sec.lines || [];
+    const tr = translationLines(song.translation?.[id]);
+    // Split the words and the translation separately, into the same number of slides.
+    // A long translation then gets its own slides instead of sitting whole on one slide,
+    // and no translation line is dropped or moved to the wrong slide.
+    const parts = Math.max(1, Math.ceil(main.length / limit), tr ? Math.ceil(tr.length / limit) : 1);
+    const mainChunks = splitEven(main, parts);
+    const trChunks = tr ? splitEven(tr, parts) : [];
+    for (let part = 0; part < parts; part++) {
+      const trLines = tr ? (trChunks[part] || []) : null;
       slides.push({
         sectionId: id,
         orderIndex,
-        label: sectionLabel(sec, lang) + (chunks.length > 1 ? ` (${part + 1}/${chunks.length})` : ''),
+        label: sectionLabel(sec, lang) + (parts > 1 ? ` (${part + 1}/${parts})` : ''),
         type: sec.type,
-        lines,
-        translation: tr ? tr.slice(part * lines.length, part * lines.length + lines.length) : null,
+        lines: mainChunks[part] || [],
+        translation: trLines && trLines.length ? trLines : null,
       });
-    });
+    }
   });
   return slides;
 }

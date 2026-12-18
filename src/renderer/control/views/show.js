@@ -424,7 +424,7 @@ export function mount(el, c) {
       if (hits.length) out.append(h('div', { class: 'dsub' }, 'Verses containing these words'));
       hits.forEach((r, i) => {
         const ref = { book: r.book, chapter: r.chapter, verse: r.verse };
-        const b = ctx.bibles[/[ഀ-ൿ]/.test(text) ? 'MAL1910' : 'KJV'] || bible;
+        const b = ctx.bibleForLang(/[ഀ-ൿ]/.test(text) ? 'ml' : 'en') || bible;
         out.append(dragItem(h('div', { class: 'drow ref', 'data-first': !refs.length && i === 0 ? '' : null, onclick: () => openItem({ id: `ref:${JSON.stringify(ref)}`, type: 'scripture', ref }) },
           h('b', {}, formatRef(ref, b.lang)), h('span', { class: 'tx ml dim' }, (b.verse(ref.book, ref.chapter, ref.verse) || '').slice(0, 140)),
           h('button', { class: 'small ghost', onclick: (e) => { e.stopPropagation(); addToProject({ type: 'scripture', ref }); } }, '+')), { type: 'scripture', ref }));

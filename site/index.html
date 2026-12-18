@@ -123,7 +123,7 @@
     <p class="byline">Made by <b>Amiel Sam</b></p>
     <p class="copy">© 2026 Amiel Sam. All rights reserved. Deepam Suite™ and the Deepam lamp logo are trademarks of Amiel Sam.</p>
     <p class="tag">A free church presentation app with real Malayalam support. Songs, Bible verses that appear as the preacher speaks, slides and livestream overlays.</p>
-    <span class="ver" id="ver">Version 16.0.0 · Windows 10/11 · macOS 12 or newer</span>
+    <span class="ver" id="ver">Version 17.0.0 · Windows 10/11 · macOS 12 or newer</span>
   </header>
 
   <section class="panel" id="download">
@@ -155,7 +155,7 @@
       </div>
       <p class="note">Not sure which Mac you have? Click the Apple menu → <b>About This Mac</b>. If it says <b>Chip: Apple M…</b>, choose Apple chip; if it says <b>Processor: Intel</b>, choose Intel. The download is large because the speech recognition works offline, so start it on good Wi-Fi.</p>
     </div>
-    <p class="note">✨ <b>New in 16:</b> updates now download and install themselves from inside the app (16.2); the phone remote reaches all your songs and the 29,000 hymns — search by name, words or song number — on a safer, locked-down, tamper-resistant app (16.0). 15.0 added finding songs by their VerseVIEW number and Live Beam recognising your songs and the hymns while they are sung. <a href="#history">See what changed</a></p>
+    <p class="note">✨ <b>New in 17:</b> import any Bible version from <b>Settings → Bible versions</b> or the Bible page (JSON, Zefania or OSIS XML, or a text/CSV/TSV table), and Malayalam songs with an English translation now split both languages evenly across slides automatically — no need to set “8 lines per slide”. <a href="#history">See what changed</a></p>
   </section>
 
   <figure class="hero-shot">
@@ -194,7 +194,7 @@
   <div class="feats">
     <div class="feat"><b>📡 Live Beam</b><span>Listens to the sermon in Malayalam or English and brings up the verse being preached, such as “യോഹന്നാൻ 3:16” or “John chapter three”.</span></div>
     <div class="feat"><b>🎵 Songs that follow along</b><span>Recognises the song being sung and moves the lyrics with the singers. About 29,000 classic hymns built in, one-click VerseVIEW import, and online lyrics search, including Malayalam songs.</span></div>
-    <div class="feat"><b>📖 Malayalam and English Bible</b><span>Side-by-side verses, quick search in Malayalam or Manglish, and Greek/Hebrew word meanings.</span></div>
+    <div class="feat"><b>📖 Malayalam, English and any Bible version</b><span>Side-by-side verses, quick search in Malayalam or Manglish, import your own Bible version, and Greek/Hebrew word meanings.</span></div>
     <div class="feat"><b>✦ Beautiful screens</b><span>Over 40 church templates, Christmas, Easter and Kerala looks. Drag words, logos and overlays anywhere.</span></div>
     <div class="feat"><b>🎥 Livestream ready</b><span>Lower thirds, names, tickers, offering QR codes and clocks for OBS, plus a stage display for the worship team.</span></div>
     <div class="feat"><b>📱 Phone remote</b><span>Change slides, add songs and show verses from any phone on the church Wi-Fi.</span></div>
@@ -245,7 +245,7 @@
     <ol>
       <li>Search at the top left in Malayalam, English or Manglish (for example <i>idayan</i> finds “ഇടയൻ”).</li>
       <li>Press <b>+ New song</b>, type a title, and paste the lyrics. Separate parts with a blank line and label them <i>Verse 1</i>, <i>Chorus</i>, <i>Bridge</i>. Tick <b>Manglish typing</b> to type Malayalam with an English keyboard.</li>
-      <li>Set the <b>Order</b> (for example <code>v1 c v2 c</code>) and how many lines go on each slide; the thumbnails at the bottom show the result.</li>
+      <li>Set the <b>Order</b> (for example <code>v1 c v2 c</code>) and how many lines go on each slide; the thumbnails at the bottom show the result. For a Malayalam song with an English translation, both languages are split evenly across the slides automatically; leave <b>Slides</b> on Automatic unless you want a fixed number of lines.</li>
       <li>Press <b>Save</b>, then <b>Present</b> to open it in Show.</li>
       <li><b>Import</b> or <b>Folder</b> brings in song files from other programs, in bulk; <b>Export</b> backs them up.</li>
       <li><b>⤓ VerseVIEW</b> finds VerseVIEW on the computer and brings in all its songs, with the second language as a translation. If VerseVIEW is on another computer, copy its <i>song › default.db</i> file (or export the songs as .xml) and choose that.</li>
@@ -286,7 +286,7 @@
 
   <article class="guide" id="g-bible">
     <h3>📖 Bible and α Lexicon</h3>
-    <p class="what">Look up any verse in the Malayalam (1910) and English (KJV) Bible, and find what Greek and Hebrew words mean.</p>
+    <p class="what">Look up any verse in the Malayalam (1910) and English (KJV) Bible, import any other Bible version, and find what Greek and Hebrew words mean.</p>
     <div class="pics two">
       <img class="shot" src="screenshots/bible.jpg" alt="Bible screen showing Psalm 23 in Malayalam and English" loading="lazy">
       <img class="shot" src="screenshots/lexicon.jpg" alt="Lexicon showing the Greek word agape" loading="lazy">
@@ -296,6 +296,7 @@
       <li>Or pick a book on the left and a chapter number at the top.</li>
       <li>Click a verse to preview it, double-click (or press Enter) to show it. Type a range such as <i>Psalm 23:1-6</i> to show a passage; long passages are split over several slides.</li>
       <li>Tick <b>Show both</b> to show Malayalam and English together.</li>
+      <li>Press <b>⤓ Import Bible</b> on the Bible page (or use <b>Settings → Bible versions</b>) to add another Bible version. Choose JSON, Zefania XML, OSIS XML, or a text/CSV/TSV table. Deepam detects whether it is Malayalam or English and adds it to both version lists.</li>
       <li>In <b>Lexicon</b>, search a word like <i>agape</i>, <i>grace</i> or a Strong's number like <i>G26</i>, then press <b>Show on screen</b>.</li>
     </ol>
   </article>
@@ -354,6 +355,7 @@
     <img class="shot" src="screenshots/settings.jpg" alt="Settings screen" loading="lazy">
     <ol>
       <li><b>Screens &amp; outputs:</b> choose which screen is the projector and which is the stage display.</li>
+      <li><b>Bible versions:</b> choose the primary and second Bible, import another version, or remove an imported one. <b>Default lines per slide</b> sets how many lines a song slide takes.</li>
       <li><b>Live streaming:</b> copy the addresses into OBS (or vMix, Wirecast) as a browser source for full-screen words, a see-through lower third, or a stage view.</li>
       <li><b>Appearance of this app:</b> 9 themes (each with its own layout and design, or “Colours only”), the menu layout, accent colour, wallpaper and the size of everything. Glass brings back the look of versions 6–10.</li>
       <li>On an older or slower computer, tick <b>Smooth mode for slower computers</b>. The projector is not affected.</li>

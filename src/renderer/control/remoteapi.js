@@ -102,7 +102,7 @@ export function serveRemote(ctx, { goLive, songItems, scriptureList, toggleOverl
       for (const r of findReferences(text, { bible }).slice(0, 5)) add({ book: r.book, chapter: r.chapter, verse: r.verse || null, verseEnd: r.verseEnd || null }, bible);
       // words from a verse
       const idx = ctx.verseIndex(ML.test(text) ? 'ml' : 'en');
-      const b = ctx.bibles[ML.test(text) ? 'MAL1910' : 'KJV'] || bible;
+      const b = ctx.bibleForLang(ML.test(text) ? 'ml' : 'en') || bible;
       if (idx && text.split(/\s+/).length >= 2) for (const r of idx.search(text, 10, 1)) add({ book: r.book, chapter: r.chapter, verse: r.verse, verseEnd: null }, b);
       return out.slice(0, 15);
     },

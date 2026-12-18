@@ -28,6 +28,7 @@ contextBridge.exposeInMainWorld('deepam', {
   media: { add: invoke('media:add'), addPaths: invoke('media:addPaths'), list: invoke('media:list'), delete: invoke('media:delete') },
   overlays: { list: invoke('overlays:list'), save: invoke('overlays:save'), delete: invoke('overlays:delete') },
   looks: { list: invoke('looks:list'), save: invoke('looks:save'), delete: invoke('looks:delete') },
+  bibles: { list: invoke('bibles:list'), load: invoke('bibles:load'), import: invoke('bibles:import'), delete: invoke('bibles:delete') },
   qr: invoke('qr:svg'),
   zoom: (f) => webFrame.setZoomFactor(Math.max(0.7, Math.min(1.5, +f || 1))),
   timers: { list: invoke('timers:list'), save: invoke('timers:save'), delete: invoke('timers:delete') },

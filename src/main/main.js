@@ -12,6 +12,7 @@ import { searchOnline, fetchOnline } from './online.js';
 import { searchHymns, hymnSong, hymnCount, identifyHymns } from './hymns.js';
 import { formatLyrics } from '../shared/lyricsformat.js';
 import { openBrowser } from './websearch.js';
+import { listBibles, importBibleFile, readBible, deleteBibleFile } from './bibles.js';
 import { cloudTranscribe, CLOUD_DEFAULTS, SPEECH_PROVIDERS } from './cloudasr.js';
 import { aiSlides, aiSermonNotes, aiTranslateLines, aiTest, listModels, AI_PROVIDERS, detectProvider, aiCleanLyrics } from './ai.js';
 import { newSong } from '../shared/songs.js';
@@ -282,6 +283,29 @@ function ipc() {
     } catch (e) { return { error: e.message }; }
   });
   h('app:openDataFolder', () => shell.openPath(app.getPath('userData')));
+
+  // ---- Bible versions: import any Bible file and use it as the main or second Bible ----
+  const bibleDir = () => path.join(app.getPath('userData'), 'bibles');
+  h('bibles:list', () => listBibles(bibleDir()));
+  h('bibles:load', (id) => readBible(bibleDir(), id));
+  h('bibles:import', async () => {
+    const r = await dialog.showOpenDialog(controlWin, {
+      title: 'Import a Bible version',
+      properties: ['openFile'],
+      filters: [{ name: 'Bible files (JSON, XML, text, CSV)', extensions: ['json', 'xml', 'txt', 'tsv', 'csv'] }, { name: 'All files', extensions: ['*'] }],
+    });
+    if (r.canceled || !r.filePaths[0]) return null;
+    return importBibleFile(bibleDir(), r.filePaths[0]);
+  });
+  h('bibles:delete', (id) => {
+    deleteBibleFile(bibleDir(), id);
+    const s = store.get('settings', {}) || {};
+    const patch = {};
+    if (s.primaryBible === id) patch.primaryBible = 'MAL1910';
+    if (s.secondaryBible === id) patch.secondaryBible = '';
+    if (Object.keys(patch).length) saveSettings(patch);
+    return true;
+  });
 
   // ---- In-app update: download the matching installer and launch it (no website trip) ----
   h('app:downloadUpdate', async () => {
