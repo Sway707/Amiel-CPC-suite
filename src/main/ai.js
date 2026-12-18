@@ -247,14 +247,19 @@ export async function aiSermonNotes({ cfg, transcript, title = '', language = 'e
   });
 }
 
-/** Translate song lyrics between Malayalam and English, keeping line structure for parallel display. */
+/** Translate song lyrics between Malayalam and English, or write Malayalam lines in Manglish (English letters),
+ *  keeping line structure for parallel display under the original line.
+ *  `to`: 'en' | 'ml' | 'manglish' */
 export async function aiTranslateLines({ cfg, lines, to = 'en' }) {
+  const manglish = to === 'manglish';
   const out = await aiChat(cfg, {
     // room for the translated lines and little else (Malayalam needs more tokens per word)
     maxTokens: Math.min(8000, 800 + lines.join('').length * 4), effort: 'low',
     schema: { type: 'object', additionalProperties: false, required: ['lines'], properties: { lines: { type: 'array', items: { type: 'string' } } } },
-    system: 'You translate Christian worship song lyrics for display under the original line on a projector. Return exactly one translated line per input line, natural and singable, keeping the meaning.',
-    user: `Translate into ${to === 'ml' ? 'Malayalam (Unicode script)' : 'English'}:\n${JSON.stringify(lines)}`,
+    system: manglish
+      ? 'You write Christian worship song lyrics in Manglish for display under the original Malayalam line on a projector. Manglish is Malayalam written with English letters the way Malayalam Christians write songs in church and on WhatsApp (for example "Yeshuve ninte sneham enthu valiyathu"). Do not translate the meaning into English and do not use Malayalam script. Spell the words simply and the way they are sung, with common readable spelling, no diacritics. Return exactly one Manglish line per input line, natural and singable.'
+      : 'You translate Christian worship song lyrics for display under the original line on a projector. Return exactly one translated line per input line, natural and singable, keeping the meaning.',
+    user: `${manglish ? 'Write these lines in Manglish (Malayalam in English letters), not in English' : `Translate into ${to === 'ml' ? 'Malayalam (Unicode script)' : 'English'}`}:\n${JSON.stringify(lines)}`,
   });
   const arr = Array.isArray(out?.lines) ? out.lines : [];
   return lines.map((_, i) => String(arr[i] || ''));

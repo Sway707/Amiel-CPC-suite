@@ -9,6 +9,18 @@
 
 export const CHANGELOG = [
   {
+    version: '17.3.0',
+    kind: 'minor',
+    date: '2026-12-18',
+    title: 'AI Manglish: Malayalam lyrics in English letters as second lyrics',
+    tag: 'v17.3.0',
+    notes: [
+      'New “AI Manglish” button in the song editor: your AI service writes each Malayalam line in Manglish (Malayalam in English letters, the way Malayalam Christians write songs) under it as second lyrics, for the projector, cue list and stage display.',
+      'It does not translate the meaning into English and does not use Malayalam script. It uses the AI service set up in Settings → AI (any supported service, or Ollama on this computer).',
+      'Check the lines after it runs, then press Save. “Remove translation” removes the Manglish too.',
+    ],
+  },
+  {
     version: '17.2.0',
     kind: 'minor',
     date: '2026-12-18',

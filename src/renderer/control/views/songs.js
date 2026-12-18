@@ -249,10 +249,11 @@ export function mount(el, c) {
       await ctx.refreshSongs(); drawList(); drawEditor();
       ctx.undoable(copy.title, async () => { await ctx.api.songs.save(copy); await ctx.refreshSongs(); drawList(); });
     };
-    const translate = async (btn) => {
+    const translate = async (btn, manglish = false) => {
       const data = collect();
-      const to = data.language === 'en' ? 'ml' : 'en';
-      btn.disabled = true; btn.textContent = 'Translating…';
+      const to = manglish ? 'manglish' : data.language === 'en' ? 'ml' : 'en';
+      const label = manglish ? 'AI Manglish' : 'AI translate';
+      btn.disabled = true; btn.textContent = manglish ? 'Writing Manglish…' : 'Translating…';
       try {
         // one request for the whole song (not one per section): the instructions are sent once
         const all = await ctx.api.ai.translate({ lines: data.sections.flatMap((sec) => sec.lines), to });
@@ -262,8 +263,8 @@ export function mount(el, c) {
         selected = { ...data, translation: tr };
         dirty = true;
         drawEditor();
-        ctx.toast('Translation added under each line. Save to keep it.');
-      } catch (e) { ctx.toast(e.message, true); btn.disabled = false; btn.textContent = 'AI translate'; }
+        ctx.toast(manglish ? 'Manglish added under each line as second lyrics. Save to keep it.' : 'Translation added under each line. Save to keep it.');
+      } catch (e) { ctx.toast(e.message, true); btn.disabled = false; btn.textContent = label; }
     };
 
     editor.append(h('div', { class: 'pad' },
@@ -274,6 +275,7 @@ export function mount(el, c) {
         h('span', { class: 'sp' }),
         h('label', { class: 'inline', title: 'Type Malayalam using English letters (Mozhi): “ente yeshu” → എന്റെ യേശു' }, mang, t('manglish')),
         h('button', { onclick: (e) => translate(e.currentTarget), title: 'Adds an English (or Malayalam) line under each lyric line, using the AI service set up in Settings → AI' }, 'AI translate'),
+        h('button', { onclick: (e) => translate(e.currentTarget, true), title: 'Writes each Malayalam line in Manglish (Malayalam in English letters) under it as second lyrics, using the AI service set up in Settings → AI. It does not translate the meaning.' }, 'AI Manglish'),
         selected.translation ? h('button', { onclick: () => { selected = { ...collect(), translation: null }; dirty = true; drawEditor(); } }, 'Remove translation') : null,
         selected._hymn ? null : h('button', { class: 'danger', onclick: del }, t('delete'))),
       selected._hymn ? h('div', { class: 'muted', style: { fontSize: '12px', margin: '4px 0 8px' } }, 'From the built-in hymn library (public domain, courtesy of ', h('a', { href: 'https://hymnary.org', target: '_blank' }, 'Hymnary.org'), '). Present it straight away, or add it to your songs to edit and keep it.') : null,

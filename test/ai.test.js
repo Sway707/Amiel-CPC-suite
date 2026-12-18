@@ -137,3 +137,18 @@ test('AI tidy keeps only the sung words', async () => {
     assert.ok(sent.max_tokens <= 6000 || sent.max_completion_tokens <= 6000);
   } finally { srv.close(); }
 });
+
+test('AI Manglish: Malayalam lines become English-letter Manglish under the original line', async () => {
+  const { srv, seen, base } = await mockServer((req, body) => reply('{"lines":["Yeshuve ninte sneham","enthu valiyathu"]}'));
+  try {
+    const cfg = { provider: 'openai', key: 'sk-test', baseUrl: base };
+    const out = await aiTranslateLines({ cfg, lines: ['യേശുവേ നിന്റെ സ്നേഹം', 'എന്തു വലിയത്', 'extra'], to: 'manglish' });
+    assert.deepEqual(out, ['Yeshuve ninte sneham', 'enthu valiyathu', '']);
+    const body = seen.find((x) => /chat\/completions/.test(x.url)).body;
+    assert.match(body.messages[0].content, /Manglish/);
+    assert.match(body.messages[0].content, /Do not translate the meaning/);
+    assert.match(body.messages[1].content, /Manglish \(Malayalam in English letters\)/);
+    assert.ok(!/Translate into English/.test(body.messages[1].content));
+    assert.deepEqual(body.response_format, { type: 'json_object' });
+  } finally { srv.close(); }
+});
