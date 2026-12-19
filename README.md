@@ -13,7 +13,7 @@ The **Show** workspace (key `1`, opens first) puts it together: a **Library** on
 
 **Download:** https://sway707.github.io/deepam-suite-downloads/ (installers, a how-to guide for every screen, and the version history).
 
-**Version numbers.** The major version counts the rounds of changes asked for so far; the current version is **18.1.0**. The list of changes lives in `src/shared/changelog.js`. The app shows it under *Settings → About → Version history*, and the download page shows it too.
+**Version numbers.** The major version counts the rounds of changes asked for so far; the current version is **18.2.0**. The list of changes lives in `src/shared/changelog.js`. The app shows it under *Settings → About → Version history*, and the download page shows it too.
 
 Also included: Bible reader with Malayalam (1910) and KJV in parallel, import of any other Bible version (JSON, Zefania or OSIS XML, or a text/CSV/TSV table) from Settings → Bible versions or the Bible page, Greek/Hebrew lexicon (Strong's) with spoken detection ("ഗ്രീക്കിൽ അഗാപ്പെ…"), service plans, a stage display, an OBS lower-third, a phone remote, and live captions.
 
@@ -91,6 +91,7 @@ To sign properly, set `CSC_LINK`/`CSC_KEY_PASSWORD` (and Apple notarization vari
 - **📑 Verse list** (Show → library → 📑 Verse list, or **📑 Verses** in Simple mode): a set list of verses for the sermon. Make a named list, add verses by typing a reference in English or Malayalam (`John 3:16`, `Psalm 23:1-4`, `യോഹന്നാൻ 14:1`) and pressing Enter, or from the Bible page with **📑 Verse list**. Reorder or remove verses, click one to show it, and **Prev / Next** move through the list in order. Lists sync between computers and are kept in backups.
 - **✎ Annotate** (above the layer buttons, key **A**, also in Simple mode): draw directly on the Live screen with a pen, a wide highlighter or a text note; erase a mark, undo or clear. Marks go to the projector, preview and OBS output with the slide, and clear when the next slide goes live.
 - **📣 Alert** (next to *Stage display*): a nursery call (“Parent of child no. 23, please come to the nursery”), a car number or any message across the screens, in English or Malayalam; it hides itself after 15 s, 30 s or a minute. The phone remote can send alerts too.
+- **Transition length** (Settings → Transition between slides, or Show → Looks): choose Fade, Slide, Zoom or Cut (no transition) and set how long the change takes, from 0 to 2000 ms, with the slider or the Fast (200 ms), Normal (400 ms) and Slow (800 ms) buttons. It applies at once to the projector, stage display and OBS output.
 - **⏵ Auto** above a song or slides: moves to the next slide every few seconds, and can loop (announcements before the service). Clearing the screen stops it.
 - **Songs → 📊 Usage**: each song shown is counted once a day; pick dates and save a spreadsheet (CSV) for the CCLI copy report.
 - **Test pattern** (Settings → Screens, or Ctrl+K → *test pattern*): line up and focus the projector.
@@ -252,6 +253,7 @@ The source is closed; only released installers are published.
 - Thumbnails are drawn only when scrolled into view (`ctx.lazyMonitor`), text fitting is cached (`fitCache` in `src/shared/render.js`), and long lists use `content-visibility`.
 - Frosted glass blur is limited to small floating elements. *Smooth mode* (`ui.lite`) turns off glass, animations and moving previews in the control window.
 - Measured with Playwright under Xvfb: start-up went from 3.1 s to 1.7 s, idle GPU use from about 20% to 0%, and stepping through slides with a video background from 116 ms to 28 ms.
+- The old-font Tamil library check runs once per rule set (a version flag is saved), not on every start. The phone remote list is only sent when it changes, the live cue list is only redrawn when its list, index or item changes, and text fitting measures the reference line once instead of on every size step.
 
 ## Development
 

@@ -9,6 +9,18 @@
 
 export const CHANGELOG = [
   {
+    version: '18.2.0',
+    kind: 'minor',
+    date: '2026-12-19',
+    title: 'Change the transition length; faster, smoother app',
+    tag: 'v18.2.0',
+    notes: [
+      'Transition length is now easy to change: in Settings → Transition between slides choose the style (Fade, Slide, Zoom or Cut) and drag the length slider from 0 to 2000 ms, or pick Fast (200 ms), Normal (400 ms) or Slow (800 ms). The same control is in Show → Looks. It applies at once to the projector, stage display and OBS output.',
+      'Faster start-up: the library is checked for old-font Tamil text once instead of on every start. New and imported songs are still fixed when saved.',
+      'Smoother live use: the phone remote list is only sent when it changes, the cue list is only redrawn when it changes, slide text is measured with fewer forced layouts, and song search keys finish building in the background even when the window is busy.',
+    ],
+  },
+  {
     version: '18.1.0',
     kind: 'minor',
     date: '2026-12-19',

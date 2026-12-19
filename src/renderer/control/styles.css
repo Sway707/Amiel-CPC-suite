@@ -192,6 +192,10 @@ input[type=range]{width:100%}
 .lib .row{flex-wrap:wrap}
 .dtools{display:flex;align-items:center;gap:8px;padding:8px 12px;flex-wrap:wrap;border-bottom:1px solid #1e1c2a}
 .dtools .swatch.small-sw{width:22px;height:22px;border-radius:50%}
+.tr-ctl{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.tr-range{width:150px}
+.tr-val{min-width:58px;font-size:12px;text-align:right}
+.tr-presets{display:flex;gap:5px}
 .dtools .swatch.on{outline:2px solid var(--gold)}
 .dtools select,.dtools input[type=number],.dtools input[type=time],.player select{width:auto;flex:none}
 .dtools input[type=text]{width:auto;flex:1 1 140px}

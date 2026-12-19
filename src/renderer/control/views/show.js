@@ -5,7 +5,7 @@
 //   right   - (shared panel) preview, live output and layer controls
 import { uid, searchSongs, SECTION_TYPES } from '../../../shared/songs.js';
 import { findReferences, formatRef } from '../../../shared/bible.js';
-import { GROUP_COLORS, TRANSITIONS, OVERLAY_POSITIONS, fullTheme } from '../../../shared/render.js';
+import { GROUP_COLORS, TRANSITIONS, TRANSITION_PRESETS, cleanTransition, OVERLAY_POSITIONS, fullTheme } from '../../../shared/render.js';
 import { LOOK_TEMPLATES, LOOK_CATEGORIES, OVERLAY_TEMPLATES, OVERLAY_CATEGORIES } from '../../../shared/templates.js';
 import { mediaKind, mediaTitle } from '../audio.js';
 import { TIMER_TYPES } from '../timers.js';
@@ -705,14 +705,18 @@ export function mount(el, c) {
     });
     if (state.lookCat === 'Mine') ctx.api.looks.list().then((l) => { if (!l.length) grid.append(h('div', { class: 'empty' }, 'Save looks from the designer to see them here.')); render(l); });
     else render(LOOK_TEMPLATES.filter((x) => x.category === state.lookCat));
-    const tr = ctx.settings.transition || { type: 'fade', ms: 400 };
-    const trSel = h('select', {}, ...Object.entries(TRANSITIONS).map(([v, l]) => h('option', { value: v, selected: tr.type === v }, l)));
-    const trMs = h('input', { type: 'number', min: 0, max: 3000, step: 50, value: tr.ms, style: { width: '90px' } });
+    const tr = cleanTransition(ctx.settings.transition);
+    const trSel = h('select', { title: 'How the next slide comes in' }, ...Object.entries(TRANSITIONS).map(([v, l]) => h('option', { value: v, selected: tr.type === v }, l)));
+    const trMs = h('input', { type: 'range', min: 0, max: 2000, step: 50, value: tr.ms, class: 'tr-range', title: 'Transition length' });
+    const trVal = h('span', { class: 'tr-val mono' }, `${tr.ms} ms`);
+    trMs.oninput = () => { trVal.textContent = `${trMs.value} ms`; };
     const saveTr = async () => { await ctx.api.settings.set({ transition: { type: trSel.value, ms: +trMs.value || 0 } }); await ctx.reloadSettings(); ctx.sendLive(); };
     trSel.onchange = saveTr; trMs.onchange = saveTr;
+    const trQuick = h('div', { class: 'tr-presets' }, ...Object.entries(TRANSITION_PRESETS).map(([name, ms]) => h('button', { class: 'small', title: `${ms} ms`, onclick: () => { trMs.value = ms; trVal.textContent = `${ms} ms`; saveTr(); } }, name[0].toUpperCase() + name.slice(1))));
+    const trCtl = h('div', { class: 'tr-ctl' }, h('b', {}, 'Transition'), trSel, trMs, trVal, trQuick);
     const catSel = h('select', { onchange: () => { state.lookCat = catSel.value; persist(); drawTab(); } }, ...cats.map((c) => h('option', { value: c }, c === 'Mine' ? 'My looks' : c)));
     catSel.value = state.lookCat;
-    content.append(h('div', { class: 'dtools' }, catSel, h('b', {}, 'Transition'), trSel, trMs, h('span', { class: 'dim' }, 'ms'), h('span', { class: 'sp' }), h('button', { class: 'small primary', onclick: () => ctx.show('design') }, '✦ Open designer')), grid);
+    content.append(h('div', { class: 'dtools' }, catSel, trCtl, h('span', { class: 'sp' }), h('button', { class: 'small primary', onclick: () => ctx.show('design') }, '✦ Open designer')), grid);
   }
 
   // ---- live beam (detections)

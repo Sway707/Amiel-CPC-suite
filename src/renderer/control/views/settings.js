@@ -1,5 +1,5 @@
 // Settings: displays & outputs, theme, speech, detection, songs, remote, AI, language, backup.
-import { THEME_PRESETS, FONT_STACKS, DEFAULT_THEME } from '../../../shared/render.js';
+import { THEME_PRESETS, FONT_STACKS, DEFAULT_THEME, TRANSITIONS, TRANSITION_PRESETS, cleanTransition } from '../../../shared/render.js';
 import { debounce } from './util.js';
 import { ACCENTS, WALLPAPERS, UI_DEFAULTS, uiOf, THEMES, LAYOUTS, themePatch, colorsPatch } from '../appearance.js';
 
@@ -138,6 +138,28 @@ export function mount(el, c) {
         check('Simple mode — large Previous / Next buttons, fewer controls', 'simpleMode', 'Hides the other screens and the library. Use the run sheet and cue list to choose what to show, then the big Previous and Next buttons. Press “Exit simple mode” in the corner to return to the full controls.'),
         check('Never shrink slide text below a set size', 'minTextOn', 'Keeps the words on the projector large enough to read. Long lines wrap onto more lines instead of getting smaller.'),
         select('Smallest slide text (on a 1920-wide screen)', 'minTextSize', [[40, '40 px – small'], [50, '50 px'], [60, '60 px – recommended'], [70, '70 px'], [80, '80 px – large'], [100, '100 px – very large'], [120, '120 px – huge']])));
+
+    // ---- Transition between slides
+    const tr = cleanTransition(s.transition);
+    const trType = h('select', {}, ...Object.entries(TRANSITIONS).map(([v, l]) => h('option', { value: v, selected: tr.type === v }, l)));
+    const trMs = h('input', { type: 'range', min: 0, max: 2000, step: 50, value: tr.ms, style: { width: '220px' }, title: 'Transition length in milliseconds' });
+    const trOut = h('span', { class: 'muted mono', style: { minWidth: '66px' } }, `${tr.ms} ms`);
+    const saveTr = async (ms) => {
+      trOut.textContent = `${ms} ms`;
+      await set({ transition: { type: trType.value, ms } });
+      ctx.sendLive();
+    };
+    const saveTrSoon = debounce((ms) => saveTr(ms), 120);
+    trMs.addEventListener('input', () => { trOut.textContent = `${trMs.value} ms`; saveTrSoon(+trMs.value); });
+    trMs.addEventListener('change', () => saveTr(+trMs.value));
+    trType.addEventListener('change', () => saveTr(+trMs.value));
+    const trQuick = h('div', { class: 'row wrap', style: { gap: '6px', marginTop: '6px' } }, ...Object.entries(TRANSITION_PRESETS).map(([name, ms]) => h('button', { class: 'small', onclick: async () => { trMs.value = ms; await saveTr(ms); } }, `${name[0].toUpperCase() + name.slice(1)} · ${ms} ms`)));
+    body.append(h('h3', {}, 'Transition between slides'),
+      h('div', { class: 'card' },
+        h('div', { class: 'split' },
+          h('div', {}, h('label', {}, 'Style'), trType),
+          h('div', {}, h('label', {}, 'Length'), h('div', { class: 'row' }, trMs, trOut), trQuick)),
+        h('div', { class: 'dim', style: { fontSize: '12px', marginTop: '8px' } }, 'How long the change takes when the next slide appears on the projector, stage display and OBS output. Choose Cut (no transition) to change at once. The same control is in Show → Looks.')));
 
     // ---- Sync with another computer
     const syncDesc = h('div', { class: 'dim', style: { fontSize: '12px', marginTop: '4px' } }, '');

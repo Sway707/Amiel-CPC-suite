@@ -429,10 +429,15 @@ function updateLayerButtons() {
   set('clrAudio', ctx.audio?.active);
 }
 
+let liveListSig = null;
 function renderLiveList() {
   const el = document.getElementById('liveList');
-  el.innerHTML = '';
   const L = ctx.live;
+  // the cue list is the same until the list, its index or the shown item changes
+  const sig = L.list;
+  if (liveListSig && liveListSig.list === sig && liveListSig.index === (L.list?.index ?? -1) && liveListSig.prog === L.program && liveListSig.special === L.special) return;
+  liveListSig = { list: sig, index: L.list?.index ?? -1, prog: L.program, special: L.special };
+  el.innerHTML = '';
   (L.list?.items || []).forEach((it, i) => {
     const row = h('div', { class: 'li' + (i === L.list.index && !L.special ? ' cur' : ''), onclick: () => goLive(it) }, h('span', { class: 'n' }, i + 1), h('span', { class: 'tx' }, it.short || it.label));
     el.append(row);
@@ -869,7 +874,7 @@ function warmSongKeys() {
       if (!songKeys.has(v)) songKeys.set(v, songSearchKey(s));
       if (!songKeys.has('g:' + v)) songKeys.set('g:' + v, songTrigrams(s));
     }
-    if (i < songs.length) warmSongKeys.t = setTimeout(() => (window.requestIdleCallback || ((f) => f()))(step), 0);
+    if (i < songs.length) warmSongKeys.t = setTimeout(() => (window.requestIdleCallback ? window.requestIdleCallback(step, { timeout: 800 }) : step()), 0);
   };
   warmSongKeys.t = setTimeout(() => (window.requestIdleCallback || ((f) => f()))(step), 300);
 }

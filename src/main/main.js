@@ -19,7 +19,7 @@ import { aiSlides, aiSermonNotes, aiTranslateLines, aiTest, listModels, AI_PROVI
 import { newSong, songImportKey } from '../shared/songs.js';
 import { fixLegacySong, hasLegacyTamilSong } from '../shared/legacy-tamil.js';
 import { addUsage, usageReport, usageCsv } from '../shared/tools.js';
-import { DEFAULT_THEME, fullTheme } from '../shared/render.js';
+import { DEFAULT_THEME, fullTheme, cleanTransition } from '../shared/render.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const APP_ROOT = path.resolve(here, '..', '..');
@@ -95,6 +95,7 @@ const DEFAULT_SETTINGS = {
 function settings() {
   const s = { ...DEFAULT_SETTINGS, ...(store.get('settings', {}) || {}) };
   s.theme = fullTheme(s.theme || {});
+  s.transition = cleanTransition(s.transition);
   return s;
 }
 function saveSettings(patch) {
@@ -104,6 +105,7 @@ function saveSettings(patch) {
     const k = patch[name] || '';
     patch = { ...patch, [name]: k && safeStorage.isEncryptionAvailable() ? 'enc:' + safeStorage.encryptString(k).toString('base64') : k };
   }
+  if ('transition' in patch) patch = { ...patch, transition: cleanTransition({ ...(settings().transition || {}), ...(patch.transition || {}) }) };
   store.set('settings', { ...cur, ...patch });
   return publicSettings();
 }
@@ -685,7 +687,10 @@ function addSongs(list) {
 }
 
 /** Old-font lyrics (Tamil songs saved in the Bamini font) that are already in the library become Unicode, and stray Tamil lines are removed from song translations. */
+const LEGACY_FIX = 2; // bump when a new cleanup rule is added, so the library is checked once more
 function fixOldFontSongs() {
+  // Check the whole library once per rule set. New and imported songs are fixed when they are saved.
+  if ((store.get('legacyFix', 0) || 0) >= LEGACY_FIX) return 0;
   const songs = store.get('songs', []);
   let fixed = 0;
   const now = Date.now();
@@ -694,6 +699,8 @@ function fixOldFontSongs() {
     fixed++;
     return { ...fixLegacySong(s), updated: now };
   });
+  store.set('legacyFix', LEGACY_FIX);
+  store.flush('legacyFix');
   if (fixed) {
     store.set('songs', out);
     store.flush('songs');
@@ -825,10 +832,14 @@ function mediaDir() {
   return d;
 }
 
+let lastRemoteInfo = '';
 function setLive(state) {
   liveState = { ...liveState, ...state, seq: liveState.seq + 1 };
   server.broadcastState(liveState);
-  server.sendRemoteExtra({ type: 'remote-info', info: state.remoteInfo || liveState.remoteInfo || null });
+  // the phone list only changes when the cue list or detection list changes; don't send it again on every slide
+  const info = state.remoteInfo || liveState.remoteInfo || null;
+  const infoSig = info ? JSON.stringify(info) : '';
+  if (infoSig !== lastRemoteInfo) { lastRemoteInfo = infoSig; server.sendRemoteExtra({ type: 'remote-info', info }); }
   // feed for the congregation app
   const c = liveState.content;
   if (state.feedItem) pushFeed(state.feedItem);

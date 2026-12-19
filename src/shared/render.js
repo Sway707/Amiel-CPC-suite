@@ -116,6 +116,15 @@ export const POSITION_XY = {
 export const OVERLAY_STYLES = { bar: 'Accent bar', glass: 'Frosted glass', pill: 'Pill', split: 'Two-tone', underline: 'Underline', minimal: 'Text only' };
 
 export const TRANSITIONS = { fade: 'Fade', slide: 'Slide', zoom: 'Zoom', none: 'Cut (no transition)' };
+/** Transition lengths in milliseconds, offered as quick buttons. */
+export const TRANSITION_PRESETS = { fast: 200, normal: 400, slow: 800 };
+/** Keep a saved transition valid: a known type and whole milliseconds from 0 to 3000. */
+export function cleanTransition(tr) {
+  const type = tr && Object.prototype.hasOwnProperty.call(TRANSITIONS, tr.type) ? tr.type : 'fade';
+  const n = Math.round(+tr?.ms);
+  const ms = Number.isFinite(n) ? Math.max(0, Math.min(3000, n)) : 400;
+  return { type, ms };
+}
 
 /** Seconds -> "m:ss" or "h:mm:ss". */
 export function formatClock(sec) {
@@ -521,7 +530,10 @@ export function fitText(root) {
     let padH = 0, padW = 0;
     if (panel && typeof getComputedStyle === 'function') { const cs = getComputedStyle(panel); padH = parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom); padW = parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight); }
     let lo = min, hi = max, best = min;
-    const fits = () => box.scrollHeight <= parent.clientHeight - padH - (parent.querySelector('.ref, .footer, .slide-title')?.offsetHeight || 0) - 8 && box.scrollWidth <= parent.clientWidth - padW + 1;
+    // measure once, outside the loop: reading offsetHeight on every step forced extra layouts
+    const maxH = parent.clientHeight - padH - (parent.querySelector('.ref, .footer, .slide-title')?.offsetHeight || 0) - 8;
+    const maxW = parent.clientWidth - padW + 1;
+    const fits = () => box.scrollHeight <= maxH && box.scrollWidth <= maxW;
     while (lo <= hi) {
       const mid = (lo + hi) >> 1;
       box.style.fontSize = mid + 'px';

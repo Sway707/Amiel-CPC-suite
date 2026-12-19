@@ -1,7 +1,7 @@
 {
   "name": "deepam-suite",
   "productName": "Deepam Suite",
-  "version": "18.1.0",
+  "version": "18.2.0",
   "description": "Church presentation suite by Amiel Sam: live scripture detection, songs, slides, media, overlays and congregation notes, with full Malayalam support.",
   "main": "src/main/main.js",
   "type": "module",
