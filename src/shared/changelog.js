@@ -9,6 +9,20 @@
 
 export const CHANGELOG = [
   {
+    version: '18.0.0',
+    date: '2026-12-19',
+    title: 'Theme builder with motion graphics, English + Malayalam Bible verses, annotate on verses, and verse lists for the sermon',
+    tag: 'v18.0.0',
+    notes: [
+      'Detailed theme builder in Design: set the size of the primary lyrics/verses (largest and smallest) and the second language separately. New “Secondary lyrics & second language” section: size from 30% to 140% of the main words, its own colour, weight, italic, opacity and the space above it. It applies to song translations, Manglish and the second Bible version.',
+      'New motion graphics for the background: Drift, Aurora, Turning light rays, Bokeh lights, Floating dust, Slow waves and Light sweep, each with speed, strength and light colour. They are drawn by the projector itself (no video files), stay still in thumbnails and in smooth mode, and look strong on a big screen with dark grounds and large bright words.',
+      '8 new motion themes in Design → Templates → Motion (Aurora Worship, Golden Rays, Bokeh Praise, Starlight Dust, Ocean Waves Live, Light Sweep, Sunrise Glory, Pentecost Flames) and 3 new Bible looks (Proclaimer, Bold Word, Open Pulpit) made for projection.',
+      'Bible verses now always show English and Malayalam together on the projector and in preview, even when no second version is chosen: the other built-in Bible goes under the main text. The reference line shows both languages (for example “John 3:16 KJV · യോഹന്നാൻ 3:16”) and can be plain, a pill, an accent bar or underlined.',
+      'Annotate on the verse: new ✎ Annotate button above the layers (key A; also in Simple mode). Draw on the Live screen with a pen, highlighter, text note or eraser, in five colours and any size. Undo and Clear buttons remove marks. The marks go to the projector, preview and OBS output with the slide, and clear when the next slide goes live.',
+      'Verse lists (sermon set lists): new Show → 📑 Verse list tab and a 📑 Verses button in Simple mode. Make named lists, add verses by typing a reference in English or Malayalam (or from the Bible page with 📑 Verse list), reorder or remove them. Click a verse to show it, then Prev / Next move through the list. Verse lists also sync between computers and are kept in backups.',
+    ],
+  },
+  {
     version: '17.4.1',
     kind: 'minor',
     date: '2026-12-18',

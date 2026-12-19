@@ -25,6 +25,11 @@ export function mount(el, c) {
     prim.value = ctx.settings.primaryBible; sec.value = ctx.settings.secondaryBible || '';
     if (rmBtn) rmBtn.hidden = !list.some((b) => b.custom || !['MAL1910', 'KJV'].includes(b.id));
   };
+  const vsBtn = h('button', { title: 'Add the chosen verse (or the open chapter) to a verse list for the sermon' }, '📑 Verse list');
+  vsBtn.onclick = () => {
+    const ref = selVerse ? { book, chapter, verse: selVerse } : { book, chapter };
+    ctx.chooseVerseSet?.(ref);
+  };
   fillVersions();
   const impBtn = h('button', { title: 'Import another Bible version (JSON, Zefania XML, OSIS XML, or a text/CSV/TSV table)' }, '⤓ Import Bible');
   impBtn.onclick = async () => {
@@ -66,7 +71,7 @@ export function mount(el, c) {
   const results = h('div', { class: 'scroll', style: { display: 'none' } });
 
   el.append(
-    h('div', { class: 'view-head' }, h('h2', {}, t('bible')), h('div', { class: 'grow' }, search), prim, sec, h('label', { class: 'inline' }, par, 'Show both'), impBtn, rmBtn),
+    h('div', { class: 'view-head' }, h('h2', {}, t('bible')), h('div', { class: 'grow' }, search), prim, sec, h('label', { class: 'inline' }, par, 'Show both'), vsBtn, impBtn, rmBtn),
     h('div', { class: 'view-body' },
       h('div', { class: 'pane', style: { width: '210px', flex: 'none' } }, books),
       h('div', { class: 'pane', style: { flex: '1' } }, chapters, verses, results)),

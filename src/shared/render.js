@@ -25,7 +25,15 @@ export const FONT_STACKS = {
 export const ML_FONTS = ['Manjari', 'Noto Sans Malayalam', 'Noto Serif Malayalam', 'Baloo Chettan 2', 'Gayathri', 'Anek Malayalam', 'Chilanka'];
 export const EN_FONTS = ['Inter', 'Montserrat', 'Poppins', 'Oswald', 'Playfair Display', 'Lora', 'Merriweather', 'Cinzel', 'Great Vibes', 'Georgia'];
 
-export const DEFAULT_BG = { type: 'gradient', color: '#0b1020', color2: '#1d2b55', color3: '', angle: 135, src: '', dim: 0.35, blur: 0, brightness: 1, saturate: 1, vignette: 0, pattern: 'none', patternOpacity: 0.12, tint: '', tintOpacity: 0, motion: false };
+export const DEFAULT_BG = { type: 'gradient', color: '#0b1020', color2: '#1d2b55', color3: '', angle: 135, src: '', dim: 0.35, blur: 0, brightness: 1, saturate: 1, vignette: 0, pattern: 'none', patternOpacity: 0.12, tint: '', tintOpacity: 0, motion: false, motionStyle: 'drift', motionSpeed: 1, motionIntensity: 0.6, motionColor: '' };
+
+/** Animated background effects (motion graphics) that work on the projector with CSS only. */
+export const MOTION_STYLES = { none: 'None (still)', drift: 'Drift', aurora: 'Aurora', rays: 'Turning light rays', bokeh: 'Bokeh lights', particles: 'Floating dust', waves: 'Slow waves', sweep: 'Light sweep' };
+/** The motion chosen for a background: none, or one of MOTION_STYLES. Older themes used motion:true = drift. */
+export function motionStyleOf(bg) {
+  if (!bg?.motion) return 'none';
+  return bg.motionStyle && MOTION_STYLES[bg.motionStyle] && bg.motionStyle !== 'none' ? bg.motionStyle : 'drift';
+}
 
 export const DEFAULT_THEME = {
   name: 'Classic Night',
@@ -53,6 +61,14 @@ export const DEFAULT_THEME = {
   bg: { ...DEFAULT_BG },
   refPosition: 'bottom',
   refSize: 46,
+  refStyle: 'plain',
+  // second language (song translation / Manglish, second Bible version)
+  secondaryScale: 78, // size of the second language text, in % of the main text
+  secondaryColor: '', // '' = same colour as the main text
+  secondaryWeight: 0, // 0 = same weight as the main text
+  secondaryItalic: false,
+  secondaryOpacity: 0.92,
+  secondaryGap: 0.55, // space above the second language, in em
   lowerThirdBg: 'rgba(8, 12, 28, 0.82)',
   showParallel: true,
 };
@@ -153,6 +169,66 @@ function patternCss(p, a, color = '#ffffff') {
   }
 }
 
+const clampNum = (v, lo, hi, d) => Math.max(lo, Math.min(hi, num(v, d)));
+
+/** Shift a #rrggbb colour around the colour wheel by deg degrees (for the second aurora light). */
+export function shiftHue(hex, deg) {
+  const m = String(hex || '').match(/^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i);
+  if (!m) return hex;
+  const [r, g, b] = [m[1], m[2], m[3]].map((x) => parseInt(x, 16) / 255);
+  const max = Math.max(r, g, b), min = Math.min(r, g, b), l = (max + min) / 2;
+  let hh = 0, s = 0;
+  if (max !== min) {
+    const d = max - min;
+    s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+    hh = max === r ? (g - b) / d + (g < b ? 6 : 0) : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
+    hh *= 60;
+  }
+  hh = ((hh + deg) % 360 + 360) % 360;
+  const c = (1 - Math.abs(2 * l - 1)) * s, x = c * (1 - Math.abs(((hh / 60) % 2) - 1)), mm = l - c / 2;
+  const seg = hh < 60 ? [c, x, 0] : hh < 120 ? [x, c, 0] : hh < 180 ? [0, c, x] : hh < 240 ? [0, x, c] : hh < 300 ? [x, 0, c] : [c, 0, x];
+  return '#' + seg.map((v) => Math.round((v + mm) * 255).toString(16).padStart(2, '0')).join('');
+}
+
+/** Deterministic pseudo-random numbers, so the same look gives the same picture every time. */
+function seeded(i, salt = 1) {
+  const x = Math.sin((i + 1) * 12.9898 * salt + 78.233) * 43758.5453;
+  return x - Math.floor(x);
+}
+
+/** Motion graphics drawn as extra layers over the background (CSS animations only). */
+function motionHtml(bg, base, accent, still) {
+  const style = motionStyleOf(bg);
+  if (style === 'none') return '';
+  const sp = +(1 / clampNum(bg.motionSpeed, 0.2, 4, 1)).toFixed(2);
+  const mi = clampNum(bg.motionIntensity, 0.1, 1, 0.6);
+  const mc = /^#[0-9a-f]{6}$/i.test(bg.motionColor || '') ? bg.motionColor : (/^#[0-9a-f]{6}$/i.test(accent || '') ? accent : '#ffffff');
+  const vars = `--mc:${mc};--mc2:${shiftHue(mc, 52)};--mc3:${shiftHue(mc, -52)};--mi:${mi};--sp:${sp}s`;
+  if (style === 'drift') {
+    if (still || !(bg.type === 'gradient' || bg.type === 'radial')) return '';
+    const html = `<div class="bg-move" style="background:${base};animation-duration:${Math.round(26 * sp)}s"></div>`;
+    return html;
+  }
+  if (style === 'rays') return `<div class="bg-motion bg-rays" style="${vars}"></div>`;
+  if (style === 'sweep') return `<div class="bg-motion bg-sweep" style="${vars}"><i></i></div>`;
+  if (style === 'waves') return `<div class="bg-motion bg-waves" style="${vars}"><i></i><i></i><i></i></div>`;
+  if (style === 'aurora') return `<div class="bg-motion bg-aurora" style="${vars}"><i></i><i></i><i></i><i></i></div>`;
+  if (style === 'bokeh' || style === 'particles') {
+    const n = style === 'bokeh' ? 14 : 26;
+    const dots = Array.from({ length: n }, (_, i) => {
+      const size = style === 'bokeh' ? 26 + seeded(i, 2) * 86 : 4 + seeded(i, 2) * 6;
+      const left = seeded(i, 3) * 96, top = 4 + seeded(i, 4) * 86;
+      const dur = (style === 'bokeh' ? 12 : 9) + seeded(i, 5) * 14;
+      const op = (style === 'bokeh' ? 0.22 : 0.5) + seeded(i, 6) * (style === 'bokeh' ? 0.3 : 0.45);
+      const dx = Math.round((seeded(i, 7) - 0.5) * 120), dy = -Math.round(60 + seeded(i, 8) * (style === 'bokeh' ? 160 : 240));
+      const delay = -(seeded(i, 9) * dur).toFixed(1);
+      return `<i style="left:${left.toFixed(1)}%;top:${top.toFixed(1)}%;width:${size.toFixed(0)}px;height:${size.toFixed(0)}px;--o:${op.toFixed(2)};--d:${dur.toFixed(1)}s;--dx:${dx}px;--dy:${dy}px;animation-delay:${delay}s"></i>`;
+    }).join('');
+    return `<div class="bg-motion bg-${style}" style="${vars}">${dots}</div>`;
+  }
+  return '';
+}
+
 function bgHtml(theme, mediaBase = '', override = null, still = false) {
   const bg = { ...DEFAULT_BG, ...(override || theme.bg || {}) };
   const media = (bg.type === 'image' || bg.type === 'video') && bg.src;
@@ -168,7 +244,7 @@ function bgHtml(theme, mediaBase = '', override = null, still = false) {
     : bg.type === 'radial' ? `radial-gradient(ellipse at 50% 38%, ${[bg.color2, bg.color, bg.color3].filter(Boolean).map(esc).join(', ')})`
       : esc(bg.color || '#000');
   // Slow movement: an oversized copy of the gradient drifts by GPU transform (no repainting each frame)
-  const motion = bg.motion && (bg.type === 'gradient' || bg.type === 'radial') && !still ? `<div class="bg-move" style="background:${base}"></div>` : '';
+  const motion = motionHtml(bg, base, theme.accent, still);
   const dim = media && bg.dim ? `<div class="bg-dim" style="opacity:${num(bg.dim, 0)}"></div>` : '';
   const tint = bg.tint && num(bg.tintOpacity, 0) ? `<div class="bg-dim" style="background:${esc(bg.tint)};opacity:${num(bg.tintOpacity, 0)}"></div>` : '';
   const pat = bg.pattern && bg.pattern !== 'none' ? `<div class="bg-pat" style="${patternCss(bg.pattern, num(bg.patternOpacity, 0.12), bg.patternColor)}"></div>` : '';
@@ -193,6 +269,25 @@ function linesHtml(lines) {
   return lines.map((l) => `<div class="ln">${esc(l)}</div>`).join('');
 }
 
+/** Style for the second language under the main words: its own size, colour, weight and spacing. */
+function secondaryStyle(theme, text) {
+  const pct = Math.max(30, Math.min(140, num(theme.secondaryScale, 78)));
+  const wt = num(theme.secondaryWeight, 0);
+  const col = /^#[0-9a-f]{3,8}$/i.test(theme.secondaryColor || '') ? theme.secondaryColor : '';
+  return `font-size:${(pct / 100).toFixed(2)}em;margin-top:${Math.max(0, Math.min(3, num(theme.secondaryGap, 0.55)))}em;` +
+    `opacity:${clampNum(theme.secondaryOpacity, 0.1, 1, 0.92)};` + (col ? `color:${col};` : '') + (wt ? `font-weight:${wt};` : '') +
+    (theme.secondaryItalic ? 'font-style:italic;' : '');
+}
+
+/** The reference line under or above a Bible passage, with its badge style. */
+function refHtml(theme, c) {
+  const style = ['pill', 'bar', 'underline'].includes(theme.refStyle) ? theme.refStyle : 'plain';
+  const align = theme.align === 'left' ? 'left' : theme.align === 'right' ? 'right' : 'center';
+  const alt = c.refAlt && c.refAlt !== c.ref ? ` <span class="refalt">· ${esc(c.refAlt)}</span>` : '';
+  return `<div class="ref ref-${style}" style="color:${theme.accent};--acc:${theme.accent};font-family:${fontFor(theme, c.ref)};font-size:${num(theme.refSize, 46)}px;text-align:${align}">` +
+    `<span class="ref-in">${esc(c.ref)}${c.version ? ` <span class="ver">${esc(c.version)}</span>` : ''}${alt}</span></div>`;
+}
+
 /** Body markup for a content item (no background). */
 export function contentHtml(kind, c, theme, opts = {}) {
   if (!c) return '';
@@ -201,16 +296,17 @@ export function contentHtml(kind, c, theme, opts = {}) {
   switch (kind) {
     case 'scripture': {
       const main = (c.verses || []).map((v) => (c.verses.length > 1 ? `<sup>${v.v}</sup>` : '') + esc(v.text)).join(' ');
-      const par = c.parallel && theme.showParallel ? (c.parallel || []).map((v) => (c.parallel.length > 1 ? `<sup>${v.v}</sup>` : '') + esc(v.text)).join(' ') : '';
-      const ref = `<div class="ref" style="color:${theme.accent};font-family:${fontFor(theme, c.ref)};font-size:${num(theme.refSize, 46)}px;text-align:${theme.align === 'left' ? 'left' : theme.align === 'right' ? 'right' : 'center'}">${esc(c.ref)}${c.version ? ` <span class="ver">${esc(c.version)}</span>` : ''}</div>`;
+      const par = c.parallel && c.parallel.length && theme.showParallel !== false ? c.parallel.map((v) => (c.parallel.length > 1 ? `<sup>${v.v}</sup>` : '') + esc(v.text)).join(' ') : '';
+      const ref = refHtml(theme, c);
       const body = `<div class="fit-box" ${fit}>` +
         `<div class="txt" style="${textStyle(theme, main)}">${main}</div>` +
-        (par ? `<div class="txt par" style="${textStyle(theme, par, 'margin-top:.6em;opacity:.92')}">${par}</div>` : '') +
+        (par ? `<div class="txt par" style="${textStyle(theme, par, secondaryStyle(theme, par))}">${par}</div>` : '') +
         `</div>`;
       return theme.refPosition === 'top' ? ref + body : body + ref;
     }
     case 'song': {
-      const tr = c.translation && c.translation.length ? `<div class="txt par" style="${textStyle(theme, c.translation.join(' '), 'margin-top:.5em;opacity:.85;font-size:.72em')}">${linesHtml(c.translation)}</div>` : '';
+      const trText = c.translation ? c.translation.join(' ') : '';
+      const tr = c.translation && c.translation.length ? `<div class="txt par" style="${textStyle(theme, trText, secondaryStyle(theme, trText))}">${linesHtml(c.translation)}</div>` : '';
       return `<div class="fit-box" ${fit}><div class="txt" style="${textStyle(theme, c.lines.join(' '))}">${linesHtml(c.lines || [])}</div>${tr}</div>` +
         (c.footer ? `<div class="footer" style="font-family:${fontFor(theme, c.footer)}">${esc(c.footer)}</div>` : '');
     }
@@ -266,7 +362,7 @@ export function frameParts(state, mode = 'main', opts = {}) {
   if (mode === 'stage') return { bg: '', bgKey: 'stage', content: stageHtml(state, theme), overlays: '' };
   if (kind === 'black') return { bg: '<div class="frame black"></div>', bgKey: 'black', content: '', overlays: '' };
   if (kind === 'test') return { bg: '<div class="frame black"></div>', bgKey: 'test', content: testPatternHtml(state.content || {}, mode), overlays: '' };
-  const overlays = overlaysHtml(state, theme, mediaBase);
+  const overlays = overlaysHtml(state, theme, mediaBase) + (mode === 'main' ? annotationSvg(state?.annotation) : '');
   if (mode === 'lower') {
     const content = (kind === 'blank' || kind === 'logo')
       ? captionHtml(state, theme, true)
@@ -277,9 +373,30 @@ export function frameParts(state, mode = 'main', opts = {}) {
   // An operator-chosen background wins over the theme, except on slides that bring their own theme.
   const override = state?.background && !state?.content?.theme ? state.background : null;
   const bg = `<div class="frame main bg-layer">${bgHtml(bgTheme, mediaBase, override, !!opts.still)}</div>`;
+
   const body = kind === 'blank' ? '' : contentHtml(kind, state.content, bgTheme, { mediaBase });
   const content = `<div class="frame main fg kind-${kind}">${textBox(bgTheme, body)}${captionHtml(state, bgTheme, false)}</div>`;
   return { bg, bgKey: bg, content, overlays };
+}
+
+/** Hand-drawn marks on a verse or slide: pen lines, highlighter strokes and text notes (1920×1080 coordinates). */
+export function annotationSvg(annot) {
+  const strokes = annot?.strokes || [];
+  if (!strokes.length) return '';
+  const parts = strokes.map((s) => {
+    if (s.t === 'note') {
+      const size = Math.max(18, Math.min(160, num(s.size, 46)));
+      return `<text x="${Math.round(num(s.x, 0))}" y="${Math.round(num(s.y, 0))}" fill="${esc(s.color || '#ffe066')}" font-family="'Inter', 'Noto Sans Malayalam', sans-serif" font-size="${size}" font-weight="700" stroke="rgba(0,0,0,.6)" stroke-width="${Math.max(2, Math.round(size / 14))}" paint-order="stroke" dominant-baseline="middle">${esc(s.text || '')}</text>`;
+    }
+    const pts = Array.isArray(s.pts) ? s.pts : [];
+    if (!pts.length) return '';
+    const hl = s.t === 'hl' || s.highlighter;
+    const d = pts.map((p, i) => `${i ? 'L' : 'M'}${Math.round(num(p[0], 0))} ${Math.round(num(p[1], 0))}`).join(' ');
+    const one = pts.length === 1 ? ' L' + (Math.round(num(pts[0][0], 0)) + 1) + ' ' + Math.round(num(pts[0][1], 0)) : '';
+    return `<path d="${d}${one}" fill="none" stroke="${esc(s.color || (hl ? '#ffe066' : '#ff4d4d'))}" stroke-width="${Math.max(1, Math.min(120, num(s.width, hl ? 24 : 6)))}" stroke-linecap="round" stroke-linejoin="round"${hl ? ' opacity="0.38"' : ''}/>`;
+  }).join('');
+  if (!parts) return '';
+  return `<svg class="annot-layer" viewBox="0 0 1920 1080" width="1920" height="1080" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">${parts}</svg>`;
 }
 
 /** A test pattern for lining up projectors and TVs: edges, a grid, circles that should look round, colour bars and the screen's name. */
@@ -439,12 +556,44 @@ export const FRAME_CSS = `
 .frame .bg{overflow:hidden}
 .frame .bg-move{position:absolute;inset:-18%;will-change:transform;animation:deepam-drift 26s ease-in-out infinite alternate}
 @keyframes deepam-drift{from{transform:translate3d(-9%,-6%,0) rotate(-2deg) scale(1.04)}to{transform:translate3d(9%,6%,0) rotate(2deg) scale(1.1)}}
+/* ---- motion graphics: CSS-only animated background layers (switch off in smooth mode / still previews) ---- */
+.frame .bg-motion{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+.frame .bg-aurora i{position:absolute;width:72%;height:86%;border-radius:50%;filter:blur(70px);opacity:calc(var(--mi,.6) * .5);background:radial-gradient(circle,var(--mc,#7c8cff) 0%,transparent 68%);animation:deepam-aurora calc(24s * var(--sp,1)) ease-in-out infinite alternate;will-change:transform}
+.frame .bg-aurora i:nth-child(1){left:-18%;top:-24%}
+.frame .bg-aurora i:nth-child(2){right:-24%;top:-16%;background:radial-gradient(circle,var(--mc2,#ff9bd2) 0%,transparent 68%);animation-delay:calc(-8s * var(--sp,1));animation-duration:calc(30s * var(--sp,1))}
+.frame .bg-aurora i:nth-child(3){left:-12%;bottom:-30%;background:radial-gradient(circle,var(--mc3,#6be0ff) 0%,transparent 68%);animation-delay:calc(-15s * var(--sp,1));animation-duration:calc(27s * var(--sp,1))}
+.frame .bg-aurora i:nth-child(4){right:2%;bottom:-34%;width:56%;height:70%;background:radial-gradient(circle,var(--mc2,#ff9bd2) 0%,transparent 68%);animation-delay:calc(-4s * var(--sp,1));animation-duration:calc(21s * var(--sp,1))}
+@keyframes deepam-aurora{from{transform:translate3d(-8%,-6%,0) scale(.92) rotate(0deg)}to{transform:translate3d(10%,8%,0) scale(1.18) rotate(24deg)}}
+.frame .bg-rays{opacity:calc(var(--mi,.6) * 1.1);-webkit-mask-image:radial-gradient(ellipse 66% 78% at 50% 40%,#000 0%,transparent 78%);mask-image:radial-gradient(ellipse 66% 78% at 50% 40%,#000 0%,transparent 78%)}
+.frame .bg-rays::before{content:'';position:absolute;inset:-30%;background:repeating-conic-gradient(from 0deg at 50% 50%,transparent 0deg 7deg,var(--mc,#fff) 7deg 8.5deg,transparent 8.5deg 19deg);opacity:.3;animation:deepam-spin calc(80s * var(--sp,1)) linear infinite;will-change:transform}
+@keyframes deepam-spin{to{transform:rotate(360deg)}}
+.frame .bg-sweep i{position:absolute;top:-25%;bottom:-25%;width:34%;left:-45%;background:linear-gradient(100deg,transparent 0%,var(--mc,#fff) 50%,transparent 100%);opacity:calc(var(--mi,.6) * .26);transform:skewX(-14deg);animation:deepam-sweep calc(9s * var(--sp,1)) linear infinite;will-change:left}
+@keyframes deepam-sweep{0%{left:-45%}60%,100%{left:118%}}
+.frame .bg-waves i{position:absolute;left:-30%;width:160%;height:66%;bottom:-38%;border-radius:50%;background:radial-gradient(ellipse at 50% 0%,var(--mc,#fff) 0%,transparent 62%);opacity:calc(var(--mi,.6) * .3);animation:deepam-wave calc(18s * var(--sp,1)) ease-in-out infinite alternate;will-change:transform}
+.frame .bg-waves i:nth-child(2){bottom:-46%;left:-50%;background:radial-gradient(ellipse at 50% 0%,var(--mc2,#fff) 0%,transparent 64%);animation-delay:calc(-6s * var(--sp,1));animation-duration:calc(24s * var(--sp,1))}
+.frame .bg-waves i:nth-child(3){bottom:-54%;left:-10%;background:radial-gradient(ellipse at 50% 0%,var(--mc3,#fff) 0%,transparent 64%);animation-delay:calc(-11s * var(--sp,1));animation-duration:calc(21s * var(--sp,1))}
+@keyframes deepam-wave{from{transform:translate3d(-9%,0,0) scaleY(.92)}to{transform:translate3d(9%,-5%,0) scaleY(1.12)}}
+.frame .bg-bokeh i{position:absolute;border-radius:50%;background:radial-gradient(circle at 36% 34%,var(--mc,#fff) 0%,transparent 72%);opacity:calc(var(--o,.4) * var(--mi,.6));animation:deepam-float var(--d,16s) ease-in-out infinite alternate;will-change:transform}
+.frame .bg-particles i{position:absolute;border-radius:50%;background:radial-gradient(circle,var(--mc,#fff) 0%,transparent 75%);opacity:calc(var(--o,.6) * var(--mi,.6));animation:deepam-dust var(--d,12s) ease-in-out infinite alternate;will-change:transform,opacity}
+@keyframes deepam-float{from{transform:translate3d(0,0,0) scale(.9)}to{transform:translate3d(var(--dx,20px),var(--dy,-90px),0) scale(1.14)}}
+@keyframes deepam-dust{from{transform:translate3d(0,0,0);opacity:calc(var(--o,.6) * var(--mi,.6))}to{transform:translate3d(var(--dx,20px),var(--dy,-120px),0);opacity:calc(var(--o,.6) * var(--mi,.6) * .35)}}
 .still *,.still *::before,.still *::after{animation:none!important;transition:none!important}
 .frame .fit-box{font-size:80px;width:100%}
 .frame .txt sup{font-size:.5em;opacity:.7;margin:0 .15em}
 .frame .ref{font-size:46px;font-weight:600;margin-top:28px;text-align:center;position:relative}
 .frame .ref .ver{font-size:.6em;opacity:.7;font-weight:400}
+.frame .ref .refalt{font-size:.72em;opacity:.8;font-weight:500}
+.frame .ref-pill .ref-in,.frame .ref-bar .ref-in,.frame .ref-underline .ref-in{display:inline-block;font-weight:700}
+.frame .ref-pill .ref-in{background:var(--acc);color:#0b0c14;padding:.16em .72em;border-radius:999px}
+.frame .ref-pill .ref .ver,.frame .ref-pill .ver{color:inherit;opacity:.72}
+.frame .ref-bar .ref-in{border-left:8px solid var(--acc);padding-left:.5em}
+.frame .ref-underline .ref-in{border-bottom:4px solid var(--acc);padding-bottom:.08em}
+.frame .ref-pill{line-height:1.1}
+.frame .ref{display:flex;flex-direction:column;align-items:stretch;font-weight:600;line-height:1.2}
+.frame .ref.ref-pill .ref-in{align-self:center}.frame .ref.ref-pill[style*="text-align: left"] .ref-in,.frame .ref.ref-pill[style*="text-align:left"] .ref-in{align-self:flex-start}
+.frame .ref.ref-pill[style*="text-align: right"] .ref-in,.frame .ref.ref-pill[style*="text-align:right"] .ref-in{align-self:flex-end}
 .frame.lower .ref{font-size:30px;margin-top:10px}
+.frame .annot-layer{position:absolute;inset:0;width:1920px;height:1080px;pointer-events:none;overflow:visible}
 .frame .footer{position:absolute;bottom:-70px;left:0;right:0;text-align:center;font-size:24px;opacity:.6;color:#fff}
 .frame .slide-title{font-size:58px;font-weight:700;margin-bottom:30px}
 .frame .bul{margin:0;padding-left:1.1em}.frame .bul li{margin:.25em 0}

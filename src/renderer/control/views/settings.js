@@ -293,7 +293,7 @@ export function mount(el, c) {
         check(t('autoBeam'), 'autoBeam', 'When on, references spoken with chapter and verse go straight to the screen.'),
         h('div', { class: 'split' }, select('Primary Bible', 'primaryBible', verOpts),
           select('Second Bible (shown underneath)', 'secondaryBible', [['', 'None'], ...verOpts])),
-        check('Show both versions together', 'showParallel'),
+        check('Show both versions together in the Bible reader', 'showParallel', 'On the projector, Bible verses always show English and Malayalam together: the second version above, or the other built-in Bible when none is chosen.'),
         h('div', { style: { marginTop: '12px', paddingTop: '10px', borderTop: '1px solid var(--line, #2a2f3a)' } },
           h('b', {}, 'Bible versions'),
           h('div', { class: 'dim', style: { fontSize: '12px', marginTop: '3px' } }, 'Import any Bible version to use it as the main Bible or the second Bible. Accepted files: JSON, Zefania XML, OSIS XML, or a plain text, CSV or TSV table with Book, Chapter, Verse and Text columns.'),

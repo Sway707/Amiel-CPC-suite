@@ -14,7 +14,10 @@ import { applyUi } from './appearance.js';
 import { setupResize } from './resize.js';
 import { initQol } from './qol.js';
 import { initTools } from './tools.js';
+import { initAnnotation } from './annotate.js';
+import { initVerseSetUI } from './versesetui.js';
 import { alertOverlay, findSection, SECTION_KEYS } from '../../shared/tools.js';
+import { verseSetItems as buildVerseSetItems } from '../../shared/versesets.js';
 import * as showView from './views/show.js';
 import * as liveView from './views/live.js';
 import * as songsView from './views/songs.js';
@@ -75,7 +78,7 @@ export const ctx = {
   indexes: {},
   lexicon: null,
   songs: [],
-  live: { preview: null, pvList: null, program: null, list: null, caption: null, stage: {}, captionOn: false, background: null, overlayIds: [] },
+  live: { preview: null, pvList: null, program: null, list: null, caption: null, stage: {}, captionOn: false, background: null, overlayIds: [], annotation: { strokes: [] } },
   overlays: [],
   transcript: [],
   detections: [],
@@ -155,17 +158,39 @@ export function themeFor(kind) {
   return ctx.settings.minTextOn ? withMinText(th, ctx.settings.minTextSize) : th;
 }
 
+/** The other built-in Bible, in the other language (Malayalam ↔ English). */
+function companionBible(p) {
+  const other = p?.lang === 'ml' ? ctx.bibles.KJV : p?.lang === 'en' ? ctx.bibles.MAL1910 : null;
+  return other && other.id !== p.id ? other : null;
+}
+/** The version shown under the main one: the chosen second Bible, or the other built-in language. */
+export function parallelBible() {
+  const p = primaryBible();
+  const s = secondaryBible();
+  if (s && s.lang !== p.lang) return s;
+  return companionBible(p) || s || null;
+}
+/** Short version name for the reference line. */
+export function versionName(b) {
+  if (!b) return '';
+  return b.id === 'MAL1910' ? 'സത്യവേദപുസ്തകം' : b.id === 'KJV' ? 'KJV' : (b.name || b.id);
+}
+
 export function scriptureContent(ref) {
-  const p = primaryBible(), s = secondaryBible();
+  const p = primaryBible();
+  // Projected verses always carry English and Malayalam: when no second version in the other
+  // language is chosen, the other built-in Bible goes underneath the main text.
+  const s = parallelBible();
   let verses = p.passage(ref);
-  let parallel = s && ctx.settings.showParallel ? s.passage(ref) : null;
+  let parallel = s ? s.passage(ref) : null;
   // the 1910 Malayalam text has a few empty verse slots; fall back to the other version
   if (verses.every((v) => !v.text) && parallel) { verses = parallel; parallel = null; }
   if (parallel && parallel.every((v) => !v.text)) parallel = null;
   return {
     ref: formatRef(ref, p.lang),
     refAlt: s ? formatRef(ref, s.lang) : '',
-    version: p.id === 'MAL1910' ? 'സത്യവേദപുസ്തകം' : p.id === 'KJV' ? 'KJV' : (p.name || p.id),
+    version: versionName(p),
+    secondaryVersion: s ? versionName(s) : '',
     verses, parallel,
   };
 }
@@ -183,7 +208,8 @@ export function scriptureList(ref) {
   const end = ref.verseEnd || p.verseCount(ref.book, ref.chapter);
   let cur = null, len = 0;
   for (let v = start; v <= end; v++) {
-    const l = (p.verse(ref.book, ref.chapter, v) || '').length + (secondaryBible() && ctx.settings.showParallel ? (secondaryBible().verse(ref.book, ref.chapter, v) || '').length : 0);
+    const sec = parallelBible();
+    const l = (p.verse(ref.book, ref.chapter, v) || '').length + (sec ? (sec.verse(ref.book, ref.chapter, v) || '').length : 0);
     if (cur && (len + l > 420 || v - cur.verse >= 3)) { items.push(scriptureItem(cur)); cur = null; }
     if (!cur) { cur = { book: ref.book, chapter: ref.chapter, verse: v, verseEnd: v }; len = 0; }
     cur.verseEnd = v; len += l;
@@ -196,6 +222,11 @@ export function scriptureList(ref) {
 export function scriptureItem(ref) {
   const content = scriptureContent(ref);
   return { kind: 'scripture', ref, content, label: content.ref, short: content.verses.map((v) => v.text).join(' ').slice(0, 80) };
+}
+
+/** A saved verse list as a runnable list: one item per reference, for Previous / Next in the sermon. */
+export function verseSetItems(set) {
+  return buildVerseSetItems(set, (r) => (r ? scriptureItem(r) : null));
 }
 
 export function songItems(song) {
@@ -297,6 +328,7 @@ export function goLive(item, list = undefined) {
     const idx = L.list.items.indexOf(item);
     if (idx >= 0) L.list.index = idx;
   }
+  if (L.program !== item) { L.annotation = { strokes: [] }; ctx.emit('annotation', L.annotation); }
   L.program = item;
   L.special = null;
   L.cleared = false;
@@ -341,6 +373,7 @@ export function sendLive() {
   state.caption = L.captionOn ? L.caption : null;
   state.background = L.background || null;
   state.overlays = activeOverlays();
+  state.annotation = L.annotation && L.annotation.strokes?.length ? L.annotation : null;
   state.transition = ctx.settings.transition || { type: 'fade', ms: 400 };
   state.remoteInfo = {
     items: (L.list?.items || []).map((it, i) => `${i + 1}. ${it.short || it.label}`.slice(0, 70)),
@@ -381,7 +414,8 @@ export function clearOverlays() { ctx.live.overlayIds = []; ctx.hideAlert?.(); s
 export function clearAudio() { ctx.audio.stopAll(); }
 export function clearAll() {
   const L = ctx.live;
-  Object.assign(L, { black: false, special: null, program: null, list: null, background: null, overlayIds: [] });
+  Object.assign(L, { black: false, special: null, program: null, list: null, background: null, overlayIds: [], annotation: { strokes: [] } });
+  ctx.emit('annotation', L.annotation);
   ctx.stopAuto?.(); ctx.hideAlert?.();
   ctx.audio.stopAll();
   sendLive(); updateToggles(); ctx.emit('live', L);
@@ -418,7 +452,7 @@ export function prev() {
   if (L.list && L.list.index > 0) goLive(L.list.items[L.list.index - 1]);
 }
 export function black() { ctx.live.black = !ctx.live.black; sendLive(); updateToggles(); }
-export function clear() { ctx.stopAuto?.(); ctx.live.black = false; ctx.live.special = null; ctx.live.program = null; ctx.live.cleared = true; sendLive(); updateToggles(); ctx.emit('live', ctx.live); }
+export function clear() { ctx.stopAuto?.(); ctx.live.black = false; ctx.live.special = null; ctx.live.program = null; ctx.live.cleared = true; ctx.live.annotation = { strokes: [] }; ctx.emit('annotation', ctx.live.annotation); sendLive(); updateToggles(); ctx.emit('live', ctx.live); }
 export function logo() {
   const s = ctx.settings;
   ctx.live.black = false;
@@ -670,7 +704,7 @@ export function show(id, arg) {
 }
 ctx.show = show;
 ctx.songKeys = songKeys;
-Object.assign(ctx, { jumpSection, lazyMonitor, themeFor, setBackground, toggleOverlay, clearBackground, clearOverlays, clearAudio, clearAll, setPreview, goLive, next, prev, black, clear, logo, showSpecial, sendLive, renderMonitor, itemState, scriptureItem, scriptureList, songItems, presentationItems, slideItem, addDetection, listening, primaryBible, secondaryBible, bibleForLang, verseIndex, loadBible, refreshBibles, importBible, deleteBible, follower });
+Object.assign(ctx, { jumpSection, lazyMonitor, themeFor, setBackground, toggleOverlay, clearBackground, clearOverlays, clearAudio, clearAll, setPreview, goLive, next, prev, black, clear, logo, showSpecial, sendLive, renderMonitor, itemState, scriptureItem, scriptureList, verseSetItems, songItems, presentationItems, slideItem, addDetection, listening, primaryBible, secondaryBible, parallelBible, bibleForLang, verseIndex, loadBible, refreshBibles, importBible, deleteBible, follower });
 initTools(ctx);
 
 // Screens grouped by what the operator is doing, in the order of a service week (numbers stay 1–9).
@@ -746,6 +780,7 @@ function keyboard() {
     else if (SECTION_KEYS[k] && ctx.live.list?.items?.some((it) => it.slide)) { e.preventDefault(); jumpSection(SECTION_KEYS[k]); }
     else if (k === 'b' || k === '.') black();
     else if (k === 'l' || k === 'L') logo();
+    else if (k === 'a' || k === 'A') ctx.toggleAnnotate?.();
     else if (/^[1-9]$/.test(k) && VIEWS[+k - 1]) show(VIEWS[+k - 1].id);
   });
 }
@@ -970,6 +1005,8 @@ async function boot() {
   document.getElementById('simpleClear').onclick = clear;
   document.getElementById('simpleClearAll').onclick = clearAll;
   document.getElementById('simpleAlert').onclick = () => ctx.alertDialog?.();
+  document.getElementById('simpleVerses').onclick = () => ctx.verseSetsDialog?.();
+  document.getElementById('simpleAnnotate').onclick = () => ctx.toggleAnnotate?.();
   // sync with another computer
   ctx.syncStatus = await api.sync.status();
   api.sync.onChange((st) => { ctx.syncStatus = st; ctx.emit('sync-status', st); });
@@ -984,6 +1021,8 @@ async function boot() {
   const lastView = localStorage.getItem('deepam-view');
   show(ctx.settings.simpleMode ? 'show' : ['show', 'live', 'songs', 'slides', 'design', 'bible', 'service', 'notes'].includes(lastView) ? lastView : 'show');
   initQol(ctx, VIEWS);
+  initAnnotation(ctx);
+  initVerseSetUI(ctx);
 }
 
 boot().catch((e) => { console.error(e); document.body.innerHTML = `<pre style="color:#f88;padding:20px">Startup failed: ${e.stack || e}</pre>`; });

@@ -3,7 +3,7 @@
 // The shared file is merged both ways: the newest edit wins, and a delete beats an older edit.
 import fs from 'node:fs';
 
-export const SYNC_COLLECTIONS = ['songs', 'presentations', 'services'];
+export const SYNC_COLLECTIONS = ['songs', 'presentations', 'services', 'verseSets'];
 export const SYNC_FILE = 'deepam-sync.json';
 
 const num = (v) => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
@@ -49,7 +49,7 @@ export function syncFileText(data = {}) {
     const d = (data.deleted || {})[coll] || {};
     deleted[coll] = Object.fromEntries(Object.keys(d).sort().map((k) => [k, d[k]]));
   }
-  return JSON.stringify({ app: 'Deepam Suite Sync', version: 1, songs: list(data.songs), presentations: list(data.presentations), services: list(data.services), deleted });
+  return JSON.stringify({ app: 'Deepam Suite Sync', version: 1, songs: list(data.songs), presentations: list(data.presentations), services: list(data.services), verseSets: list(data.verseSets), deleted });
 }
 
 /** Read the shared file. Returns null when it is missing or not a Deepam sync file. */

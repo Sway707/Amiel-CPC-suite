@@ -11,16 +11,17 @@ import { mediaKind, mediaTitle } from '../audio.js';
 import { TIMER_TYPES } from '../timers.js';
 import { attachManglish, debounce } from './util.js';
 import { onlinePanel } from './online.js';
+import { newVerseSet, addVerse, removeVerse, moveVerse, cleanRef } from '../../../shared/versesets.js';
 
 export const id = 'show';
 export const icon = '✦';
 
 const TABS = [
-  ['songs', '♫', 'Songs'], ['online', '🌐', 'Online'], ['scripture', '✝', 'Bible'], ['media', '▣', 'Media'], ['audio', '♪', 'Audio'],
+  ['songs', '♫', 'Songs'], ['online', '🌐', 'Online'], ['scripture', '✝', 'Bible'], ['versesets', '📑', 'Verse list'], ['media', '▣', 'Media'], ['audio', '♪', 'Audio'],
   ['overlays', '◩', 'Overlays'], ['timers', '◷', 'Timers'], ['themes', '◐', 'Looks'], ['beam', '◉', 'Beam'],
 ];
-const ICONS = { song: '♫', scripture: '✝', presentation: '▤', text: '✎', media: '▣', section: '' };
-const TYPE_TINT = { song: '#e8b04a', scripture: '#7fb2ff', presentation: '#b48cff', text: '#9fd8a8', media: '#ff9a7a' };
+const ICONS = { song: '♫', scripture: '✝', presentation: '▤', text: '✎', media: '▣', section: '', verseset: '📑' };
+const TYPE_TINT = { song: '#e8b04a', scripture: '#7fb2ff', presentation: '#b48cff', text: '#9fd8a8', media: '#ff9a7a', verseset: '#ffd166' };
 
 let ctx, h, offs = [];
 let state = { project: null, projects: [], open: null, list: null, tab: 'songs', query: '', libW: 380, mode: 'cues' };
@@ -78,9 +79,13 @@ export function mount(el, c) {
   }
   ctx.addToProject = addToProject;
 
+  function findSet(id) { return (ctx.verseSets || []).find((s) => s.id === id) || null; }
+  async function refreshVerseSets() { if (ctx.refreshVerseSets) await ctx.refreshVerseSets(); else ctx.verseSets = await ctx.api.verseSets.list().catch(() => []); return ctx.verseSets || []; }
+
   function itemLabel(it) {
     if (it.type === 'song') return ctx.songs.find((s) => s.id === it.songId)?.title || '(missing song)';
     if (it.type === 'scripture') return formatRef(it.ref, ctx.primaryBible().lang);
+    if (it.type === 'verseset') return findSet(it.setId)?.name || it.name || 'Verse list';
     if (it.type === 'presentation') return it.title || 'Slides';
     if (it.type === 'media') return mediaTitle(it.name);
     return it.text || '';
@@ -157,6 +162,7 @@ export function mount(el, c) {
   async function buildList(it) {
     if (it.type === 'song') { const s = ctx.songs.find((x) => x.id === it.songId); return s ? { ...ctx.songItems(s), song: s } : null; }
     if (it.type === 'scripture') return ctx.scriptureList(it.ref);
+    if (it.type === 'verseset') { const set = findSet(it.setId); return set ? ctx.verseSetItems(set) : null; }
     if (it.type === 'presentation') { const p = (await ctx.api.presentations.list()).find((x) => x.id === it.presId); return p ? ctx.presentationItems(p) : null; }
     if (it.type === 'text') return { items: [{ kind: 'text', content: { body: it.text }, label: it.text.slice(0, 40), short: it.text }], index: 0, source: { type: 'text' } };
     if (it.type === 'media') return { items: [], index: 0, source: { type: 'media', name: it.name } };
@@ -199,11 +205,11 @@ export function mount(el, c) {
       arr.value = state.arrangement || 'song';
       head.append(h('span', { class: 'sp' }), arr, h('button', { class: 'small', onclick: () => ctx.show('songs', song.id) }, '✎ Edit'));
     } else head.append(h('span', { class: 'sp' }));
-    if (it.type !== 'media' && it.type !== 'scripture') {
+    if (it.type !== 'media' && it.type !== 'scripture' && it.type !== 'verseset') {
       head.append(h('div', { class: 'seg', title: 'How to show the slides' },
         ...[['cues', '☰ Lines'], ['grid', '▦ Pictures']].map(([m, l]) => h('button', { class: state.mode === m ? 'on' : '', onclick: () => { state.mode = m; persist(); drawStage(); } }, l))));
     }
-    if (it.type !== 'media' && list.items?.length > 1) head.append(autoControl(list));
+    if (it.type !== 'media' && it.type !== 'verseset' && list.items?.length > 1) head.append(autoControl(list));
     if (!state.project?.items.some((x) => x.id === it.itemId)) head.append(h('button', { class: 'small primary', onclick: () => addToProject(projectItemFor(it)) }, '+ Run sheet'));
     stage.append(head);
 
@@ -211,6 +217,7 @@ export function mount(el, c) {
     stage.append(body);
     if (it.type === 'media') { body.append(mediaPanel(it.name)); return; }
     if (it.type === 'scripture') body.append(verseCards(list));
+    else if (it.type === 'verseset') body.append(verseSetStage(it, list));
     else body.append(state.mode === 'grid' ? slideGrid(list) : cueList(list));
     body.querySelector('.live')?.scrollIntoView({ block: 'nearest' });
   }
@@ -283,6 +290,63 @@ export function mount(el, c) {
     return grid;
   }
 
+  // Verse list (sermon set list): edit the order, add a reference, and click a verse to show it.
+  // Previous / Next then walk through the whole list.
+  function verseSetStage(it, list) {
+    const set = findSet(it.setId);
+    const wrap = h('div', { class: 'vs-stage' });
+    if (!set) { wrap.append(h('div', { class: 'empty' }, 'This verse list was deleted.')); return wrap; }
+    const commit = async (next) => {
+      await ctx.saveVerseSet?.(next);
+      await refreshVerseSets();
+      state.list = await buildList({ ...state.open, type: 'verseset', setId: next.id });
+      drawRunSheet(); drawStage();
+    };
+    const name = h('input', { type: 'text', class: 'ml', value: set.name, title: 'Name of this verse list', oninput: debounce(async () => { set.name = name.value.trim() || 'Sermon verses'; await ctx.saveVerseSet?.(set); }, 450) });
+    const refIn = h('input', { type: 'search', class: 'ml', placeholder: 'Add a verse: John 3:16 · യോഹന്നാൻ 3:16 · Ps 23:1-4 · type words too ⏎', autocomplete: 'off' });
+    const add = async (ref) => {
+      await commit(addVerse(findSet(it.setId) || set, ref));
+    };
+    refIn.addEventListener('keydown', async (e) => {
+      e.stopPropagation();
+      if (e.key !== 'Enter') return;
+      e.preventDefault();
+      const q = refIn.value.trim();
+      if (!q) return;
+      const bible = ctx.primaryBible();
+      const r = findReferences(q, { bible })[0];
+      if (r) { refIn.value = ''; await add({ book: r.book, chapter: r.chapter, verse: r.verse || null, verseEnd: r.verseEnd || null }); return; }
+      const idx = ctx.verseIndex(/[ഀ-ൿ]/.test(q) ? 'ml' : 'en');
+      const b = ctx.bibleForLang(/[ഀ-ൿ]/.test(q) ? 'ml' : 'en') || bible;
+      const hits = idx ? idx.search(q, 1, 1) : [];
+      if (hits.length) { refIn.value = ''; await add({ book: hits[0].book, chapter: hits[0].chapter, verse: hits[0].verse }); }
+      else ctx.toast('Reference not recognised. Try John 3:16 or യോഹന്നാൻ 3:16.', true);
+    });
+    const preview = ctx.live.preview?.kind === 'scripture' && ctx.live.preview.ref ? ctx.live.preview.ref : null;
+    wrap.append(h('div', { class: 'vs-edit' },
+      h('label', { class: 'inline', style: { margin: 0 } }, 'Name'), name, refIn,
+      preview ? h('button', { class: 'small', title: 'Add the verse in Preview to this list', onclick: () => add(preview) }, '＋ Add Preview verse') : null,
+      h('span', { class: 'sp' }),
+      h('button', { class: 'small primary', onclick: () => { const l = ctx.verseSetItems(set); if (l.items.length) { ctx.goLive(l.items[0], l); } else ctx.toast('Add a verse to this list first', true); } }, '▶ Show from first')));
+    wrap.append(h('div', { class: 'dsub' }, `${set.items.length} verse${set.items.length === 1 ? '' : 's'} · click a verse to show it · Prev / Next move through the list`));
+    if (!set.items.length) wrap.append(h('div', { class: 'empty' }, 'This list is empty. Type a reference above and press Enter.'));
+    set.items.forEach((row, i) => {
+      const c = cleanRef(row.ref);
+      const liveIdx = isLiveList() && ctx.live.program && ctx.live.list?.index === i ? ' live' : '';
+      const label = c ? formatRef(c, ctx.primaryBible().lang) : '?';
+      const text = c ? (ctx.primaryBible().verse(c.book, c.chapter, c.verse || 1) || '').slice(0, 130) : '';
+      wrap.append(h('div', { class: 'vs-row-main' + liveIdx },
+        h('span', { class: 'dim', style: { width: '22px', textAlign: 'right' } }, i + 1),
+        h('div', { class: 'grow vs-pick', onclick: () => ctx.goLive(list.items[i], list) },
+          h('b', { class: 'ml' }, label), h('div', { class: 'muted small ml' }, text)),
+        h('button', { class: 'small primary', onclick: () => ctx.goLive(list.items[i], list) }, '▶ Show'),
+        h('button', { class: 'small ghost', title: 'Move up', onclick: () => commit(moveVerse(set, row.id, -1)) }, '↑'),
+        h('button', { class: 'small ghost', title: 'Move down', onclick: () => commit(moveVerse(set, row.id, 1)) }, '↓'),
+        h('button', { class: 'small ghost', title: 'Remove from list', onclick: () => commit(removeVerse(set, row.id)) }, '✕')));
+    });
+    return wrap;
+  }
+
   function verseCards(list) {
     const wrap = h('div', { class: 'verse-cards' });
     const liveIdx = isLiveList() && ctx.live.program ? ctx.live.list.index : -1;
@@ -336,7 +400,7 @@ export function mount(el, c) {
     rail.innerHTML = '';
     for (const [id, ic, label] of TABS) rail.append(h('button', { class: state.tab === id ? 'on' : '', 'data-tab': id, title: label, onclick: () => { state.tab = id; persist(); drawTabs(); drawTab(); } }, h('span', { class: 'ic' }, ic), h('span', { class: 'lb' }, label)));
     libTitle.textContent = TABS.find((x) => x[0] === state.tab)?.[2] || '';
-    search.placeholder = { online: 'Song name or link, then Enter', scripture: 'John 3:16, യോഹന്നാൻ 3:16, or words…' }[state.tab] || 'Search… (Ctrl+F)';
+    search.placeholder = { online: 'Song name or link, then Enter', scripture: 'John 3:16, യോഹന്നാൻ 3:16, or words…', versesets: 'Search your verse lists…' }[state.tab] || 'Search… (Ctrl+F)';
   }
 
   // dropping files onto the library imports them into the media library
@@ -360,7 +424,7 @@ export function mount(el, c) {
     const tab = state.tab;
     content.innerHTML = '';
     content.dataset.tab = tab;
-    const fn = { songs: tabSongs, online: tabOnline, scripture: tabScripture, media: tabMedia, audio: tabAudio, overlays: tabOverlays, timers: tabTimers, themes: tabThemes, beam: tabBeam }[tab];
+    const fn = { songs: tabSongs, online: tabOnline, scripture: tabScripture, versesets: tabVerseSets, media: tabMedia, audio: tabAudio, overlays: tabOverlays, timers: tabTimers, themes: tabThemes, beam: tabBeam }[tab];
     await fn?.();
   }
 
@@ -432,6 +496,31 @@ export function mount(el, c) {
       if (!refs.length && !hits.length) out.append(h('div', { class: 'empty' }, 'Nothing found.'));
     }
     content.append(out);
+  }
+
+  // ---- verse lists: sermon set lists of Bible references
+  async function tabVerseSets() {
+    const sets = (await refreshVerseSets()).filter((s) => !q() || `${s.name} ${s.notes || ''}`.toLowerCase().includes(q().toLowerCase()));
+    const nameIn = h('input', { type: 'text', class: 'ml', placeholder: 'New verse list name, e.g. Sunday sermon ⏎' });
+    const make = async () => {
+      const nm = nameIn.value.trim();
+      if (!nm) { nameIn.focus(); return; }
+      const set = await ctx.saveVerseSet?.(newVerseSet({ name: nm }));
+      nameIn.value = '';
+      await refreshVerseSets();
+      openItem({ id: `vset:${set.id}`, type: 'verseset', setId: set.id });
+    };
+    nameIn.addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Enter') { e.preventDefault(); make(); } });
+    const list = h('div', { class: 'dlist' });
+    sets.forEach((s, i) => {
+      const it = { id: `vset:${s.id}`, type: 'verseset', setId: s.id };
+      list.append(h('div', { class: 'drow' + (state.open?.type === 'verseset' && state.open.setId === s.id ? ' on' : ''), 'data-first': i === 0 ? '' : null, onclick: () => openItem(it), ondblclick: () => openItem(it, true) },
+        h('span', {}, '📑'), h('span', { class: 'tx ml' }, s.name), h('span', { class: 'badge' }, `${s.items?.length || 0} verses`),
+        h('button', { class: 'small primary', title: 'Show the first verse, then Next moves through the list', onclick: (e) => { e.stopPropagation(); openItem(it, true); } }, '▶'),
+        h('button', { class: 'small ghost', title: 'Delete this verse list', onclick: async (e) => { e.stopPropagation(); if (!confirm(`Delete the verse list “${s.name}”?`)) return; await ctx.deleteVerseSet?.(s.id); if (state.open?.setId === s.id) { state.open = null; state.list = null; drawStage(); } await refreshVerseSets(); drawTab(); } }, '🗑')));
+    });
+    if (!sets.length) list.append(h('div', { class: 'empty' }, q() ? 'No verse list matches.' : 'No verse lists yet. Make one above, give it a name (e.g. “Sunday sermon”), then add the verses you will read. Click a verse to show it and use Next to move through the list.'));
+    content.append(h('div', { class: 'dtools' }, nameIn, h('button', { class: 'small primary', onclick: make }, '＋ New verse list')), list);
   }
 
   async function mediaFiles() { return (await ctx.api.media.list()).sort().reverse(); }
@@ -645,7 +734,7 @@ export function mount(el, c) {
   }
 
   // ------------------------------------------------------------------ live updates
-  offs.push(ctx.on('live', () => { if (state.list) { stage.querySelectorAll('.cue.live').forEach((x) => x.classList.remove('live')); if (isLiveList() && ctx.live.program) { const el = stage.querySelectorAll('.cue')[ctx.live.list.index]; el?.classList.add('live'); el?.scrollIntoView({ block: 'nearest' }); } } }));
+  offs.push(ctx.on('live', () => { if (state.list) { stage.querySelectorAll('.cue.live').forEach((x) => x.classList.remove('live')); if (isLiveList() && ctx.live.program) { const el = stage.querySelectorAll('.cue')[ctx.live.list.index]; el?.classList.add('live'); el?.scrollIntoView({ block: 'nearest' }); } } if (state.open?.type === 'verseset' && isLiveList()) stage.querySelectorAll('.vs-row-main').forEach((x, i) => x.classList.toggle('live', i === ctx.live.list.index && !!ctx.live.program)); }));
   offs.push(ctx.on('songs', () => { if (state.tab === 'songs') drawTab(); if (state.open?.type === 'song') openItem(state.open); else drawRunSheet(); }));
   offs.push(ctx.on('overlays', () => { if (state.tab === 'overlays') drawTab(); }));
   offs.push(ctx.on('auto', () => { const old = document.querySelector('.cue-head .auto-ctl'); if (old && state.list) old.replaceWith(autoControl(state.list)); }));
@@ -666,6 +755,7 @@ export function mount(el, c) {
   }));
   offs.push(ctx.on('tick', () => { content.querySelectorAll('[data-timer-id]').forEach((el) => (el.textContent = ctx.timers.display(el.dataset.timerId))); }));
   offs.push(ctx.on('focus-search', () => { search.focus(); search.select(); }));
+  offs.push(ctx.on('verseSets', () => { if (state.tab === 'versesets') drawTab(); }));
   // quick search (Ctrl/⌘ K) opens songs and verses here, like clicking them in the library
   offs.push(ctx.on('open-item', ({ it, live }) => openItem(it, live)));
   offs.push(ctx.on('open-online', (q) => { state.tab = 'online'; persist(); drawTabs(); search.value = q; state.query = q; drawTab(); setTimeout(() => ctx.emit('online-search', q), 0); }));
@@ -675,6 +765,7 @@ export function mount(el, c) {
   drawTab();
   drawStage();
   loadProjects();
+  refreshVerseSets();
 }
 
 export function unmount() { offs.forEach((f) => f()); offs = []; }

@@ -117,7 +117,7 @@ let syncTimer = null, syncWatch = null, syncDirty = true, syncSeen = null;
 let syncStatus = { ok: null, at: null, folder: '' };
 
 function syncLocalData() {
-  return { songs: store.get('songs', []), presentations: store.get('presentations', []), services: store.get('services', []), deleted: store.get('deleted', {}) || {} };
+  return { songs: store.get('songs', []), presentations: store.get('presentations', []), services: store.get('services', []), verseSets: store.get('verseSets', []), deleted: store.get('deleted', {}) || {} };
 }
 function syncNotify(channel, payload) { if (controlWin && !controlWin.isDestroyed()) controlWin.webContents.send(channel, payload); }
 function syncNow(force = false) {
@@ -149,7 +149,7 @@ function syncNow(force = false) {
     const written = writeSyncFile(file, merged);
     syncDirty = false;
     try { const st = fs.statSync(file); syncSeen = `${st.mtimeMs}:${st.size}`; } catch { syncSeen = null; }
-    syncStatus = { ...base, ok: true, at: new Date().toISOString(), changed, written, counts: { songs: merged.songs.length, presentations: merged.presentations.length, services: merged.services.length } };
+    syncStatus = { ...base, ok: true, at: new Date().toISOString(), changed, written, counts: { songs: merged.songs.length, presentations: merged.presentations.length, services: merged.services.length, verseSets: (merged.verseSets || []).length } };
     if (changed) syncNotify('sync-changed', { counts: syncStatus.counts });
   } catch (e) {
     syncStatus = { ...base, ok: false, at: new Date().toISOString(), error: String(e?.message || e) };
@@ -567,7 +567,7 @@ function ipc() {
   h('usage:clear', () => { store.set('songUsage', []); return true; });
 
   // Presentations (Slides) and service plans
-  for (const coll of ['presentations', 'services', 'overlays', 'timers', 'looks']) {
+  for (const coll of ['presentations', 'services', 'overlays', 'timers', 'looks', 'verseSets']) {
     h(`${coll}:list`, () => store.get(coll, []));
     h(`${coll}:save`, (doc) => {
       const list = store.get(coll, []);
@@ -638,7 +638,7 @@ function ipc() {
     const r = await dialog.showSaveDialog(controlWin, { title: 'Back up Deepam library', defaultPath: `deepam-backup-${new Date().toISOString().slice(0, 10)}.json`, filters: [{ name: 'JSON', extensions: ['json'] }] });
     if (r.canceled) return false;
     const s = { ...settings() }; delete s.anthropicKey;
-    fs.writeFileSync(r.filePath, JSON.stringify({ app: 'Deepam Suite', version: app.getVersion(), exported: new Date().toISOString(), settings: s, songs: store.get('songs', []), presentations: store.get('presentations', []), services: store.get('services', []), overlays: store.get('overlays', []), timers: store.get('timers', []), looks: store.get('looks', []), sessions: store.get('sessions', []), deleted: store.get('deleted', {}) }));
+    fs.writeFileSync(r.filePath, JSON.stringify({ app: 'Deepam Suite', version: app.getVersion(), exported: new Date().toISOString(), settings: s, songs: store.get('songs', []), presentations: store.get('presentations', []), services: store.get('services', []), verseSets: store.get('verseSets', []), overlays: store.get('overlays', []), timers: store.get('timers', []), looks: store.get('looks', []), sessions: store.get('sessions', []), deleted: store.get('deleted', {}) }));
     return r.filePath;
   });
   h('backup:import', async () => {
@@ -646,7 +646,7 @@ function ipc() {
     if (r.canceled) return false;
     const d = JSON.parse(fs.readFileSync(r.filePaths[0], 'utf8'));
     if (d.app !== 'Deepam Suite') throw new Error('Not a Deepam Suite backup file');
-    for (const k of ['songs', 'presentations', 'services', 'overlays', 'timers', 'looks', 'sessions']) if (Array.isArray(d[k])) store.set(k, d[k]);
+    for (const k of ['songs', 'presentations', 'services', 'verseSets', 'overlays', 'timers', 'looks', 'sessions']) if (Array.isArray(d[k])) store.set(k, d[k]);
     if (d.deleted && typeof d.deleted === 'object') store.set('deleted', d.deleted);
     if (d.settings) saveSettings(Object.fromEntries(Object.entries(d.settings).filter(([k]) => k !== 'anthropicKey')));
     queueSync();

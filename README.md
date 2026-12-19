@@ -13,7 +13,7 @@ The **Show** workspace (key `1`, opens first) puts it together: a **Library** on
 
 **Download:** https://sway707.github.io/deepam-suite-downloads/ (installers, a how-to guide for every screen, and the version history).
 
-**Version numbers.** The major version counts the rounds of changes asked for so far; the current version is **17.4.1**. The list of changes lives in `src/shared/changelog.js`. The app shows it under *Settings → About → Version history*, and the download page shows it too.
+**Version numbers.** The major version counts the rounds of changes asked for so far; the current version is **18.0.0**. The list of changes lives in `src/shared/changelog.js`. The app shows it under *Settings → About → Version history*, and the download page shows it too.
 
 Also included: Bible reader with Malayalam (1910) and KJV in parallel, import of any other Bible version (JSON, Zefania or OSIS XML, or a text/CSV/TSV table) from Settings → Bible versions or the Bible page, Greek/Hebrew lexicon (Strong's) with spoken detection ("ഗ്രീക്കിൽ അഗാപ്പെ…"), service plans, a stage display, an OBS lower-third, a phone remote, and live captions.
 
@@ -77,6 +77,7 @@ To sign properly, set `CSC_LINK`/`CSC_KEY_PASSWORD` (and Apple notarization vari
 | Enter | Show selected item |
 | B or . | Black screen |
 | L | Logo |
+| A | Annotate on the live verse or slide (pen, highlighter, note, eraser) |
 | Esc or F2 | Clear the slide (Next carries on from where you were) |
 | F1 | Clear the background |
 | F3 | Turn off all overlays |
@@ -87,6 +88,8 @@ To sign properly, set `CSC_LINK`/`CSC_KEY_PASSWORD` (and Apple notarization vari
 | 1–9 | Switch module |
 
 **Other tools during a service**
+- **📑 Verse list** (Show → library → 📑 Verse list, or **📑 Verses** in Simple mode): a set list of verses for the sermon. Make a named list, add verses by typing a reference in English or Malayalam (`John 3:16`, `Psalm 23:1-4`, `യോഹന്നാൻ 14:1`) and pressing Enter, or from the Bible page with **📑 Verse list**. Reorder or remove verses, click one to show it, and **Prev / Next** move through the list in order. Lists sync between computers and are kept in backups.
+- **✎ Annotate** (above the layer buttons, key **A**, also in Simple mode): draw directly on the Live screen with a pen, a wide highlighter or a text note; erase a mark, undo or clear. Marks go to the projector, preview and OBS output with the slide, and clear when the next slide goes live.
 - **📣 Alert** (next to *Stage display*): a nursery call (“Parent of child no. 23, please come to the nursery”), a car number or any message across the screens, in English or Malayalam; it hides itself after 15 s, 30 s or a minute. The phone remote can send alerts too.
 - **⏵ Auto** above a song or slides: moves to the next slide every few seconds, and can loop (announcements before the service). Clearing the screen stops it.
 - **Songs → 📊 Usage**: each song shown is counted once a day; pick dates and save a spreadsheet (CSV) for the CCLI copy report.
@@ -96,10 +99,13 @@ To sign properly, set `CSC_LINK`/`CSC_KEY_PASSWORD` (and Apple notarization vari
 
 The **Design** view (✦) changes how the screen looks.
 
-- **Templates**: 42 church looks (Worship, Scripture, Seasons such as Christmas, Lent and Easter, Occasions such as weddings, baptisms and funerals, Kerala, Streaming, Minimal), 20 overlays (speaker names, Malayalam and English tickers, offering QR/UPI codes, bank details, LIVE badge, follow us, logos, clocks, countdowns) and 23 ready slide sets (welcome, announcements, offering, communion, baptism, Christmas, Easter, and Malayalam sets such as സ്വാഗതം, സ്തോത്രകാഴ്ച, തിരുവത്താഴം, ആശീർവാദം). Preview them with a song, an English or Malayalam verse, or a slide.
+- **Templates**: 53 church looks, including 8 **Motion** looks made for a big screen (Aurora Worship, Golden Rays, Bokeh Praise, Starlight Dust, Ocean Waves Live, Light Sweep, Sunrise Glory, Pentecost Flames) and 3 new Bible looks (Proclaimer, Bold Word, Open Pulpit); also Worship, Scripture, Seasons such as Christmas, Lent and Easter, Occasions such as weddings, baptisms and funerals, Kerala, Streaming and Minimal. Plus 20 overlays (speaker names, Malayalam and English tickers, offering QR/UPI codes, bank details, LIVE badge, follow us, logos, clocks, countdowns) and 23 ready slide sets (welcome, announcements, offering, communion, baptism, Christmas, Easter, and Malayalam sets such as സ്വാഗതം, സ്തോത്രകാഴ്ച, തിരുവത്താഴം, ആശീർവാദം). Preview them with a song, an English or Malayalam verse, or a slide.
 - **Designer**: drag the dashed box to place the words anywhere and drag its corners to resize. Drag any overlay or logo to any spot, and drag its corner to make it bigger. Positions snap to the edges, quarters and centre; hold Shift to place freely. The inspector on the right covers:
-  - Background: colour, gradient with three colours and an angle, radial glow, picture or video, slow movement, blur, brightness, saturation, tint, patterns (light rays, glow, bokeh, cross, dots, grid, lines, waves, stars) and vignette.
-  - Text: separate English and Malayalam fonts (12 new ones, including Gayathri, Chilanka, Baloo Chettan and Anek Malayalam), weight, italic, size range, line and letter spacing, alignment, shadow strength and colour, and outline.
+  - Background: colour, gradient with three colours and an angle, radial glow, picture or video, blur, brightness, saturation, tint, patterns (light rays, glow, bokeh, cross, dots, grid, lines, waves, stars), vignette, and **motion graphics**: Drift, Aurora, Turning light rays, Bokeh lights, Floating dust, Slow waves and Light sweep, with speed, strength and light colour. Motion is CSS-only (no video files), stays still in thumbnails and in Smooth mode, and is made for projector contrast (dark grounds, soft movement, bright large words).
+  - Text: separate English and Malayalam fonts (including Gayathri, Chilanka, Baloo Chettan and Anek Malayalam), weight, italic, line and letter spacing, alignment, shadow strength and colour, and outline.
+  - **Primary lyrics / verses**: the largest size and the smallest size slide words shrink to.
+  - **Secondary lyrics & second language**: size of the second language (30–140% of the main words), its own colour, weight, italic, opacity and space above it. It applies to song translations, Manglish and the second Bible version (English under Malayalam, or Malayalam under English). Both fit the screen together.
+  - **Bible passages**: reference above or below, its size and a badge style (plain, pill, accent bar, underline); projected verses always carry English and Malayalam together (the other built-in Bible goes underneath when no second version is chosen) and show both references, e.g. “John 3:16 KJV · യോഹന്നാൻ 3:16”.
   - A frosted panel behind the words, a separate look for Bible passages, and the livestream lower third.
 - A look can be used for everything, for songs only, or for Bible passages only. Save your own in **My looks**. Turn on *Update the screen while I edit* to see changes live.
 
@@ -107,7 +113,7 @@ The **Design** view (✦) changes how the screen looks.
 
 **Settings → Appearance of this app** changes only the operator's window. Pick one of 9 themes: Sanctuary (default), Daylight, Kasavu, High contrast, Midnight and Evergreen, or the looks of earlier versions (Glass v6–v10, Workspace v3–v5, Original v1–v2). Each theme brings its own layout and design; press *Colours only* on a theme to take just its colours. The menu layout can be Guided, Top bar, Icons only or Classic. Drag the edge of any column (the menu, the preview/live column, the divider between a list and its editor) to resize it; double-click the edge to reset it. You can also set the accent colour, wallpaper, frosted-glass panels and how see-through they are, size of everything (80–130%), corner roundness, comfortable or compact spacing, the menu bar on the left or right, and the preview/live panel's side and width.
 
-**Simple / Accessible mode** (Settings → Simple mode & readable text): hides the other screens and the library and keeps only the Show screen with two large Previous and Next buttons. It also has quick buttons for **📖 Bible** (find a verse by reference or words and show it), **◧ Overlays** (show or hide each overlay and live captions; the Captions button turns live captions on by itself), **■ Black**, **◆ Logo**, **▭ Clear words**, **✕ Clear all** and **📣 Alert**. The panel shows only the live preview and these buttons, so everything fits on a small screen without scrolling. Use the run sheet and cue list to pick what to show. A small *Exit simple mode* button in the corner returns to the full controls. The same card has a **Never shrink slide text below a set size** toggle with a size from 40 to 120 px; long lines wrap instead of getting smaller. Both have an on/off switch.
+**Simple / Accessible mode** (Settings → Simple mode & readable text): hides the other screens and the library and keeps only the Show screen with two large Previous and Next buttons. It also has quick buttons for **📖 Bible** (find a verse by reference or words and show it), **◧ Overlays** (show or hide each overlay and live captions; the Captions button turns live captions on by itself), **■ Black**, **◆ Logo**, **▭ Clear words**, **✕ Clear all**, **📣 Alert**, **📑 Verses** (pick a verse from a verse list; Prev / Next move through the list) and **✎ Annotate** (draw or highlight on the live verse). The panel shows only the live preview and these buttons, so everything fits on a small screen without scrolling. Use the run sheet and cue list to pick what to show. A small *Exit simple mode* button in the corner returns to the full controls. The same card has a **Never shrink slide text below a set size** toggle with a size from 40 to 120 px; long lines wrap instead of getting smaller. Both have an on/off switch.
 
 ## Live Beam testing
 

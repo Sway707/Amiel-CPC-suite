@@ -1,6 +1,6 @@
 // Design: the look of the screen. Pick a church template, then change anything — background, text,
 // where the words sit — and drag overlays, logos and the text area to where you want them.
-import { fullTheme, FONT_STACKS, ML_FONTS, EN_FONTS, BG_PATTERNS, OVERLAY_POSITIONS, OVERLAY_STYLES, POSITION_XY } from '../../../shared/render.js';
+import { fullTheme, FONT_STACKS, ML_FONTS, EN_FONTS, BG_PATTERNS, OVERLAY_POSITIONS, OVERLAY_STYLES, POSITION_XY, MOTION_STYLES, motionStyleOf } from '../../../shared/render.js';
 import { LOOK_TEMPLATES, LOOK_CATEGORIES, OVERLAY_TEMPLATES, OVERLAY_CATEGORIES, SLIDE_TEMPLATES, SLIDE_CATEGORIES } from '../../../shared/templates.js';
 import { uid } from '../../../shared/songs.js';
 import { mediaKind, mediaTitle } from '../audio.js';
@@ -10,10 +10,12 @@ export const id = 'design';
 export const icon = '✦';
 
 const TARGETS = { theme: 'Everything (main look)', songTheme: 'Songs only', scriptureTheme: 'Bible passages only' };
+const ML_JN316 = 'തന്റെ ഏകജാതനായ പുത്രനിൽ വിശ്വസിക്കുന്ന ഏവനും നശിച്ചുപോകാതെ നിത്യജീവൻ പ്രാപിക്കേണ്ടതിന്നു ദൈവം അവനെ നൽകുവാൻ തക്കവണ്ണം ലോകത്തെ സ്നേഹിച്ചു.';
+const EN_JN316 = 'For God so loved the world, that he gave his only begotten Son, that whosoever believeth in him should not perish, but have everlasting life.';
 const SAMPLES = {
-  song: { kind: 'song', label: 'Song', content: { lines: ['യേശുവേ നിൻ സ്നേഹം എത്ര വലിയത്', 'How great is Your love, O Lord'] } },
-  scripture: { kind: 'scripture', label: 'Bible', content: { ref: 'John 3:16', version: 'KJV', verses: [{ v: 16, text: 'For God so loved the world, that he gave his only begotten Son, that whosoever believeth in him should not perish, but have everlasting life.' }] } },
-  ml: { kind: 'scripture', label: 'Malayalam', content: { ref: 'യോഹന്നാൻ 3:16', verses: [{ v: 16, text: 'തന്റെ ഏകജാതനായ പുത്രനിൽ വിശ്വസിക്കുന്ന ഏവനും നശിച്ചുപോകാതെ നിത്യജീവൻ പ്രാപിക്കേണ്ടതിന്നു ദൈവം അവനെ നല്കുവാൻ തക്കവണ്ണം ലോകത്തെ സ്നേഹിച്ചു.' }] } },
+  song: { kind: 'song', label: 'Song', content: { lines: ['യേശുവേ നിൻ സ്നേഹം എത്ര വലിയത്', 'നിന്റെ കൃപ എത്ര മധുരം'], translation: ['How great is Your love, O Lord', 'How sweet is Your grace'] } },
+  scripture: { kind: 'scripture', label: 'Bible', content: { ref: 'John 3:16', refAlt: 'യോഹന്നാൻ 3:16', version: 'KJV', verses: [{ v: 16, text: EN_JN316 }], parallel: [{ v: 16, text: ML_JN316 }] } },
+  ml: { kind: 'scripture', label: 'Malayalam', content: { ref: 'യോഹന്നാൻ 3:16', refAlt: 'John 3:16', version: 'സത്യവേദപുസ്തകം', verses: [{ v: 16, text: ML_JN316 }], parallel: [{ v: 16, text: EN_JN316 }] } },
   slide: { kind: 'slide', label: 'Slide', content: { type: 'title', title: 'Welcome · സ്വാഗതം', subtitle: 'We are glad you are here' } },
 };
 const BOX_PRESETS = { Full: { x: 0, y: 0, w: 100, h: 100 }, 'Lower third': { x: 4, y: 60, w: 92, h: 38 }, 'Top half': { x: 0, y: 0, w: 100, h: 55 }, 'Left side': { x: 0, y: 0, w: 58, h: 100 }, 'Right side': { x: 42, y: 0, w: 58, h: 100 }, 'Centre card': { x: 12, y: 14, w: 76, h: 72 } };
@@ -378,7 +380,12 @@ function lookInspector() {
     bgType === 'image' || bgType === 'video' ? media : h('div', { class: 'row' }, field('Colour 1', color(th.bg.color, (v) => setBg({ color: v }))), bgType !== 'color' ? field('Colour 2', color(th.bg.color2, (v) => setBg({ color2: v }))) : null,
       bgType !== 'color' ? field('Colour 3', h('div', { class: 'row tight' }, color(th.bg.color3 || '#000000', (v) => setBg({ color3: v })), th.bg.color3 ? h('button', { class: 'small ghost', title: 'No third colour', onclick: () => { setBg({ color3: '' }); drawInspector(); } }, '✕') : null)) : null),
     bgType === 'gradient' ? field('Direction', range(0, 360, 5, th.bg.angle, (v) => setBg({ angle: v }), (v) => `${v}°`)) : null,
-    bgType === 'gradient' || bgType === 'radial' ? check('Slow movement', th.bg.motion, (v) => setBg({ motion: v })) : null,
+    bgType !== 'image' && bgType !== 'video' ? h('div', {},
+      field('Motion graphics', segBtns(MOTION_STYLES, motionStyleOf(th.bg), (v) => { setBg({ motion: v !== 'none', motionStyle: v }); drawInspector(); }), 'Moving light effects drawn by the projector itself. Keep the background dark and the words bright for a big screen.'),
+      motionStyleOf(th.bg) !== 'none' ? h('div', { class: 'row' },
+        field('Speed', range(0.4, 2.5, 0.1, th.bg.motionSpeed ?? 1, (v) => setBg({ motionSpeed: v }), (v) => `${v.toFixed(1)}×`)),
+        field('Strength', range(0.1, 1, 0.05, th.bg.motionIntensity ?? 0.6, (v) => setBg({ motionIntensity: v }), (v) => `${Math.round(v * 100)}%`))) : null,
+      motionStyleOf(th.bg) !== 'none' ? field('Light colour', h('div', { class: 'row tight' }, color(th.bg.motionColor || th.accent || '#ffffff', (v) => setBg({ motionColor: v })), th.bg.motionColor ? h('button', { class: 'small ghost', title: 'Use the look’s accent colour', onclick: () => { setBg({ motionColor: '' }); drawInspector(); } }, 'Match accent') : h('span', { class: 'dim small' }, 'using accent colour'))) : null) : null,
     bgType === 'image' || bgType === 'video' ? h('div', {},
       field('Darken', range(0, 0.9, 0.05, th.bg.dim, (v) => setBg({ dim: v }), (v) => `${Math.round(v * 100)}%`)),
       field('Blur', range(0, 30, 1, th.bg.blur, (v) => setBg({ blur: v }), (v) => `${v}px`)),
@@ -393,8 +400,9 @@ function lookInspector() {
   insp.append(section('Text', true,
     h('div', { class: 'row' }, field('English font', sel(fontOpts([...EN_FONTS, ...ML_FONTS]), th.fontFamily, (v) => set({ fontFamily: v }))), field('Malayalam font', sel(fontOpts(ML_FONTS), th.mlFontFamily, (v) => set({ mlFontFamily: v })))),
     h('div', { class: 'row' }, field('Weight', sel({ 300: 'Light', 400: 'Regular', 500: 'Medium', 600: 'Semi-bold', 700: 'Bold', 800: 'Extra bold' }, String(th.fontWeight), (v) => set({ fontWeight: +v }))), field('Colour', color(th.color, (v) => set({ color: v }))), field('Accent', color(th.accent, (v) => set({ accent: v })), 'references, titles')),
-    field('Largest size', range(30, 160, 2, th.maxFontSize, (v) => set({ maxFontSize: v }), (v) => `${v}px`), 'long passages shrink to fit, down to the smallest size'),
-    field('Smallest size', range(16, 80, 2, th.minFontSize, (v) => set({ minFontSize: v }), (v) => `${v}px`)),
+    h('h3', { style: { margin: '10px 0 2px' } }, 'Primary lyrics / verses'),
+    field('Primary text — largest size', range(30, 160, 2, th.maxFontSize, (v) => set({ maxFontSize: v }), (v) => `${v}px`), 'short lines use this size; long passages shrink to fit, down to the smallest size'),
+    field('Primary text — smallest size', range(16, 80, 2, th.minFontSize, (v) => set({ minFontSize: v }), (v) => `${v}px`)),
     field('Line spacing', range(0.9, 2, 0.02, th.lineHeight, (v) => set({ lineHeight: v }), (v) => v.toFixed(2))),
     field('Letter spacing (English)', range(-4, 20, 1, th.letterSpacing, (v) => set({ letterSpacing: v }))),
     h('div', { class: 'row' }, field('Align', segBtns({ left: '⇤', center: '↔', right: '⇥' }, th.align, (v) => set({ align: v }))), field('Vertical', segBtns({ top: '⤒', center: '↕', bottom: '⤓' }, th.valign, (v) => set({ valign: v })))),
@@ -412,10 +420,22 @@ function lookInspector() {
       h('div', { class: 'row' }, field('Panel colour', color(th.panel.color, (v) => setPanel({ color: v }))), field('See-through', range(0, 1, 0.05, th.panel.opacity, (v) => setPanel({ opacity: v }), (v) => `${Math.round(v * 100)}%`))),
       h('div', { class: 'row' }, field('Frost (blur)', range(0, 40, 1, th.panel.blur, (v) => setPanel({ blur: v }), (v) => `${v}px`)), field('Corners', range(0, 60, 2, th.panel.radius, (v) => setPanel({ radius: v }), (v) => `${v}px`)))) : null));
 
+  // second language: song translation / Manglish and the second Bible version
+  insp.append(section('Secondary lyrics & second language', true,
+    h('div', { class: 'dim small', style: { marginBottom: '4px' } }, 'The second language under the main words: the song translation or Manglish, and the second Bible version (English under Malayalam, or Malayalam under English).'),
+    field('Secondary text size', range(30, 140, 2, th.secondaryScale ?? 78, (v) => set({ secondaryScale: v }), (v) => `${v}% of primary`), 'size compared with the primary lyrics; both still shrink together to fit the screen'),
+    h('div', { class: 'row' },
+      field('Weight', sel({ 0: 'Same as primary', 300: 'Light', 400: 'Regular', 500: 'Medium', 600: 'Semi-bold', 700: 'Bold', 800: 'Extra bold' }, String(th.secondaryWeight || 0), (v) => set({ secondaryWeight: +v }))),
+      field('Colour', h('div', { class: 'row tight' }, color(th.secondaryColor || th.color || '#ffffff', (v) => set({ secondaryColor: v })), th.secondaryColor ? h('button', { class: 'small ghost', title: 'Use the primary text colour', onclick: () => { set({ secondaryColor: '' }); drawInspector(); } }, 'Match primary') : h('span', { class: 'dim small' }, 'same as primary')))),
+    field('Opacity', range(0.2, 1, 0.05, th.secondaryOpacity ?? 0.92, (v) => set({ secondaryOpacity: v }), (v) => `${Math.round(v * 100)}%`)),
+    field('Space above the second language', range(0, 2, 0.05, th.secondaryGap ?? 0.55, (v) => set({ secondaryGap: v }), (v) => `${v.toFixed(2)} em`)),
+    check('Italic second language', th.secondaryItalic, (v) => { set({ secondaryItalic: v }); drawInspector(); })));
+
   // scripture
-  insp.append(section('Bible passages', false,
-    h('div', { class: 'row' }, field('Reference', segBtns({ top: 'Above', bottom: 'Below' }, th.refPosition, (v) => set({ refPosition: v }))), field('Reference size', range(20, 90, 2, th.refSize, (v) => set({ refSize: v }), (v) => `${v}px`))),
-    check('Show the second Bible version too', th.showParallel, (v) => set({ showParallel: v }))));
+  insp.append(section('Bible passages', true,
+    h('div', { class: 'row' }, field('Reference', segBtns({ top: 'Above', bottom: 'Below' }, th.refPosition, (v) => { set({ refPosition: v }); drawInspector(); })), field('Reference size', range(20, 90, 2, th.refSize, (v) => set({ refSize: v }), (v) => `${v}px`))),
+    field('Reference style', segBtns({ plain: 'Plain', pill: 'Pill', bar: 'Accent bar', underline: 'Underline' }, th.refStyle || 'plain', (v) => { set({ refStyle: v }); drawInspector(); })),
+    check('Show the second Bible version too (English + Malayalam)', th.showParallel, (v) => set({ showParallel: v }))));
   insp.append(section('Livestream lower third (OBS)', false, field('Box colour (CSS)', h('input', { type: 'text', value: th.lowerThirdBg, onchange: (e) => set({ lowerThirdBg: e.target.value }) }))));
 }
 

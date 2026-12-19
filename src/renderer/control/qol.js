@@ -118,7 +118,7 @@ function openIn(it, live) { ctx.show('show'); ctx.emit('open-item', { it, live }
 
 // ------------------------------------------------------------------ shortcuts
 const KEYS = [
-  ['Running the service', [['→  Space  PageDown', 'Next slide'], ['←  PageUp', 'Previous slide'], ['Enter', 'Put the preview on the screen'], ['B', 'Black screen'], ['L', 'Logo'], ['Esc', 'Clear the words'], ['Shift Esc', 'Clear everything']]],
+  ['Running the service', [['→  Space  PageDown', 'Next slide'], ['←  PageUp', 'Previous slide'], ['Enter', 'Put the preview on the screen'], ['B', 'Black screen'], ['L', 'Logo'], ['A', 'Annotate on the live verse or slide'], ['Esc', 'Clear the words'], ['Shift Esc', 'Clear everything']]],
   ['Jump in the song on screen', [['C', 'Chorus'], ['V', 'Next verse'], ['P', 'Pre-chorus'], ['Shift B', 'Bridge'], ['T', 'Tag'], ['E', 'Ending'], ['I', 'Intro']]],
   ['Layers', [['F1', 'Clear the background'], ['F2', 'Clear the words'], ['F3', 'Turn overlays off'], ['F4', 'Stop the audio']]],
   ['Finding things', [['Ctrl/⌘ K', 'Quick search: songs, verses, screens, actions'], ['Ctrl/⌘ F', 'Search the library'], ['1 – 9', 'Switch screens'], ['Ctrl Space', 'Manglish → മലയാളം in reference boxes'], ['?', 'This list']]],

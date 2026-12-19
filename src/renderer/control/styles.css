@@ -52,8 +52,8 @@ body.simple-mode #monitors{padding-bottom:54px}
 body.simple-mode #monitors > .mon-block:first-child{display:none}
 body.simple-mode .live-list{max-height:84px}
 .simple-extra{display:none}
-body.simple-mode .simple-extra{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:6px 0 2px}
-body.simple-mode .simple-extra button{min-height:46px;font-size:15px;font-weight:600;border-radius:12px;padding:6px 6px}
+body.simple-mode .simple-extra{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;padding:6px 0 2px}
+body.simple-mode .simple-extra button{min-height:46px;font-size:14px;font-weight:600;border-radius:12px;padding:6px 4px;overflow:hidden;text-overflow:ellipsis}
 body.simple-mode .cue{padding-top:12px;padding-bottom:12px}
 body.simple-mode .cue-words,body.simple-mode .cue-no{font-size:17px}
 body.simple-mode .rs-card{width:170px;min-height:70px}
@@ -712,3 +712,35 @@ body.resizing iframe,body.resizing webview{pointer-events:none}
 @keyframes deepam-indet{from{transform:translateX(-100%)}to{transform:translateX(300%)}}
 
 .song-no{flex:none;min-width:2.4em;margin-right:8px;padding:1px 6px;border-radius:6px;background:var(--badge-bg,#2a2738);color:var(--badge-ink,#cfc8e0);font-size:11.5px;font-variant-numeric:tabular-nums;text-align:center;align-self:center}
+
+/* ===================== Annotate on the verse ===================== */
+.annot-bar{display:flex;flex-direction:column;gap:6px;margin-top:8px}
+.annot-bar>#annotToggle{align-self:flex-start}
+.annot-tools{display:none;flex-wrap:wrap;align-items:center;gap:5px}
+.annot-bar.on .annot-tools{display:flex}
+.annot-tools button{padding:4px 8px;font-size:12px}
+.annot-tools button.on{background:color-mix(in srgb,var(--accent) 22%,transparent);border-color:var(--accent);color:var(--ink)}
+.annot-colors{display:inline-flex;gap:4px;align-items:center}
+.annot-colors .swatch.on{outline:2px solid #fff;outline-offset:1px}
+.annot-tools input[type=range]{width:84px;flex:none}
+.annot-pad{display:none;position:absolute;inset:0;z-index:6;cursor:crosshair;touch-action:none;background:rgba(0,0,0,.01)}
+body.annotating .annot-pad{display:block}
+.annot-pad .annot-layer{width:100%;height:100%;display:block}
+body.annotating #lvMon{outline:2px solid var(--accent);outline-offset:1px}
+body.simple-mode .annot-bar{display:none}
+body.simple-mode.annotating .annot-bar{display:flex;position:fixed;right:12px;bottom:58px;width:calc(var(--mon-w,400px) - 24px);z-index:70;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:8px;box-shadow:0 10px 30px rgba(0,0,0,.5)}
+body.simple-mode.annotating .annot-bar>#annotToggle{align-self:flex-end}
+body.simple-mode.annotating .annot-hint{display:none}
+
+/* ===================== Verse lists (set lists for the sermon) ===================== */
+.vs-row{padding:6px 8px;border-radius:8px;border:1px solid transparent}
+.vs-row:hover{background:var(--hover,#1a1828);border-color:var(--line)}
+.vs-pick{cursor:pointer;min-width:0}
+.vs-row .muted{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.vs-edit{display:flex;align-items:center;gap:8px;padding:7px 14px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.vs-edit input[type=text],.vs-edit input[type=search]{width:auto;flex:1 1 220px}
+.vs-row-main{display:flex;align-items:center;gap:8px;padding:8px 14px;border-bottom:1px solid var(--line)}
+.vs-row-main:hover{background:var(--hover,#1a1828)}
+.dz-insp .seg{flex-wrap:wrap;border-radius:10px}
+.dz-insp .seg button{flex:1 1 auto;padding:4px 8px}
+.vs-row-main.live{background:linear-gradient(90deg,color-mix(in srgb,var(--accent) 16%,transparent),color-mix(in srgb,var(--accent) 4%,transparent));box-shadow:inset 3px 0 0 var(--accent)}

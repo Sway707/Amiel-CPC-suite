@@ -25,6 +25,7 @@ contextBridge.exposeInMainWorld('deepam', {
   online: { search: invoke('online:search'), fetch: invoke('online:fetch'), browser: invoke('web:open'), onLyrics: on('web:lyrics') },
   presentations: { list: invoke('presentations:list'), save: invoke('presentations:save'), delete: invoke('presentations:delete') },
   services: { list: invoke('services:list'), save: invoke('services:save'), delete: invoke('services:delete') },
+  verseSets: { list: invoke('verseSets:list'), save: invoke('verseSets:save'), delete: invoke('verseSets:delete') },
   media: { add: invoke('media:add'), addPaths: invoke('media:addPaths'), list: invoke('media:list'), delete: invoke('media:delete') },
   overlays: { list: invoke('overlays:list'), save: invoke('overlays:save'), delete: invoke('overlays:delete') },
   looks: { list: invoke('looks:list'), save: invoke('looks:save'), delete: invoke('looks:delete') },
