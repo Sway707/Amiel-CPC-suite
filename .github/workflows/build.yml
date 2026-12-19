@@ -11,42 +11,107 @@ on:
 # DOWNLOADS_TOKEN: a fine-grained token with "Contents: read and write" and
 # "Pages: read and write" on that repo. Without the secret (e.g. a fork), installers are
 # kept as run artifacts for 3 days instead.
+#
+# How it keeps going when one step fails:
+# - prepare never deletes an existing release. When the workflow is run again, it reuses the
+#   release and its files (uploads overwrite them).
+# - build uploads the installers to the release with retries AND always keeps them as run
+#   artifacts.
+# - publish runs even when prepare or build had a failure. It fills in any installer missing
+#   from the release (from this run's artifacts), updates the download page, and marks the
+#   release as the latest. Each of these is tried on its own (with retries): a failure in one
+#   does not stop the others. Only at the end does the job turn red, with a list of what
+#   failed.
 env:
   DL_REPO: Sway707/deepam-suite-downloads
+
+# One run at a time, so an older run can never overwrite a newer download page.
+concurrency:
+  group: build-installers
+  cancel-in-progress: false
 
 jobs:
   # Make an empty release for this version, marked "pre-release" so the download page keeps
   # serving the previous version until every installer has been uploaded.
   prepare:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     outputs:
       publish: ${{ steps.tok.outputs.ok }}
-      tag: ${{ steps.rel.outputs.tag }}
+      tag: ${{ steps.ver.outputs.tag }}
+      ready: ${{ steps.rel.outputs.ready }}
     env:
       GH_TOKEN: ${{ secrets.DOWNLOADS_TOKEN }}
     steps:
-      - name: Check for the token
-        id: tok
-        run: |
-          if [ -n "$GH_TOKEN" ] && [ "${{ github.event_name }}" != "pull_request" ]; then echo "ok=true" >> "$GITHUB_OUTPUT"; else echo "No DOWNLOADS_TOKEN secret: installers will be kept as run artifacts"; echo "ok=false" >> "$GITHUB_OUTPUT"; fi
       - uses: actions/checkout@v4
-        if: steps.tok.outputs.ok == 'true'
-      - name: Create the release (pre-release until the installers are in)
-        id: rel
-        if: steps.tok.outputs.ok == 'true'
+
+      - name: Find the version and the release tag
+        id: ver
         run: |
           VERSION=$(node -p "require('./package.json').version")
           TAG="v${VERSION}"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
           echo "tag=$TAG" >> "$GITHUB_OUTPUT"
-          # release notes come from the shared changelog
-          node --input-type=module -e "import('./src/shared/changelog.js').then(({CHANGELOG})=>{const c=CHANGELOG.find(x=>x.version==='${VERSION}');console.log(c?c.title+'\\n\\n'+c.notes.map(n=>'- '+n).join('\\n'):'Deepam Suite ${VERSION}')})" > notes.md
+          echo "Deepam Suite $VERSION ($TAG)"
+
+      - name: Check for the token
+        id: tok
+        run: |
+          if [ -z "$GH_TOKEN" ] || [ "${{ github.event_name }}" = "pull_request" ]; then
+            echo "::warning::No DOWNLOADS_TOKEN secret: the installers will be kept as run artifacts only, and nothing will be published"
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "ok=true" >> "$GITHUB_OUTPUT"
+          if out=$(gh api "repos/${DL_REPO}" --jq .full_name 2>&1); then
+            echo "Token can reach $out"
+          else
+            echo "::warning::DOWNLOADS_TOKEN cannot reach ${DL_REPO}: $out"
+            echo "The token may have expired, or it may lack 'Contents' and 'Pages' rights on that repo."
+          fi
+
+      - name: Make the release
+        id: rel
+        if: steps.tok.outputs.ok == 'true'
+        run: |
+          TAG="${{ steps.ver.outputs.tag }}"
+          VERSION="${{ steps.ver.outputs.version }}"
+          # Release notes come from the shared changelog.
+          if ! node --input-type=module -e "import('./src/shared/changelog.js').then(({CHANGELOG})=>{const c=CHANGELOG.find(x=>x.version==='${VERSION}');console.log(c?c.title+'\\n\\n'+c.notes.map(n=>'- '+n).join('\\n'):'Deepam Suite ${VERSION}')})" > notes.md; then
+            echo "::warning::Could not read the changelog; using a simple title"
+            echo "Deepam Suite ${VERSION}" > notes.md
+          fi
           printf '\n\nDownload page: https://sway707.github.io/deepam-suite-downloads/\n' >> notes.md
-          # a failed earlier attempt can leave a half-made release behind
-          gh release delete "$TAG" --repo "$DL_REPO" --yes --cleanup-tag >/dev/null 2>&1 || true
-          gh release create "$TAG" --target main --repo "$DL_REPO" --title "Deepam Suite $VERSION" --notes-file notes.md --prerelease --latest=false
+
+          ok=0
+          for try in 1 2 3; do
+            # Keep a release that is already there, together with any installers already uploaded.
+            if gh release view "$TAG" --repo "$DL_REPO" >/dev/null 2>&1; then
+              echo "Release $TAG already exists; reusing it"
+              gh release edit "$TAG" --repo "$DL_REPO" --title "Deepam Suite $VERSION" --notes-file notes.md >/dev/null 2>&1 || true
+              ok=1
+              break
+            fi
+            if out=$(gh release create "$TAG" --target main --repo "$DL_REPO" --title "Deepam Suite $VERSION" --notes-file notes.md --prerelease --latest=false 2>&1); then
+              echo "$out"
+              ok=1
+              break
+            fi
+            echo "::warning::gh release create failed (try $try): $out"
+            sleep 10
+          done
+          if [ "$ok" != 1 ]; then
+            echo "::error::Could not create or open release $TAG on $DL_REPO. Check that DOWNLOADS_TOKEN is valid and has 'Contents: read and write' on that repo."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            exit 1
+          fi
+          echo "ready=true" >> "$GITHUB_OUTPUT"
 
   build:
     needs: prepare
+    # Also run when prepare failed after finding the tag (the installers still get built and kept).
+    if: ${{ always() && needs.prepare.outputs.tag != '' }}
+    timeout-minutes: 120
     strategy:
       fail-fast: false
       matrix:
@@ -78,60 +143,220 @@ jobs:
       - name: Name the files so the download page's links never change
         shell: bash
         run: |
-          mkdir out
+          mkdir -p out
           for f in dist/Deepam-Suite-Setup-*.exe; do [ -e "$f" ] && cp "$f" out/Deepam-Suite-Windows.exe; done
           for f in dist/Deepam-Suite-*-arm64.dmg; do [ -e "$f" ] && cp "$f" out/Deepam-Suite-Mac-Apple-Silicon.dmg; done
           for f in dist/Deepam-Suite-*-x64.dmg; do [ -e "$f" ] && cp "$f" out/Deepam-Suite-Mac-Intel.dmg; done
           ls -la out
           [ -n "$(ls out)" ]
       - name: Upload to the release
-        if: needs.prepare.outputs.publish == 'true'
+        if: ${{ needs.prepare.outputs.ready == 'true' }}
         shell: bash
         env:
           GH_TOKEN: ${{ secrets.DOWNLOADS_TOKEN }}
         run: |
+          TAG="${{ needs.prepare.outputs.tag }}"
+          failed=0
           for f in out/*; do
-            for try in 1 2 3; do gh release upload "${{ needs.prepare.outputs.tag }}" "$f" --clobber --repo "$DL_REPO" && break; echo "retrying $f"; sleep 15; done
+            ok=0
+            for try in 1 2 3 4; do
+              if gh release upload "$TAG" "$f" --clobber --repo "$DL_REPO"; then
+                ok=1
+                break
+              fi
+              echo "::warning::Upload of $f failed (try $try); retrying"
+              sleep $((try * 10))
+            done
+            if [ "$ok" != 1 ]; then
+              echo "::error::Could not upload $f to release $TAG"
+              failed=1
+            fi
           done
-      - uses: actions/upload-artifact@v4
-        if: needs.prepare.outputs.publish != 'true'
+          exit "$failed"
+      # Always keep a copy in the run: the publish job uses it to fill in anything the upload missed.
+      - name: Keep the installers with the run
+        if: always()
+        uses: actions/upload-artifact@v4
         with:
           name: deepam-suite-${{ matrix.os }}
           path: out/*
-          if-no-files-found: error
+          if-no-files-found: warn
           compression-level: 0
           retention-days: 3
 
   # Once every installer is in: update the download page and make this the latest release.
+  # Runs even if prepare or build failed, and each step is tried on its own.
   publish:
     needs: [prepare, build]
-    if: needs.prepare.outputs.publish == 'true'
+    if: ${{ always() && needs.prepare.outputs.publish == 'true' && needs.prepare.outputs.tag != '' }}
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     env:
       GH_TOKEN: ${{ secrets.DOWNLOADS_TOKEN }}
       TAG: ${{ needs.prepare.outputs.tag }}
+      DL_REPO: Sway707/deepam-suite-downloads
     steps:
       - uses: actions/checkout@v4
-      - name: Check all three installers are in the release
+
+      - name: Get the installers built in this run
+        id: art
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+          merge-multiple: true
+
+      - name: Fill in any installer missing from the release
+        id: assets
         run: |
-          have=$(gh release view "$TAG" --repo "$DL_REPO" --json assets --jq '.assets[].name' | sort | tr '\n' ' ')
-          echo "Release $TAG has: $have"
-          for f in Deepam-Suite-Windows.exe Deepam-Suite-Mac-Apple-Silicon.dmg Deepam-Suite-Mac-Intel.dmg; do
-            echo "$have" | grep -q "$f" || { echo "::error::$f is missing from $TAG"; exit 1; }
+          ready=false
+          ASSETS="Deepam-Suite-Windows.exe Deepam-Suite-Mac-Apple-Silicon.dmg Deepam-Suite-Mac-Intel.dmg"
+
+          # Wait a little for the release to be readable (the build may just have finished).
+          listed=0
+          for try in 1 2 3 4 5 6; do
+            if gh release view "$TAG" --repo "$DL_REPO" --json assets --jq '.assets[].name' > have.txt 2> err.txt; then
+              listed=1
+              break
+            fi
+            echo "::warning::Cannot read release $TAG yet (try $try): $(cat err.txt)"
+            sleep 10
           done
+          if [ "$listed" != 1 ]; then
+            echo "::error::Release $TAG is not on $DL_REPO (was it created? see the 'Make the release' step in the prepare job)"
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "Release $TAG has: $(tr '\n' ' ' < have.txt)"
+
+          for f in $ASSETS; do
+            if grep -qxF "$f" have.txt; then
+              echo "OK  $f is in the release"
+              continue
+            fi
+            src=$(find artifacts -type f -name "$f" 2>/dev/null | head -n 1)
+            if [ -z "$src" ]; then
+              echo "::warning::$f is not in the release, and no copy of it was built in this run"
+              continue
+            fi
+            echo "$f is missing from the release; uploading the copy built in this run ($src)"
+            for try in 1 2 3; do
+              if gh release upload "$TAG" "$src" --clobber --repo "$DL_REPO"; then
+                echo "Uploaded $f"
+                break
+              fi
+              echo "::warning::Upload of $f failed (try $try); retrying"
+              sleep 15
+            done
+          done
+
+          gh release view "$TAG" --repo "$DL_REPO" --json assets --jq '.assets[].name' > have.txt 2>/dev/null || true
+          missing=""
+          for f in $ASSETS; do
+            grep -qxF "$f" have.txt || missing="$missing $f"
+          done
+          if [ -z "$missing" ]; then
+            echo "All three installers are in release $TAG"
+            ready=true
+          else
+            echo "::error::Release $TAG is still missing:$missing. The download page and the latest release were not changed."
+          fi
+          echo "ready=$ready" >> "$GITHUB_OUTPUT"
+
       - name: Update the download page
+        id: page
+        if: ${{ always() && steps.assets.outputs.ready == 'true' }}
+        continue-on-error: true
         run: |
-          git clone --depth 1 "https://x-access-token:${GH_TOKEN}@github.com/${DL_REPO}.git" pages
+          rm -rf pages
+          cloned=0
+          for try in 1 2 3; do
+            if git clone --depth 1 "https://x-access-token:${GH_TOKEN}@github.com/${DL_REPO}.git" pages; then
+              cloned=1
+              break
+            fi
+            echo "::warning::Clone of ${DL_REPO} failed (try $try); retrying"
+            sleep $((try * 10))
+          done
+          if [ "$cloned" != 1 ]; then
+            echo "::error::Could not clone ${DL_REPO}. Check the token's 'Contents: read' right on that repo."
+            exit 1
+          fi
           cp -r site/. pages/
           # the page reads the version history from the same file the app uses
           cp src/shared/changelog.js pages/changelog.js
           cd pages
           git add -A
-          if ! git diff --cached --quiet; then
-            git -c user.name="Deepam Suite" -c user.email="noreply@users.noreply.github.com" commit -m "Update download page"
-            git push origin HEAD:main
+          if git diff --cached --quiet; then
+            echo "Download page is already up to date"
+          else
+            git -c user.name="Deepam Suite" -c user.email="noreply@users.noreply.github.com" commit -m "Update download page to ${TAG#v}"
+            pushed=0
+            for try in 1 2 3; do
+              if git push origin HEAD:main; then
+                pushed=1
+                break
+              fi
+              echo "::warning::Push to ${DL_REPO} failed (try $try); retrying after a pull"
+              git pull --rebase origin main || true
+              sleep $((try * 10))
+            done
+            if [ "$pushed" != 1 ]; then
+              echo "::error::Could not push the download page to ${DL_REPO}. Check the token's 'Contents: write' right on that repo."
+              exit 1
+            fi
+            echo "Download page updated to ${TAG#v}"
           fi
           # turn GitHub Pages on the first time (already on: ignore)
           gh api -X POST "repos/${DL_REPO}/pages" -f "source[branch]=main" -f "source[path]=/" >/dev/null 2>&1 || true
+
       - name: Make it the latest release
-        run: gh release edit "$TAG" --repo "$DL_REPO" --prerelease=false --latest
+        id: latest
+        if: ${{ always() && steps.assets.outputs.ready == 'true' }}
+        continue-on-error: true
+        run: |
+          ok=0
+          for try in 1 2 3; do
+            if gh release edit "$TAG" --repo "$DL_REPO" --prerelease=false --latest; then
+              ok=1
+              break
+            fi
+            echo "::warning::gh release edit failed (try $try); retrying"
+            sleep $((try * 10))
+          done
+          if [ "$ok" != 1 ]; then
+            echo "::error::Could not mark $TAG as the latest release. Check the token's 'Contents: write' right on ${DL_REPO}."
+            exit 1
+          fi
+          echo "$TAG is now the latest release"
+
+      - name: Check the result
+        if: always()
+        run: |
+          ready="${{ steps.assets.outputs.ready }}"
+          page="${{ steps.page.outcome }}"
+          latest="${{ steps.latest.outcome }}"
+          bad=0
+          {
+            echo "### Deepam Suite release ${TAG}"
+            echo ""
+            echo "| Step | Result |"
+            echo "|---|---|"
+            echo "| All three installers in the release | $([ "$ready" = "true" ] && echo "yes" || echo "NO") |"
+            echo "| Download page updated | $page |"
+            echo "| Marked as the latest release | $latest |"
+          } >> "$GITHUB_STEP_SUMMARY"
+          if [ "$ready" != "true" ]; then
+            echo "::error::Stopped: the three installers are not all in release $TAG (see the 'Fill in any installer missing from the release' step). The download page still shows the previous version."
+            bad=1
+          else
+            if [ "$page" != "success" ]; then
+              echo "::error::The download page was not updated (see the 'Update the download page' step above). The latest release was still updated."
+              bad=1
+            fi
+            if [ "$latest" != "success" ]; then
+              echo "::error::Release $TAG was not marked as the latest (see the 'Make it the latest release' step above). The download page was still updated."
+              bad=1
+            fi
+          fi
+          exit "$bad"
