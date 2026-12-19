@@ -41,6 +41,40 @@ test('old-font songs are fixed in the song fields, other songs are not touched',
   assert.equal(looksLikeLegacyTamil('Praise him; praise him, all ye little children'), false);
 });
 
+test('English translation lines that end with a semicolon are never turned into Tamil', () => {
+  // old English translations often end a line with ";" ("Alleluia;", "Holy; holy; holy")
+  for (const ok of [
+    'Alleluia;', 'Hosanna;', 'Holy; holy; holy', 'Yeshua; King of kings', 'Saviour; lead me', 'Peace; be still',
+    'Magnify; exalt Your name', 'observed carefully;', 'As we go, as we go;', 'Alleluia; hallelujah; Amen',
+  ]) {
+    assert.equal(looksLikeLegacyTamil(ok), false, `English must stay English: ${ok}`);
+  }
+  // a real old-font line still converts
+  assert.equal(looksLikeLegacyTamil('my;NyYah'), true);
+});
+
+test('a stray Tamil line inside an English translation is removed, whole Tamil translations and Tamil songs are kept', () => {
+  const s = verseViewSong({
+    name: 'Yesu En Aandavar',
+    lyrics: 'യേശു എൻ ആണ്ടവർ<slide>എൻ ബലം എൻ പാട്ടും',
+    lyrics2: 'Jesus my Lord<br>Alleluia;<slide>You are my strength; my song<br>அல்லேலூயா',
+  });
+  assert.deepEqual(s.translation.v1, ['Jesus my Lord', 'Alleluia;'], 'the English last line stays English');
+  assert.deepEqual(s.translation.v2, ['You are my strength; my song'], 'the stray Tamil line is dropped');
+
+  // already in the library: the startup fix finds it and cleans it
+  const old = { title: 'Old', sections: [{ id: 'v1', type: 'v', lines: ['ഒന്നാം വരി'] }], translation: { v1: ['First line', 'രണ്ടാം വരി', 'அல்லேலூயா'] } };
+  assert.equal(hasLegacyTamilSong(old), true);
+  assert.deepEqual(fixLegacySong(old).translation.v1, ['First line', 'രണ്ടാം വരി']);
+  assert.equal(hasLegacyTamilSong(fixLegacySong(old)), false);
+
+  // a Tamil song keeps its translation, and a translation that is all Tamil is left alone
+  const tamilSong = { sections: [{ id: 'v1', lines: ['ஆண்டவர் எனக்காய்'] }], translation: { v1: ['The Lord is mine', 'அல்லேலூயா'] } };
+  assert.deepEqual(fixLegacySong(tamilSong).translation.v1, ['The Lord is mine', 'அல்லேலூயா']);
+  const allTamil = { sections: [{ id: 'v1', lines: ['ഒന്നാം വരി'] }], translation: { v1: ['அல்லேலூயா', 'ஆமென்'] } };
+  assert.deepEqual(fixLegacySong(allTamil).translation.v1, ['அல்லேலூயா', 'ஆமென்']);
+});
+
 test('VerseVIEW songs in the old Tamil font import as Unicode Tamil', () => {
   const s = verseViewSong({
     name: 'Andavar Enakai',

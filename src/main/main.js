@@ -684,7 +684,7 @@ function addSongs(list) {
   return { added: added.length, skipped, songs: added };
 }
 
-/** Old-font lyrics (for example Tamil songs saved in the Bamini font) that are already in the library become Unicode. */
+/** Old-font lyrics (Tamil songs saved in the Bamini font) that are already in the library become Unicode, and stray Tamil lines are removed from song translations. */
 function fixOldFontSongs() {
   const songs = store.get('songs', []);
   let fixed = 0;

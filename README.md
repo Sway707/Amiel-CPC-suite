@@ -13,7 +13,7 @@ The **Show** workspace (key `1`, opens first) puts it together: a **Library** on
 
 **Download:** https://sway707.github.io/deepam-suite-downloads/ (installers, a how-to guide for every screen, and the version history).
 
-**Version numbers.** The major version counts the rounds of changes asked for so far; the current version is **18.0.0**. The list of changes lives in `src/shared/changelog.js`. The app shows it under *Settings → About → Version history*, and the download page shows it too.
+**Version numbers.** The major version counts the rounds of changes asked for so far; the current version is **18.1.0**. The list of changes lives in `src/shared/changelog.js`. The app shows it under *Settings → About → Version history*, and the download page shows it too.
 
 Also included: Bible reader with Malayalam (1910) and KJV in parallel, import of any other Bible version (JSON, Zefania or OSIS XML, or a text/CSV/TSV table) from Settings → Bible versions or the Bible page, Greek/Hebrew lexicon (Strong's) with spoken detection ("ഗ്രീക്കിൽ അഗാപ്പെ…"), service plans, a stage display, an OBS lower-third, a phone remote, and live captions.
 
@@ -68,7 +68,7 @@ To sign properly, set `CSC_LINK`/`CSC_KEY_PASSWORD` (and Apple notarization vari
 
 - **Live Beam** (key `2`): press **Listen**. Detected verses appear as cards with confidence and type (*direct*, *context*, *keyword*, *semantic*, *lexicon*). Click a card or press **Enter** to show it. Turn on **Auto-beam** to show high-confidence direct references without a click. When singing is heard it suggests the song ("♪ Sounds like …"), checking your own songs (VerseVIEW imports included, Malayalam or Manglish) and the built-in hymn library. If the microphone hears the church speaker from across the room, quiet speech is caught at a lower level and each phrase is lifted to a normal level before recognition. On weak WiFi the cloud engine sends fewer, longer phrases when it answers slowly and tries the cloud again after a short pause.
 - Type a reference in any form in the quick box: `jn 3 16`, `യോഹ 3:16`, `യോഹന്നാൻ മൂന്നാം അധ്യായം പതിനാറാം വാക്യം`, `yohannan 3 16`. Press **Ctrl+Space** to switch to Malayalam typing (Mozhi).
-- **Songs** (key `3`): search in Malayalam, Manglish (`yahova idayan`) or English. Double-click to show the song. With **Follow** on and listening started, the slide moves along with the singing.
+- **Songs** (key `3`): search in Malayalam, Manglish (`yahova idayan`) or English. Double-click to show the song. With **Follow** on and listening started, the slide moves along with the singing. Song slides are easy to read in Show: **☰ Lines** shows the lyric lines (and the translation under them) in bigger text, and **▦ Pictures** shows large pictures of each slide, on the Songs page too.
 
 | Key | Action |
 |---|---|
@@ -210,7 +210,7 @@ Use **Settings → Backup** to export everything to one file and restore it on a
 
 **Remove an imported library:** on the Songs page, **🗑 Imported…** lists each imported song database (VerseVIEW, another song program, an online search) with its song count and removes one or all of them; your own songs and the built-in hymns stay, and the other program's database on the computer is not touched. On the Bible page (and in Settings → Bible versions), **🗑 Remove imported** removes an imported Bible version; the built-in Malayalam (1910) and English (KJV) Bibles stay.
 
-**Old Tamil fonts:** Tamil songs stored in the old Bamini font (common in Tamil Christian song databases and VerseVIEW) are converted to Unicode Tamil when imported, and songs already in the library are fixed when the app starts. Detection leaves English, Malayalam and Unicode Tamil words alone.
+**Old Tamil fonts:** Tamil songs stored in the old Bamini font (common in Tamil Christian song databases and VerseVIEW) are converted to Unicode Tamil when imported, and songs already in the library are fixed when the app starts. Detection leaves English, Malayalam and Unicode Tamil words alone; English lines that end with `;` are never treated as old-font Tamil. A stray Tamil line inside an English or Malayalam translation (for example a Tamil “Hallelujah” at the end of an English translation) is removed when the app starts; Tamil songs and fully Tamil translations stay as they are.
 
 **Sync between computers** (Settings → Sync with another computer): turn on sync and choose a shared folder that both computers can open — OneDrive, Google Drive, Dropbox, a church network drive or a USB drive. Both computers merge songs, presentations and service plans through one file, `deepam-sync.json`, in that folder. The newest edit wins, and a delete on one computer deletes the item on the other too. Changes are shared about a second after saving; the folder is also checked every 15 seconds and watched for changes. The toggle turns sync off.
 

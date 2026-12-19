@@ -9,10 +9,22 @@
 
 export const CHANGELOG = [
   {
+    version: '18.1.0',
+    kind: 'minor',
+    date: '2026-12-19',
+    title: 'Song translation fix and bigger song slides',
+    tag: 'v18.1.0',
+    notes: [
+      'Fixed: an English translation line that ends with a semicolon (for example “Alleluia;”, “Holy; holy; holy” or “Yeshua; King of kings”) was mistaken for old Tamil-font text and shown as Tamil letters. English lines now stay in English; real old-font Tamil songs still become readable Tamil.',
+      'A stray Tamil line inside an English or Malayalam translation (for example a Tamil “Hallelujah” left at the end of an English translation) is now removed. Songs already in your library are fixed when the app starts; a Tamil song, or a translation that is fully Tamil, is left alone.',
+      'Song slides are easier to read: the slide pictures in Show (▦ Pictures) and on the Songs page are larger, and the lyric lines with the translation under them are shown in bigger text.',
+      'Includes all the 18.0 changes: the detailed theme builder (primary and secondary lyric sizes, colours and spacing), motion graphics and 11 new projector looks, Bible verses in English and Malayalam together, annotate on verses, and verse lists for the sermon.',
+    ],
+  },
+  {
     version: '18.0.0',
     date: '2026-12-19',
     title: 'Theme builder with motion graphics, English + Malayalam Bible verses, annotate on verses, and verse lists for the sermon',
-    tag: 'v18.0.0',
     notes: [
       'Detailed theme builder in Design: set the size of the primary lyrics/verses (largest and smallest) and the second language separately. New “Secondary lyrics & second language” section: size from 30% to 140% of the main words, its own colour, weight, italic, opacity and the space above it. It applies to song translations, Manglish and the second Bible version.',
       'New motion graphics for the background: Drift, Aurora, Turning light rays, Bokeh lights, Floating dust, Slow waves and Light sweep, each with speed, strength and light colour. They are drawn by the projector itself (no video files), stay still in thumbnails and in smooth mode, and look strong on a big screen with dark grounds and large bright words.',
