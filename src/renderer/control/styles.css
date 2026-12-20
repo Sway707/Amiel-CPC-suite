@@ -749,3 +749,128 @@ body.simple-mode.annotating .annot-hint{display:none}
 .dz-insp .seg{flex-wrap:wrap;border-radius:10px}
 .dz-insp .seg button{flex:1 1 auto;padding:4px 8px}
 .vs-row-main.live{background:linear-gradient(90deg,color-mix(in srgb,var(--accent) 16%,transparent),color-mix(in srgb,var(--accent) 4%,transparent));box-shadow:inset 3px 0 0 var(--accent)}
+
+/* ================================================================ 19.0: accessible foundation
+   Visible keyboard focus everywhere, calmer motion for people who ask for it, and bigger targets on the
+   live controls that get pressed during a service. These rules apply to every theme. */
+button:focus-visible,a:focus-visible,summary:focus-visible,[tabindex]:focus-visible,
+input[type=checkbox]:focus-visible,input[type=radio]:focus-visible,input[type=color]:focus-visible,
+input[type=range]:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+input[type=text]:focus-visible,input[type=search]:focus-visible,input[type=password]:focus-visible,input[type=number]:focus-visible,textarea:focus-visible{outline:2px solid color-mix(in srgb,var(--accent) 70%,transparent);outline-offset:1px;border-color:var(--accent)}
+:focus:not(:focus-visible){outline:none}
+#monitors .mon-actions button{min-height:36px}
+#monitors .annot-bar button{min-height:32px}
+@media (prefers-reduced-motion: reduce){
+  *,*::before,*::after{animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important;scroll-behavior:auto!important}
+}
+@media (prefers-contrast: more){
+  :root{--line:var(--line2,var(--line))}
+  button,input,select,textarea{border-width:2px!important}
+}
+
+/* ================================================================ 19.0: Stillwater — the new default look
+   Calm, low-glare and readable: petrol green surfaces, marigold flame accent, one type family, sentence-case
+   headings, softer cards and clear state colours. Only applies to the Stillwater design, so older looks stay intact. */
+body.style-clear{font-size:14px;line-height:1.5}
+body.style-clear h2{font-size:17px;font-weight:600;letter-spacing:-.005em}
+body.style-clear h3{font-size:12px;text-transform:none;letter-spacing:.01em;color:var(--muted);font-weight:600;margin:18px 0 7px}
+body.style-clear label{font-size:12.5px;color:var(--muted)}
+body.style-clear .view-head{min-height:58px;padding:12px 20px;background:var(--panel);border-bottom:1px solid var(--line)}
+body.style-clear .view-head h2{font-size:18px}
+body.style-clear .pane-head{padding:9px 14px;min-height:46px}
+
+/* menu */
+body.style-clear.layout-guided #nav{padding:14px 10px 10px;gap:2px}
+body.style-clear.layout-guided #nav .brand{margin:2px 6px 14px;gap:11px}
+body.style-clear.layout-guided #nav .brand .bm{width:34px;height:34px;border-radius:10px;background:linear-gradient(160deg,var(--accent-soft),var(--accent2));color:var(--on-accent);font-size:18px;box-shadow:0 2px 10px color-mix(in srgb,var(--accent) 25%,transparent)}
+body.style-clear.layout-guided #nav .brand .bn{font-size:15px;font-weight:600;letter-spacing:-.01em}
+body.style-clear.layout-guided #nav .nav-group{text-transform:none;letter-spacing:.02em;font-size:11.5px;font-weight:600;color:var(--dim);padding:16px 10px 6px}
+body.style-clear.layout-guided #nav button[data-view]{min-height:48px;padding:8px 10px;border-radius:10px;gap:12px}
+body.style-clear.layout-guided #nav button[data-view] .ic{font-size:16px;opacity:.72}
+body.style-clear.layout-guided #nav button[data-view] .nm{font-weight:500;font-size:13.5px}
+body.style-clear.layout-guided #nav button[data-view] .ab{font-size:11.5px;color:var(--muted);opacity:.8}
+body.style-clear.layout-guided #nav button[data-view]:hover{background:var(--hover)}
+body.style-clear.layout-guided #nav button.on,body.style-clear.glass.layout-guided #nav button.on{background:color-mix(in srgb,var(--accent) 13%,transparent);box-shadow:inset 3px 0 0 var(--accent);color:var(--ink)}
+body.style-clear.layout-guided #nav button.on .ic{color:var(--accent);opacity:1}
+body.style-clear.layout-guided #nav button.on .nm{font-weight:600}
+body.style-clear .nav-search{background:var(--field);border-color:var(--line);border-radius:10px;padding:9px 10px;font-size:12.5px}
+
+/* controls */
+body.style-clear button{border-radius:8px;border-color:var(--line);background:var(--panel2);padding:7px 12px;font-weight:500}
+body.style-clear button:hover{background:var(--btn-hover);border-color:var(--line2)}
+body.style-clear button.active,body.style-clear button:active{transform:none;background:var(--btn-hover)}
+body.style-clear button.primary{background:var(--accent);border-color:transparent;color:var(--on-accent);font-weight:600}
+body.style-clear button.primary:hover{background:var(--accent-soft)}
+body.style-clear button.danger{background:color-mix(in srgb,var(--bad) 14%,transparent);border-color:color-mix(in srgb,var(--bad) 38%,transparent);color:#ffb8b2}
+body.style-clear button.danger:hover{background:color-mix(in srgb,var(--bad) 24%,transparent)}
+body.style-clear button.toggle.on{background:color-mix(in srgb,var(--ok) 18%,transparent);border-color:color-mix(in srgb,var(--ok) 45%,transparent);color:#a6e6b4}
+body.style-clear button.ghost{border-color:transparent}
+body.style-clear button.ghost:hover{background:var(--hover);border-color:transparent}
+body.style-clear button.small{padding:4px 9px;font-size:12px}
+body.style-clear input[type=text],body.style-clear input[type=search],body.style-clear input[type=password],body.style-clear input[type=number],body.style-clear select,body.style-clear textarea{background:var(--field);border-color:var(--line);border-radius:8px;padding:8px 10px}
+body.style-clear input::placeholder,body.style-clear textarea::placeholder{color:var(--dim);opacity:1}
+body.style-clear .seg{border-radius:9px;background:var(--field);padding:2px}
+body.style-clear .seg button{border-radius:7px;padding:4px 12px;background:transparent}
+body.style-clear .seg button.on{background:var(--panel2);color:var(--accent)}
+body.style-clear kbd{background:var(--panel);border-color:var(--line)}
+
+/* cards, rows, lists */
+body.style-clear .card{border-radius:12px;background:var(--panel2);padding:14px 16px}
+body.style-clear .list .it,body.style-clear .drow{border-bottom-color:var(--line)}
+body.style-clear .drow{padding:9px 14px}
+body.style-clear .drow:hover{background:var(--hover)}
+body.style-clear .drow.on,body.style-clear .drow.playing{background:color-mix(in srgb,var(--accent) 12%,transparent);box-shadow:inset 3px 0 0 var(--accent)}
+body.style-clear .dsub{text-transform:none;letter-spacing:.02em;font-size:11.5px;font-weight:600;color:var(--dim)}
+body.style-clear .dtools{border-bottom-color:var(--line)}
+body.style-clear .lib-head b{font-family:inherit;font-weight:600;font-size:16px;color:var(--ink)}
+body.style-clear .lib-search{background:var(--field)!important;border-color:var(--line)!important}
+body.style-clear .lib-rail button{border-radius:10px;padding:8px 0;font-size:10.5px}
+body.style-clear .lib-rail button:hover{background:var(--hover)}
+body.style-clear .lib-rail button.on{background:color-mix(in srgb,var(--accent) 15%,transparent);color:var(--accent);box-shadow:inset 3px 0 0 var(--accent)}
+body.style-clear .badge{background:var(--badge-bg);color:var(--badge-ink)}
+body.style-clear .empty{color:var(--dim)}
+
+/* run sheet and cue list */
+body.style-clear .runsheet{background:var(--rs-bg)}
+body.style-clear .rs-kicker{text-transform:none;letter-spacing:.02em;font-size:11.5px;font-weight:600;color:var(--dim);white-space:nowrap}
+body.style-clear .rs-card{border-radius:11px;background:var(--card);padding:8px 10px 10px}
+body.style-clear .rs-card:hover{background:var(--hover)}
+body.style-clear .rs-card.open{background:var(--sel);border-color:var(--accent);box-shadow:none}
+body.style-clear .rs-sec{border-radius:8px;text-transform:none;letter-spacing:.03em;font-size:11.5px}
+body.style-clear .ws-welcome .big{font-size:52px}
+body.style-clear .ws-welcome .lamp{filter:none;font-size:36px}
+body.style-clear .cues{gap:6px;padding:10px 18px 40px}
+body.style-clear .cue{padding:11px 12px;background:var(--card2);border-color:transparent}
+body.style-clear .cue:hover{background:var(--hover);border-color:var(--line)}
+body.style-clear .cue.live{background:color-mix(in srgb,var(--accent) 11%,var(--card2));border-color:color-mix(in srgb,var(--accent) 55%,transparent)}
+body.style-clear .cue::before{top:8px;bottom:8px}
+body.style-clear .cue-no{font-size:12.5px}
+body.style-clear .cue.live .cue-no{color:var(--accent)}
+body.style-clear .cue-words{font-size:17px;line-height:1.55}
+body.style-clear .cue .tag{font-size:11.5px;padding:2px 10px}
+body.style-clear .ws-welcome{max-width:480px;padding:32px}
+body.style-clear .ws-welcome .keys{color:var(--muted)}
+body.style-clear .vcard{border-radius:12px;background:var(--card2)}
+body.style-clear .vcard.live{background:color-mix(in srgb,var(--accent) 11%,var(--card2))}
+
+/* preview and live panel */
+body.style-clear .mon-block{padding:12px 14px}
+body.style-clear .mon-head{text-transform:none;letter-spacing:.02em;font-size:11.5px;font-weight:600;color:var(--muted)}
+body.style-clear .mon-head.live{color:#ff9d94}
+body.style-clear .monitor{border-radius:9px;border:1px solid var(--line2);background:#000}
+body.style-clear .monitor.live{border-color:color-mix(in srgb,var(--bad) 70%,transparent)}
+body.style-clear .mon-actions{gap:7px}
+body.style-clear .mon-actions.grid4 button{min-height:38px;border-radius:9px;font-size:12.5px}
+body.style-clear #btnGoLive{min-height:42px;font-size:14px;border-radius:10px}
+body.style-clear .layer-clear{gap:5px}
+body.style-clear .layer-clear button{min-height:44px;border-radius:9px;font-size:11px;gap:2px;padding:6px 3px;white-space:normal;line-height:1.2}
+body.style-clear .live-list .li{border-radius:8px;background:var(--panel2);padding:6px 9px}
+body.style-clear .live-list .li:hover{background:var(--hover)}
+body.style-clear .live-list .li.cur{background:color-mix(in srgb,var(--bad) 14%,transparent);border-color:color-mix(in srgb,var(--bad) 55%,transparent)}
+body.style-clear .status-bar{border-top-color:var(--line);font-size:11.5px}
+body.style-clear #toast{border-radius:10px;padding:10px 16px}
+body.style-clear .modal-box{border-radius:14px}
+
+/* simple mode keeps its big targets and gets a clearer exit */
+body.style-clear.simple-mode #simpleExit{background:var(--panel2);color:var(--ink);border-color:var(--line2);opacity:1}
+body.style-clear.simple-mode .simple-extra button{border-radius:11px}

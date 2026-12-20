@@ -2,6 +2,7 @@
 // Stored in settings.ui and applied as CSS variables and body classes.
 
 export const ACCENTS = {
+  Marigold: '#f5a94f',
   Lamp: '#f2b544',
   Rose: '#f0768b',
   Coral: '#ff8a5c',
@@ -28,6 +29,12 @@ export const WALLPAPERS = {
 // The looks of earlier versions are kept as they were, so nobody has to give up a look they know.
 const dark = (o) => ({ light: false, ...o });
 export const THEMES = {
+  stillwater: dark({
+    style: 'clear', layout: 'guided', radius: 12, density: 'cosy', monitorsSide: 'right',
+    label: 'Stillwater', since: '19', about: 'Deep backwater green with a warm marigold lamp. Quiet surfaces, clear type and calmer spacing: easy on the eyes in a dim hall, with bigger live buttons and visible keyboard focus.',
+    accent: '#f5a94f', glass: false, wallpaper: 'theme',
+    vars: { bg: '#0c1517', panel: '#131f22', panel2: '#1a2a2e', line: '#24383e', line2: '#324c53', ink: '#f2f5f0', muted: '#a9bcbe', dim: '#7f9497', field: '#0a1214', 'nav-bg': '#0f1a1c', hover: '#1c2c30', sel: 'color-mix(in srgb,var(--accent) 16%,#1a2a2e)', card: '#17262a', card2: '#142226', 'card-line': '#24383e', 'rs-bg': '#111c1f', 'badge-bg': '#1e3035', 'badge-ink': '#bcd0d1', 'toast-bg': '#1d2f33', 'lib-bg': '#101b1d', 'lib-rail-bg': '#0c1517', 'btn-hover': '#213338', wall: '#0c1517' },
+  }),
   sanctuary: dark({
     style: 'soft', layout: 'guided', radius: 10, density: 'cosy', monitorsSide: 'right',
     label: 'Sanctuary', since: '11', about: 'Calm dark grey with one warm lamp colour, and the Guided menu: every screen named and grouped by task. Fewer colours, so the slide and your next step stand out.',
@@ -84,10 +91,10 @@ export const LAYOUTS = {
 };
 
 export const UI_DEFAULTS = {
-  theme: 'sanctuary',
+  theme: 'stillwater',
   colors: '', // another theme whose colours are used instead ("Colours only")
   layout: 'guided',
-  accent: '#f2b544',
+  accent: '#f5a94f',
   glass: false,
   glassStrength: 0.6, // 0 = solid panels, 1 = very see-through
   wallpaper: 'theme',
@@ -111,13 +118,13 @@ export const uiOf = (s) => {
 
 /** Only the colours of a theme (its accent, wallpaper and glass), keeping the current design and layout. */
 export function colorsPatch(id) {
-  const t = THEMES[id] || THEMES.sanctuary;
+  const t = THEMES[id] || THEMES.stillwater;
   return { colors: id, accent: t.accent, glass: t.glass, wallpaper: t.wallpaper };
 }
 
 /** The settings for choosing a theme: its colours, glass, wallpaper and the layout it was made with. */
 export function themePatch(id, withLayout = true) {
-  const t = THEMES[id] || THEMES.sanctuary;
+  const t = THEMES[id] || THEMES.stillwater;
   return { theme: id, colors: '', accent: t.accent, glass: t.glass, wallpaper: t.wallpaper, ...(withLayout ? { layout: t.layout, radius: t.radius, density: t.density, monitorsSide: t.monitorsSide } : {}) };
 }
 
@@ -131,7 +138,7 @@ const lum = (hex) => { const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice
 export function applyUi(settings, api) {
   const ui = uiOf(settings);
   const root = document.documentElement.style;
-  const theme = THEMES[ui.theme] || THEMES.sanctuary;
+  const theme = THEMES[ui.theme] || THEMES.stillwater;
   // "Colours only": another theme's colours on this theme's design and layout
   const pal = THEMES[ui.colors] || theme;
   for (const k of VAR_KEYS) { if (pal.vars[k] != null) root.setProperty(`--${k}`, pal.vars[k]); else root.removeProperty(`--${k}`); }
@@ -154,7 +161,7 @@ export function applyUi(settings, api) {
   b.toggle('glass', !!ui.glass && !ui.lite && !pal.light);
   b.toggle('light', !!pal.light);
   b.toggle('nav-v1', theme.nav === 'v1');
-  for (const st of ['soft', 'elevated', 'heritage', 'bold', 'floating', 'flat', 'classic']) b.toggle(`style-${st}`, (theme.style || 'soft') === st);
+  for (const st of ['clear', 'soft', 'elevated', 'heritage', 'bold', 'floating', 'flat', 'classic']) b.toggle(`style-${st}`, (theme.style || 'soft') === st);
   for (const id of Object.keys(LAYOUTS)) b.toggle(`layout-${id}`, (LAYOUTS[ui.layout] ? ui.layout : 'guided') === id);
   document.documentElement.style.colorScheme = pal.light ? 'light' : 'dark';
   b.toggle('lite', !!ui.lite);

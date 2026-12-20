@@ -9,23 +9,23 @@
 </head>
 <body>
 <div id="app">
-  <nav id="nav"></nav>
+  <nav id="nav" aria-label="Screens"></nav>
   <main id="view"></main>
-  <aside id="monitors">
+  <aside id="monitors" aria-label="Preview and live controls">
     <div class="mon-block">
       <div class="mon-head"><span data-t="preview">Preview</span><span class="mon-label" id="pvLabel"></span></div>
-      <div class="monitor" id="pvMon"></div>
+      <div class="monitor" id="pvMon" role="img" aria-label="Preview screen"></div>
       <div class="mon-actions"><button class="primary wide" id="btnGoLive" title="Enter">⏎ <span data-t="goLive">Go live</span></button></div>
     </div>
     <div class="mon-block">
       <div class="mon-head live"><span data-t="program">Live</span><span class="mon-label" id="lvLabel"></span></div>
-      <div class="monitor live" id="lvMon"></div>
+      <div class="monitor live" id="lvMon" role="img" aria-label="Live screen"></div>
       <div class="mon-actions grid4">
         <button id="btnPrev" title="← / PageUp">◀ <span data-t="prev">Prev</span></button>
         <button id="btnNext" title="→ / Space / PageDown"><span data-t="next">Next</span> ▶</button>
         <button id="btnBlack" class="danger" title="B"><span data-t="black">Black</span></button>
         <button id="btnLogo" title="L"><span data-t="logo">Logo</span></button>
-        <button id="btnCaption" title="Live captions on the lower third">CC</button>
+        <button id="btnCaption" title="Live captions on the lower third" aria-label="Live captions">CC</button>
         <button id="btnProj" class="toggle"><span data-t="projector">Projector</span></button>
         <button id="btnStage" class="toggle"><span data-t="stage">Stage</span></button>
         <button id="btnAlert" title="Nursery call or other quick message on the screen">📣 Alert</button>
@@ -55,7 +55,7 @@
   </aside>
 </div>
 <button id="simpleExit" title="Leave simple mode and show the full controls">Exit simple mode</button>
-<div id="toast"></div>
+<div id="toast" role="status" aria-live="polite"></div>
 <script type="module" src="app.js"></script>
 </body>
 </html>

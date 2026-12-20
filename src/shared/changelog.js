@@ -9,6 +9,18 @@
 
 export const CHANGELOG = [
   {
+    version: '19.0.0',
+    date: '2026-12-20',
+    title: 'New default look: Stillwater — cleaner, calmer and easier on the eyes',
+    tag: 'v19.0.0',
+    notes: [
+      'New default theme, Stillwater: deep backwater green with a warm marigold lamp. Quiet panels, sentence-case headings, one type family, softer cards and a clear accent colour, so the live slide stays the brightest thing on screen. It keeps the Guided menu and comes with the new Clear design.',
+      'Easier to see and use: a visible keyboard focus ring on every button, field, link and menu item in all themes; bigger targets on the live controls (Go live, Prev / Next, Black, Logo, Projector, Stage, Alert and the layer buttons); lighter text has stronger contrast; headings use plain sentence case instead of small capitals.',
+      'Respects your computer’s settings: when “reduce motion” is on, animations and fades in this window stop; when “increase contrast” is on, borders and fields get thicker. Screen readers now hear the screen names, the current screen, the Preview and Live screens, and every message shown in the bottom bar.',
+      'Every earlier look is still there under Settings → Appearance: Sanctuary, Daylight, Kasavu, High contrast, Midnight blue, Evergreen and the looks of versions 1 to 10. Your saved theme is kept; only new installs start with Stillwater.',
+    ],
+  },
+  {
     version: '18.2.0',
     kind: 'minor',
     date: '2026-12-19',

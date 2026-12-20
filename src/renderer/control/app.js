@@ -695,7 +695,11 @@ let current = null;
 export function show(id, arg) {
   if (ctx.settings?.simpleMode && ctx.info && id !== 'show') id = 'show'; // simple mode: Show screen only
   const v = VIEWS.find((x) => x.id === id) || VIEWS[0];
-  document.querySelectorAll('#nav button[data-view]').forEach((b) => b.classList.toggle('on', b.dataset.view === v.id));
+  document.querySelectorAll('#nav button[data-view]').forEach((b) => {
+    const on = b.dataset.view === v.id;
+    b.classList.toggle('on', on);
+    if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
+  });
   const el = document.getElementById('view');
   if (current !== v) {
     try { localStorage.setItem('deepam-view', v.id); } catch { /* ignore */ }
@@ -739,14 +743,14 @@ function buildNav() {
   const mac = /Mac/i.test(navigator.platform);
   const item = (v) => {
     const n = VIEWS.indexOf(v) + 1;
-    return h('button', { 'data-view': v.id, onclick: () => show(v.id), title: `${t(v.id)} — ${NAV_ABOUT[v.id] || ''}${n <= 9 ? `  (key ${n})` : ''}` },
-      h('span', { class: 'ic' }, v.icon),
+    return h('button', { 'data-view': v.id, onclick: () => show(v.id), title: `${t(v.id)} — ${NAV_ABOUT[v.id] || ''}${n <= 9 ? `  (key ${n})` : ''}`, 'aria-label': `${t(v.id)}${NAV_ABOUT[v.id] ? ` — ${NAV_ABOUT[v.id]}` : ''}` },
+      h('span', { class: 'ic', 'aria-hidden': 'true' }, v.icon),
       h('span', { class: 'lb' }, h('span', { class: 'nm' }, t(v.id)), ml ? null : h('span', { class: 'ab' }, NAV_ABOUT[v.id] || '')),
-      n <= 9 ? h('kbd', { class: 'nk' }, String(n)) : null);
+      n <= 9 ? h('kbd', { class: 'nk', 'aria-hidden': 'true' }, String(n)) : null);
   };
   nav.append(
-    h('div', { class: 'brand', title: 'Deepam Suite' }, h('span', { class: 'bm' }, 'ദീ'), h('span', { class: 'bn' }, 'Deepam Suite')),
-    h('button', { class: 'nav-search', onclick: () => ctx.openPalette?.(), title: 'Find any song, verse, screen or setting' }, h('span', { class: 'ic' }, '🔍'), h('span', { class: 'lb' }, ml ? 'തിരയുക' : 'Search everything'), h('kbd', {}, mac ? '⌘K' : 'Ctrl K')));
+    h('div', { class: 'brand', title: 'Deepam Suite' }, h('span', { class: 'bm', 'aria-hidden': 'true' }, 'ദീ'), h('span', { class: 'bn' }, 'Deepam Suite')),
+    h('button', { class: 'nav-search', onclick: () => ctx.openPalette?.(), title: 'Find any song, verse, screen or setting', 'aria-label': ml ? 'തിരയുക' : 'Search everything' }, h('span', { class: 'ic', 'aria-hidden': 'true' }, '🔍'), h('span', { class: 'lb' }, ml ? 'തിരയുക' : 'Search everything'), h('kbd', { 'aria-hidden': 'true' }, mac ? '⌘K' : 'Ctrl K')));
   const byId = Object.fromEntries(VIEWS.map((v) => [v.id, v]));
   for (const g of NAV_GROUPS) {
     nav.append(h('div', { class: 'nav-group' }, ml ? g.ml : g.en));
@@ -755,7 +759,11 @@ function buildNav() {
   // anything not in a group (future screens) and Settings, kept at the end
   for (const v of VIEWS) if (!NAV_GROUPS.some((g) => g.ids.includes(v.id)) && v.id !== 'settings') nav.append(item(v));
   nav.append(h('div', { class: 'nav-end' }, byId.settings ? item(byId.settings) : null));
-  if (current) document.querySelectorAll('#nav button[data-view]').forEach((b) => b.classList.toggle('on', b.dataset.view === current.id));
+  if (current) document.querySelectorAll('#nav button[data-view]').forEach((b) => {
+    const on = b.dataset.view === current.id;
+    b.classList.toggle('on', on);
+    if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
+  });
   document.querySelectorAll('[data-t]').forEach((el) => (el.textContent = t(el.dataset.t)));
 }
 
