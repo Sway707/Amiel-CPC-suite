@@ -26,6 +26,26 @@ export class Bible {
   }
 }
 
+/**
+ * Split a chapter or a range of verses into slide-sized groups.
+ * A short range such as John 3:16-17 stays together on one slide (up to 5 verses or about 700 letters).
+ * @returns {Array<{verse:number,verseEnd:number}>}
+ */
+export function passageChunks(bible, ref, extra = null) {
+  const out = [];
+  const start = ref.verse || 1;
+  const end = ref.verseEnd || ref.verse || bible.verseCount(ref.book, ref.chapter);
+  let cur = null, len = 0;
+  for (let v = start; v <= end; v++) {
+    const l = (bible.verse(ref.book, ref.chapter, v) || '').length + (extra ? (extra.verse(ref.book, ref.chapter, v) || '').length : 0);
+    if (cur && (len + l > 700 || v - cur.verse >= 5)) { out.push(cur); cur = null; }
+    if (!cur) { cur = { verse: v, verseEnd: v }; len = 0; }
+    cur.verseEnd = v; len += l;
+  }
+  if (cur) out.push(cur);
+  return out;
+}
+
 export function formatRef(ref, lang = 'en') {
   if (!ref) return '';
   const b = BOOKS[ref.book];

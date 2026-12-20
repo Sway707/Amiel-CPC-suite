@@ -9,6 +9,19 @@
 
 export const CHANGELOG = [
   {
+    version: '20.1.0',
+    kind: 'minor',
+    date: '2026-12-20',
+    title: 'Phone remote: set list tab, pick several Bible verses, and show a range like John 3:16-17',
+    tag: 'v20.1.0',
+    notes: [
+      'New Set list tab on the phone remote: it shows the run sheet of the current service — sections, songs, Bible readings, slide decks and announcements. Choose another service from the menu. Tap an item to show it on the screen; tap it again to open its slides and jump to any slide. Song and Bible items show their first words or verse so you can find them fast.',
+      'Bible tab on the phone: after you search (for example “John 3” or “John 3:16”), the chapter opens below the results with every verse written out. Tap one verse to show it, or tap several verses (for example 16 and 17) and press Show to put John 3:16-17 on one slide. Use ◀ and ▶ to move to the next or previous chapter.',
+      'Show more than one verse on the presentation: a short range such as John 3:16-17 now stays together on one slide (up to 5 verses or about 700 letters). Longer ranges are split into a few slides so the words stay big. The reference on the slide reads “John 3:16-17”.',
+      'Bible page on the computer: Shift-click a second verse to pick a range (for example 16 to 17), then press Enter or the new ▶ Show button to show all of them on one slide. The 📑 Verse list button adds the whole range too.',
+    ],
+  },
+  {
     version: '20.0.0',
     date: '2026-12-20',
     title: 'New Lumen look: a clean, Mac-style redesign of the whole window',

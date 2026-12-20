@@ -7,7 +7,7 @@ export const id = 'bible';
 export const icon = '📖';
 
 let ctx, h, t;
-let book = 42, chapter = 3, selVerse = 0;
+let book = 42, chapter = 3, selVerse = 0, selEnd = 0; // selEnd > 0: a range of verses (Shift-click)
 
 export function mount(el, c) {
   ctx = c; h = c.h; t = c.t;
@@ -27,7 +27,8 @@ export function mount(el, c) {
   };
   const vsBtn = h('button', { title: 'Add the chosen verse (or the open chapter) to a verse list for the sermon' }, '📑 Verse list');
   vsBtn.onclick = () => {
-    const ref = selVerse ? { book, chapter, verse: selVerse } : { book, chapter };
+    const lo = Math.min(selVerse, selEnd || selVerse), hi = Math.max(selVerse, selEnd || selVerse);
+    const ref = selVerse ? { book, chapter, verse: lo, ...(hi > lo ? { verseEnd: hi } : {}) } : { book, chapter };
     ctx.chooseVerseSet?.(ref);
   };
   fillVersions();
@@ -83,34 +84,51 @@ export function mount(el, c) {
     BOOKS.forEach((b, i) => {
       if (i === 39) books.append(h('div', { class: 'pane-head muted', style: { minHeight: '26px', fontSize: '11px' } }, 'NEW TESTAMENT'));
       if (i === 0) books.append(h('div', { class: 'pane-head muted', style: { minHeight: '26px', fontSize: '11px' } }, 'OLD TESTAMENT'));
-      books.append(h('div', { class: 'it' + (i === book ? ' sel' : ''), onclick: () => { book = i; chapter = 1; selVerse = 0; drawBooks(); drawChapter(); } },
+      books.append(h('div', { class: 'it' + (i === book ? ' sel' : ''), onclick: () => { book = i; chapter = 1; selVerse = 0; selEnd = 0; drawBooks(); drawChapter(); } },
         h('div', { class: 'grow' }, h('div', { class: 't1 ml' }, ml ? b.ml : b.en), h('div', { class: 't2 ml' }, ml ? b.en : b.ml))));
     });
     books.querySelector('.sel')?.scrollIntoView({ block: 'center' });
   }
 
   function listFor(v) {
-    const l = ctx.scriptureList({ book, chapter, verse: v });
-    return l;
+    return ctx.scriptureList({ book, chapter, verse: v });
+  }
+  // A range of verses (for example 16 and 17) becomes one slide when it is short enough.
+  function rangeFor(a, b) {
+    const lo = Math.min(a, b), hi = Math.max(a, b);
+    return ctx.scriptureList({ book, chapter, verse: lo, verseEnd: hi > lo ? hi : null });
+  }
+  function showSel(live) {
+    if (!selVerse) return;
+    const l = rangeFor(selVerse, selEnd || selVerse);
+    if (live) ctx.goLive(l.items[l.index], l); else ctx.setPreview(l.items[l.index], l);
   }
 
   function drawChapter() {
     results.style.display = 'none'; verses.style.display = ''; chapters.style.display = '';
     const p = ctx.primaryBible(), s2 = ctx.secondaryBible();
     chapters.innerHTML = '';
-    for (let c2 = 1; c2 <= p.chapterCount(book); c2++) chapters.append(h('button', { class: c2 === chapter ? 'on' : '', onclick: () => { chapter = c2; selVerse = 0; drawChapter(); } }, c2));
+    for (let c2 = 1; c2 <= p.chapterCount(book); c2++) chapters.append(h('button', { class: c2 === chapter ? 'on' : '', onclick: () => { chapter = c2; selVerse = 0; selEnd = 0; drawChapter(); } }, c2));
     verses.innerHTML = '';
     const n = p.verseCount(book, chapter);
     verses.append(h('div', { class: 'pane-head' }, h('h2', { class: 'ml' }, formatRef({ book, chapter }, p.lang)), h('span', { class: 'sp' }),
-      h('span', { class: 'muted', style: { fontSize: '12px' } }, 'Click: preview · Double-click: show · Enter: show selected')));
+      h('span', { class: 'muted', style: { fontSize: '12px' } }, 'Click: preview · Shift-click: pick a range (e.g. 16–17) · Double-click or Enter: show'),
+      h('button', { class: 'small primary', title: 'Show the selected verse, or the selected range, on the projector', onclick: () => showSel(true) }, '▶ Show')));
     for (let v = 1; v <= n; v++) {
       const tp = p.verse(book, chapter, v) || (s2 ? s2.verse(book, chapter, v) : '');
       const ts = s2 && ctx.settings.showParallel ? s2.verse(book, chapter, v) : '';
-      verses.append(h('div', { class: 'v' + (v === selVerse ? ' sel' : ''), onclick: () => { selVerse = v; const l = listFor(v); ctx.setPreview(l.items[l.index], l); mark(); }, ondblclick: () => { const l = listFor(v); ctx.goLive(l.items[l.index], l); } },
+      verses.append(h('div', { class: 'v' + (v === selVerse ? ' sel' : ''), onclick: (e) => {
+        if (e.shiftKey && selVerse) { selEnd = v; showSel(false); }
+        else { selVerse = v; selEnd = 0; const l = listFor(v); ctx.setPreview(l.items[l.index], l); }
+        mark();
+      }, ondblclick: () => { selEnd = 0; showSel(true); } },
         h('span', { class: 'n' }, v), h('span', {}, tp, ts ? h('span', { class: 'p' }, ts) : null)));
     }
   }
-  function mark() { verses.querySelectorAll('.v').forEach((el2, i) => el2.classList.toggle('sel', i + 1 === selVerse)); }
+  function mark() {
+    const lo = selEnd ? Math.min(selVerse, selEnd) : selVerse, hi = selEnd ? Math.max(selVerse, selEnd) : selVerse;
+    verses.querySelectorAll('.v').forEach((el2, i) => el2.classList.toggle('sel', i + 1 >= lo && i + 1 <= hi));
+  }
 
   const runSearch = debounce(() => {
     const q = search.value.trim();
@@ -137,7 +155,7 @@ export function mount(el, c) {
   });
   verses.tabIndex = 0;
   verses.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter' && selVerse) { e.stopPropagation(); const l = listFor(selVerse); ctx.goLive(l.items[l.index], l); }
+    if (e.key === 'Enter' && selVerse) { e.stopPropagation(); showSel(true); }
   });
   drawBooks();
   drawChapter();

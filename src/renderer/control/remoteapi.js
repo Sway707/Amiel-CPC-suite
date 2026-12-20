@@ -15,6 +15,52 @@ export function serveRemote(ctx, { goLive, songItems, scriptureList, toggleOverl
   const overlaySummary = (o) => ({ id: o.id, name: o.name || o.text || o.type, type: o.type, text: o.text || '', sub: o.sub || '', position: o.position || 'lower', on: ctx.live.overlayIds.includes(o.id) });
   const isLive = (source) => ctx.live.program && ctx.live.list?.source && JSON.stringify(ctx.live.list.source) === JSON.stringify(source);
 
+  // ---- run sheet (set list) helpers
+  const sortedServices = async () => (await api.services.list()).sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+  const findService = async (id) => {
+    let want = str(id, 60);
+    if (!want) { try { want = localStorage.getItem('deepam-project') || ''; } catch { /* ignore */ } }
+    const services = await sortedServices();
+    const svc = services.find((p) => p.id === want) || services[0];
+    if (!svc) throw new Error('No service was found');
+    return svc;
+  };
+  const serviceSets = async () => (ctx.verseSets?.length ? ctx.verseSets : await api.verseSets?.list?.().catch(() => []) || []);
+  const setlistTitle = (it) => {
+    if (it.type === 'song') return ctx.songs.find((s) => s.id === it.songId)?.title || '(missing song)';
+    if (it.type === 'scripture') return formatRef(it.ref, ctx.primaryBible().lang);
+    if (it.type === 'verseset') return (ctx.verseSets || []).find((s) => s.id === it.setId)?.name || it.name || 'Verse list';
+    if (it.type === 'presentation') return it.title || 'Slides';
+    if (it.type === 'media') return String(it.name || 'Media').replace(/\.[a-z0-9]+$/i, '');
+    return it.text || '';
+  };
+  const SET_ICONS = { song: '♫', scripture: '✝', presentation: '▤', text: '✎', verseset: '📑', media: '▣' };
+  const setlistItem = (it, index, sets) => {
+    const type = it.type === 'section' ? 'section' : it.type;
+    const base = { index, type, label: setlistTitle(it), icon: type === 'section' ? '' : SET_ICONS[type] || '•', sub: '', playable: true };
+    if (type === 'section') return { ...base, label: it.text || '', playable: false };
+    if (type === 'song') { const s = ctx.songs.find((x) => x.id === it.songId); return { ...base, sub: s?.sections?.[0]?.lines?.[0] || s?.author || '', playable: !!s }; }
+    if (type === 'scripture') { const b = ctx.primaryBible(), r = it.ref || {}; return { ...base, sub: (b.verse(r.book, r.chapter, r.verse || 1) || '').slice(0, 110), ref: r }; }
+    if (type === 'verseset') { const set = sets.find((s) => s.id === it.setId); return { ...base, sub: set ? `${set.items?.length || 0} verses` : 'Verse list not found', playable: !!set }; }
+    if (type === 'media') return { ...base, sub: 'Start media on the computer', playable: false };
+    if (type === 'presentation') return { ...base, sub: 'Slides', playable: true };
+    return { ...base, sub: '', playable: true };
+  };
+  const setlistList = async (it) => {
+    if (it.type === 'song') { const s = ctx.songs.find((x) => x.id === it.songId); return s ? { ...songItems(s), song: s } : null; }
+    if (it.type === 'scripture') return scriptureList(it.ref);
+    if (it.type === 'verseset') { const set = (await serviceSets()).find((s) => s.id === it.setId); return set && ctx.verseSetItems ? ctx.verseSetItems(set) : null; }
+    if (it.type === 'presentation') { const p = (await api.presentations.list()).find((x) => x.id === it.presId); return p ? ctx.presentationItems(p) : null; }
+    if (it.type === 'text') return { items: [{ kind: 'text', content: { body: it.text }, label: String(it.text || '').slice(0, 40), short: it.text }], index: 0, source: { type: 'text' } };
+    return null;
+  };
+  const slideRow = (x) => ({
+    tag: x.kind === 'song' ? (x.slide?.label || '') : x.kind === 'scripture' ? (x.content?.ref || '') : (x.slide?.label || ''),
+    text: x.kind === 'song' ? (x.content?.lines || []).join('\n')
+      : x.kind === 'scripture' ? (x.content?.verses || []).map((v) => `${v.v}. ${v.text}`).join('\n')
+        : (x.content?.body || x.short || x.label || ''),
+  });
+
   const ops = {
     // ---------------------------------------------------------------- songs
     // your songs (VerseVIEW imports included, found by title, words or song number) and the built-in hymns
@@ -86,7 +132,44 @@ export function serveRemote(ctx, { goLive, songItems, scriptureList, toggleOverl
       return { label: list.items[list.index].label };
     },
 
+    // ---------------------------------------------------------------- run sheet (set list)
+    'setlist.get': async ({ id } = {}) => {
+      const services = await sortedServices();
+      let want = str(id, 60);
+      if (!want) { try { want = localStorage.getItem('deepam-project') || ''; } catch { /* ignore */ } }
+      const svc = services.find((p) => p.id === want) || services[0] || null;
+      const sets = await serviceSets();
+      return {
+        id: svc?.id || '', title: svc?.title || '', date: svc?.date || '',
+        services: services.map((p) => ({ id: p.id, title: p.title, date: p.date || '' })),
+        items: (svc?.items || []).map((it, index) => setlistItem(it, index, sets)),
+      };
+    },
+
+    // show an item from the run sheet (first slide, or a chosen slide of it)
+    'setlist.present': async ({ id, index, slide = 0 }) => {
+      const svc = await findService(id);
+      const it = svc.items[+index];
+      if (!it) throw new Error('That item was not found');
+      const list = await setlistList(it);
+      if (!list || !list.items.length) throw new Error(it.type === 'media' || it.type === 'section' ? 'Start this item on the computer' : 'That item has nothing to show');
+      const k = Math.max(0, Math.min(list.items.length - 1, +slide || 0));
+      goLive(list.items[k], list);
+      return { title: setlistTitle(it), label: list.items[k].label, index: k, slides: list.items.map(slideRow) };
+    },
+
     // ---------------------------------------------------------------- Bible
+    // the verses of one chapter, so the phone can show several verses together
+    'bible.chapter': ({ book, chapter }) => {
+      const b = ctx.primaryBible();
+      const bk = +book, ch = +chapter || 1;
+      const n = b.verseCount(bk, ch);
+      if (!n) throw new Error('That chapter was not found');
+      const verses = [];
+      for (let v = 1; v <= n; v++) verses.push({ v, text: b.verse(bk, ch, v) || '' });
+      return { book: bk, chapter: ch, chapters: b.chapterCount(bk), ref: formatRef({ book: bk, chapter: ch }, b.lang), verses };
+    },
+
     'bible.search': ({ q }) => {
       const text = str(q, 300);
       if (!text) return [];
@@ -107,12 +190,18 @@ export function serveRemote(ctx, { goLive, songItems, scriptureList, toggleOverl
       return out.slice(0, 15);
     },
 
+    // ref may carry a range (John 3:16-17) so several verses show on one slide
     'bible.present': ({ ref }) => {
-      const r = { book: str(ref?.book, 20), chapter: +ref?.chapter || 1, verse: ref?.verse ? +ref.verse : null, verseEnd: ref?.verseEnd ? +ref.verseEnd : null };
-      if (!ctx.primaryBible().verseCount(r.book, r.chapter)) throw new Error('That passage was not found');
+      const p = ctx.primaryBible();
+      const r = { book: +ref?.book, chapter: +ref?.chapter || 1, verse: ref?.verse ? +ref.verse : null, verseEnd: ref?.verseEnd ? +ref.verseEnd : null };
+      const count = p.verseCount(r.book, r.chapter);
+      if (!count) throw new Error('That passage was not found');
+      if (r.verse && r.verse > count) r.verse = count;
+      if (r.verseEnd && (!r.verse || r.verseEnd <= r.verse)) r.verseEnd = null;
+      if (r.verseEnd) r.verseEnd = Math.min(r.verseEnd, count);
       const list = scriptureList(r);
       goLive(list.items[list.index || 0], list);
-      return { label: list.items[list.index || 0].label };
+      return { label: list.items[list.index || 0].label, verses: list.items[0]?.content?.verses?.length || 0, slides: list.items.length };
     },
 
     // ---------------------------------------------------------------- overlays

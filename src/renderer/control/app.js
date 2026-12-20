@@ -1,6 +1,6 @@
 import { t, setLang } from './i18n.js';
 import { frameHtml, frameParts, fitText, tickClocks, FRAME_CSS, DEFAULT_THEME, fullTheme, withMinText } from '../../shared/render.js';
-import { Bible, BOOKS, formatRef, refKey, findReferences, VerseIndex } from '../../shared/bible.js';
+import { Bible, BOOKS, formatRef, refKey, findReferences, VerseIndex, passageChunks } from '../../shared/bible.js';
 import { Lexicon } from '../../shared/lexicon.js';
 import { songSlides, SongFollower, identifySong, songSearchKey, songTrigrams } from '../../shared/songs.js';
 import { hasMalayalam } from '../../shared/malayalam.js';
@@ -204,17 +204,10 @@ export function scriptureList(ref) {
     for (let v = 1; v <= n; v++) items.push(scriptureItem({ book: ref.book, chapter: ref.chapter, verse: v }));
     return { items, index: ref.verse - 1, source: { type: 'scripture', key: `${ref.book}.${ref.chapter}` } };
   }
-  const start = ref.verse || 1;
-  const end = ref.verseEnd || p.verseCount(ref.book, ref.chapter);
-  let cur = null, len = 0;
-  for (let v = start; v <= end; v++) {
-    const sec = parallelBible();
-    const l = (p.verse(ref.book, ref.chapter, v) || '').length + (sec ? (sec.verse(ref.book, ref.chapter, v) || '').length : 0);
-    if (cur && (len + l > 420 || v - cur.verse >= 3)) { items.push(scriptureItem(cur)); cur = null; }
-    if (!cur) { cur = { book: ref.book, chapter: ref.chapter, verse: v, verseEnd: v }; len = 0; }
-    cur.verseEnd = v; len += l;
+  // Short ranges such as John 3:16-17 stay together on one slide (see passageChunks).
+  for (const c of passageChunks(p, { book: ref.book, chapter: ref.chapter, verse: ref.verse || 1, verseEnd: ref.verseEnd || p.verseCount(ref.book, ref.chapter) }, parallelBible())) {
+    items.push(scriptureItem({ book: ref.book, chapter: ref.chapter, ...c }));
   }
-  if (cur) items.push(scriptureItem(cur));
   items.forEach((it) => { if (it.ref.verseEnd === it.ref.verse) it.ref.verseEnd = null; });
   return { items: items.map((it) => scriptureItem(it.ref)), index: 0, source: { type: 'scripture', key: refKey(ref) } };
 }

@@ -12,6 +12,7 @@
   *{box-sizing:border-box}
   html,body{margin:0;background:var(--bg);color:var(--ink);font-family:Inter,'Noto Sans Malayalam',sans-serif;-webkit-tap-highlight-color:transparent}
   body{padding-bottom:calc(68px + env(safe-area-inset-bottom))}
+  body.has-pick{padding-bottom:calc(136px + env(safe-area-inset-bottom))}
   button{font:inherit;border:0;border-radius:12px;padding:13px 14px;background:var(--panel2);color:var(--ink);font-size:15px;font-weight:600;touch-action:manipulation;cursor:pointer}
   button:active{transform:scale(.98);filter:brightness(1.15)}
   button.gold{background:linear-gradient(180deg,#f5c25a,#e0a030);color:#1b1406}
@@ -63,7 +64,20 @@
   .sw.on{background:#8a6516}.sw.on::after{left:21px;background:var(--gold)}
   .ref{color:var(--gold);font-weight:700}
   /* tabs */
-  nav{position:fixed;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(4,1fr);background:#100f1b;border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);z-index:6}
+  nav{position:fixed;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(5,1fr);background:#100f1b;border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);z-index:6}
+  /* run sheet (set list) */
+  #setPick{width:auto;max-width:42%;padding:8px 10px;font-size:13px}
+  .slideset{display:flex;flex-direction:column;gap:6px;margin:2px 0 6px 14px}
+  /* verse picker: pick one verse or several to show together */
+  .pickbar{display:grid;grid-template-columns:46px 1fr 46px;gap:8px;align-items:center;margin-top:8px}
+  .pickbar .title{text-align:center;font-size:17px}
+  .pickbar button{padding:12px 0}
+  .pickbar button:disabled{opacity:.35}
+  .verse{display:flex;gap:10px;align-items:flex-start;width:100%;text-align:left;padding:11px 12px;border-radius:12px;background:var(--panel);border:1px solid transparent;font-weight:400}
+  .verse .n{flex:none;min-width:26px;height:26px;border-radius:50%;background:var(--panel2);color:var(--muted);font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center;margin-top:1px}
+  .verse .t{flex:1;min-width:0;font-family:var(--ml);font-size:15px;line-height:1.45}
+  .verse.sel{border-color:var(--gold);background:rgba(242,181,68,.12)}
+  .verse.sel .n{background:var(--gold);color:#1b1406}
   nav button{background:transparent;border-radius:0;padding:9px 0 10px;font-size:11px;color:var(--muted);display:flex;flex-direction:column;align-items:center;gap:2px;font-weight:600}
   nav button span{font-size:20px}
   nav button.on{color:var(--gold)}
@@ -110,6 +124,13 @@
     <div class="grid3"><button id="sendMsg">Send</button><button id="clearMsg">Clear</button><button id="timer">Timer 30m</button></div>
   </section>
 
+  <!-- SETLIST (run sheet) -->
+  <section id="tab-setlist">
+    <div class="head"><div class="g"><div class="title ml" id="setTitle">Run sheet</div><div class="muted" id="setDate"></div></div><select id="setPick" aria-label="Choose a service"></select></div>
+    <div class="muted">Tap an item to show it. Tap it again to see its slides.</div>
+    <div class="list" id="setList"></div>
+  </section>
+
   <!-- SONGS -->
   <section id="tab-songs">
     <div id="songList">
@@ -133,9 +154,14 @@
 
   <!-- BIBLE -->
   <section id="tab-bible">
-    <input id="bibleQ" type="search" class="ml" placeholder="John 3:16 · യോഹന്നാൻ 3:16 · words of a verse">
+    <input id="bibleQ" type="search" class="ml" placeholder="John 3:16 · John 3:16-17 · യോഹന്നാൻ 3:16 · words of a verse">
     <div class="muted">Tap a passage to show it. Then use ▶ to read on verse by verse.</div>
     <div class="list" id="bible"></div>
+    <div id="biblePick" hidden>
+      <div class="muted">Pick verses to show more than one together. Tap verse 16 and verse 17, then Show.</div>
+      <div class="pickbar"><button id="bkPrev" aria-label="Previous chapter">◀</button><div class="title ml" id="bpRef"></div><button id="bkNext" aria-label="Next chapter">▶</button></div>
+      <div class="list" id="bpList" style="margin-top:8px"></div>
+    </div>
   </section>
 
   <!-- OVERLAYS -->
@@ -161,10 +187,12 @@
 
 <nav>
   <button data-tab="control" class="on"><span>◉</span>Control</button>
+  <button data-tab="setlist"><span>☰</span>Set list</button>
   <button data-tab="songs"><span>♫</span>Songs</button>
   <button data-tab="bible"><span>✝</span>Bible</button>
   <button data-tab="overlays"><span>◩</span>Overlays</button>
 </nav>
+<button id="bpShow" class="gold" hidden style="position:fixed;left:12px;right:12px;bottom:calc(70px + env(safe-area-inset-bottom));z-index:7;box-shadow:0 6px 20px rgba(0,0,0,.45)">Show</button>
 <div id="toast"></div>
 
 <script type="module">
@@ -243,10 +271,12 @@ document.querySelectorAll('nav button').forEach((b) => (b.onclick = () => {
   tab = b.dataset.tab;
   document.querySelectorAll('nav button').forEach((x) => x.classList.toggle('on', x === b));
   document.querySelectorAll('main section').forEach((s) => s.classList.toggle('on', s.id === `tab-${tab}`));
+  $('bpShow').hidden = tab !== 'bible' || !bp || !bp.sel.size;
+  document.body.classList.toggle('has-pick', tab === 'bible' && !!bp && bp.sel.size > 0);
   refreshTab();
   window.scrollTo(0, 0);
 }));
-function refreshTab() { if (!authed) return; if (tab === 'songs' && !openSong && $('songForm').hidden) searchSongs(); if (tab === 'overlays') loadOverlays(); }
+function refreshTab() { if (!authed) return; if (tab === 'songs' && !openSong && $('songForm').hidden) searchSongs(); if (tab === 'overlays') loadOverlays(); if (tab === 'setlist') loadSetlist(); }
 function onChanged(what) {
   if (what === 'songs') { if (openSong && !$('songView').hidden) openSongView(openSong.id, true); else if (tab === 'songs' && $('songForm').hidden) searchSongs(); }
   if (what === 'overlays' && tab === 'overlays' && $('ovForm').hidden) loadOverlays();
@@ -289,9 +319,17 @@ const openSongView = run(async (id, quiet) => {
   if (!quiet) window.scrollTo(0, 0);
 });
 function markLiveSlide() {
-  if (!openSong || $('songView').hidden || !info) return;
-  const live = (state?.label || '').startsWith(`${openSong.title} – `);
-  document.querySelectorAll('#songSlides .slide').forEach((b) => b.classList.toggle('cur', live && +b.dataset.i === info.index));
+  if (!info) return;
+  if (openSong && !$('songView').hidden) {
+    const live = (state?.label || '').startsWith(`${openSong.title} – `);
+    document.querySelectorAll('#songSlides .slide').forEach((b) => b.classList.toggle('cur', live && +b.dataset.i === info.index));
+  }
+  if (setOpen && setData && setOpen.serviceId === setData.id) {
+    const lb = state?.label || '';
+    const live = lb.startsWith(`${setOpen.title} – `) || lb === setOpen.title;
+    if (live) setOpen.cur = info.index;
+    document.querySelectorAll('#setList .slideset .slide').forEach((b) => b.classList.toggle('cur', live && +b.dataset.i === info.index));
+  }
 }
 const present = run(async (index) => { await call('songs.present', { id: openSong.id, index }); });
 $('songShow').onclick = () => present(0);
@@ -322,15 +360,123 @@ $('songDel').onclick = run(async () => {
   openSong = null; showPane('songList'); searchSongs();
 });
 
+// ---------------------------------------------------------------- set list (run sheet)
+let setData = null, setOpen = null; // setOpen: { index, serviceId, title, slides, cur }
+let setService = '';
+const loadSetlist = run(async (id = setService) => {
+  const r = await call('setlist.get', id ? { id } : {});
+  setData = r; setService = r.id || '';
+  if (setOpen && setOpen.serviceId !== setData.id) setOpen = null;
+  $('setTitle').textContent = r.title || 'Run sheet';
+  const n = r.items.filter((x) => x.type !== 'section').length;
+  $('setDate').textContent = [r.date, `${n} item${n === 1 ? '' : 's'}`].filter(Boolean).join(' · ');
+  const pick = $('setPick');
+  pick.replaceChildren(...r.services.map((s) => el('option', { value: s.id }, `${s.date || ''} · ${s.title}`.trim())));
+  pick.value = r.id;
+  pick.hidden = r.services.length < 2;
+  drawSetlist();
+});
+$('setPick').onchange = () => { setOpen = null; setService = $('setPick').value; loadSetlist(setService); };
+function setlistBadge(it) {
+  if (it.type === 'song') return 'Song';
+  if (it.type === 'scripture') return 'Bible';
+  if (it.type === 'verseset') return 'Verses';
+  if (it.type === 'media') return 'Media';
+  return 'Note';
+}
+function drawSetlist() {
+  const box = $('setList');
+  if (!setData) { box.replaceChildren(el('div', { class: 'empty' }, 'No run sheet yet.')); return; }
+  if (!setData.items.length) { box.replaceChildren(el('div', { class: 'empty' }, 'This service is empty. Add songs and readings on the computer.')); return; }
+  const rows = [];
+  let n = 0;
+  setData.items.forEach((it, i) => {
+    if (it.type === 'section') { rows.push(el('div', { class: 'sec ml' }, it.label)); return; }
+    n++;
+    const open = setOpen && setOpen.index === i;
+    rows.push(el('button', { class: 'it' + (open ? ' cur' : ''), onclick: () => setlistTap(it) },
+      el('span', { class: 'no' }, String(n).padStart(2, '0')),
+      el('div', { class: 'g' }, el('div', { class: 't1' }, `${it.icon || ''} ${it.label}`.trim()), it.sub ? el('div', { class: 't2' }, it.sub) : null),
+      el('span', { class: 'b' }, setlistBadge(it))));
+    if (open) {
+      rows.push(el('div', { class: 'slideset' }, ...setOpen.slides.map((sl, k) => el('button', { class: 'slide' + (k === setOpen.cur ? ' cur' : ''), 'data-i': k, onclick: () => presentSetSlide(k) },
+        sl.tag ? el('div', { class: 'tag' }, sl.tag) : null, el('div', { class: 'w' }, sl.text || ' ')))));
+    }
+  });
+  box.replaceChildren(...rows);
+  markLiveSlide();
+}
+const setlistTap = run(async (it) => {
+  if (it.playable === false) { toast(it.type === 'media' ? 'Start media on the computer' : it.type === 'section' ? '' : 'That item was not found on the computer'); return; }
+  const r = await call('setlist.present', { index: it.index, slide: 0 });
+  setOpen = { index: it.index, serviceId: setData.id, title: r.title, slides: r.slides, cur: r.index };
+  drawSetlist();
+  toast(`Showing ${r.label}`);
+});
+const presentSetSlide = run(async (k) => {
+  if (!setOpen) return;
+  const r = await call('setlist.present', { index: setOpen.index, slide: k });
+  setOpen.cur = r.index; setOpen.slides = r.slides; setOpen.title = r.title;
+  drawSetlist();
+});
+
 // ---------------------------------------------------------------- Bible
+// Pick one verse or several verses of a chapter and show them together (e.g. John 3:16-17).
+let bp = null; // { book, chapter, chapters, ref, verses:[{v,text}], sel:Set }
+function pickRef() {
+  const nums = [...bp.sel].sort((a, b) => a - b);
+  const verse = nums[0], last = nums[nums.length - 1];
+  return { book: bp.book, chapter: bp.chapter, verse, verseEnd: last > verse ? last : null };
+}
+function pickText(ref) {
+  return `${bp.ref}:${ref.verse}${ref.verseEnd ? `-${ref.verseEnd}` : ''}`;
+}
+function drawPicker() {
+  const box = $('biblePick'), show = $('bpShow');
+  if (!bp) { box.hidden = true; show.hidden = true; document.body.classList.remove('has-pick'); return; }
+  box.hidden = false;
+  document.body.classList.toggle('has-pick', tab === 'bible' && bp.sel.size > 0);
+  $('bpRef').textContent = bp.ref;
+  $('bkPrev').disabled = bp.chapter <= 1;
+  $('bkNext').disabled = bp.chapter >= bp.chapters;
+  $('bpList').replaceChildren(...bp.verses.map((v) => el('button', { class: 'verse' + (bp.sel.has(v.v) ? ' sel' : ''), 'aria-pressed': bp.sel.has(v.v) ? 'true' : 'false', onclick: () => toggleVerse(v.v) },
+    el('span', { class: 'n' }, String(v.v)), el('span', { class: 't' }, v.text))));
+  if (!bp.sel.size) { show.hidden = true; return; }
+  show.hidden = false;
+  show.textContent = `▶ Show ${pickText(pickRef())}`;
+}
+const loadChapter = run(async (book, chapter, from, to) => {
+  const r = await call('bible.chapter', { book, chapter });
+  bp = { ...r, sel: new Set() };
+  if (from) {
+    const lo = Math.min(from, to || from), hi = Math.max(from, to || from);
+    for (let v = lo; v <= hi; v++) if (r.verses.some((x) => x.v === v)) bp.sel.add(v);
+  }
+  drawPicker();
+});
+function toggleVerse(v) { if (bp.sel.has(v)) bp.sel.delete(v); else bp.sel.add(v); drawPicker(); }
+$('bkPrev').onclick = run(async () => { if (bp && bp.chapter > 1) await loadChapter(bp.book, bp.chapter - 1); });
+$('bkNext').onclick = run(async () => { if (bp && bp.chapter < bp.chapters) await loadChapter(bp.book, bp.chapter + 1); });
+$('bpShow').onclick = run(async () => {
+  if (!bp || !bp.sel.size) return;
+  const x = await call('bible.present', { ref: pickRef() });
+  toast(`Showing ${x.label}`);
+});
 const searchBible = run(async () => {
   const q = $('bibleQ').value.trim();
   const box = $('bible');
   if (!q) { box.replaceChildren(); return; }
   const res = await call('bible.search', { q });
   if (!res.length) { box.replaceChildren(el('div', { class: 'empty' }, 'Nothing found')); return; }
-  box.replaceChildren(...res.map((r) => el('button', { class: 'it', onclick: run(async () => { const x = await call('bible.present', { ref: r.ref }); toast(`Showing ${x.label}`); }) },
+  box.replaceChildren(...res.map((r) => el('button', { class: 'it', onclick: run(async () => {
+    const x = await call('bible.present', { ref: r.ref });
+    toast(`Showing ${x.label}`);
+    const same = bp && bp.book === r.ref.book && bp.chapter === r.ref.chapter;
+    if (!same || !bp.sel.size) await loadChapter(r.ref.book, r.ref.chapter, r.ref.verse || null, r.ref.verseEnd || r.ref.verse || null);
+  }) },
     el('div', { class: 'g' }, el('div', { class: 't1 ref' }, r.label), el('div', { class: 't2' }, r.text)))));
+  const first = res.find((r) => r.ref && r.ref.book != null && r.ref.chapter);
+  if (first && (!bp || bp.book !== first.ref.book || bp.chapter !== first.ref.chapter)) await loadChapter(first.ref.book, first.ref.chapter, first.ref.verse || null, first.ref.verseEnd || first.ref.verse || null);
 });
 $('bibleQ').addEventListener('input', debounce(searchBible, 300));
 $('bibleQ').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('bible').querySelector('button')?.click(); });
