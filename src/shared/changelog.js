@@ -9,6 +9,18 @@
 
 export const CHANGELOG = [
   {
+    version: '20.2.0',
+    kind: 'minor',
+    date: '2026-12-20',
+    title: 'Phone remote in English and the Lumen look; all website screenshots in Lumen',
+    tag: 'v20.2.0',
+    notes: [
+      'The phone remote now shows scripture in English, because the operators read English: the now-showing bar, the preview, detected scriptures, the showing-now list, the Set list tab and the Bible chapter and search results all use English references and English verse text, whatever language the main Bible is in. When you tap Show (or a verse or a reading), the projector still shows Malayalam and English together as before.',
+      'The phone remote has the Lumen look: graphite panels, system blue buttons and the same clean type as the computer app.',
+      'Every screenshot on the download website (Show, Live Beam, Songs, Slides, Design, Templates, Bible, Lexicon, Service, Notes, Phone remote, Quick search and Settings) now shows the Lumen look, not the old purple look.',
+    ],
+  },
+  {
     version: '20.1.1',
     kind: 'minor',
     date: '2026-12-20',

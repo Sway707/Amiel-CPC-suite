@@ -3,30 +3,30 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="theme-color" content="#14121f">
+<meta name="theme-color" content="#0c0c0e">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>Deepam Remote</title>
 <link rel="stylesheet" href="/web/fonts.css">
 <style>
-  :root{--bg:#0e0d17;--panel:#18162a;--panel2:#221f36;--line:#2e2a45;--ink:#efeaf8;--muted:#9a93ad;--dim:#6a6480;--gold:#f2b544;--live:#ff6b5e;--ml:Manjari,'Noto Sans Malayalam',Inter,sans-serif;color-scheme:dark}
+  :root{--bg:#0c0c0e;--panel:#161618;--panel2:#242428;--line:rgba(255,255,255,.1);--ink:#f5f5f7;--muted:#a1a1a6;--dim:#7c7c82;--accent:#0a84ff;--live:#ff453a;--ml:Manjari,'Noto Sans Malayalam',-apple-system,'Segoe UI',Inter,sans-serif;color-scheme:dark}
   *{box-sizing:border-box}
-  html,body{margin:0;background:var(--bg);color:var(--ink);font-family:Inter,'Noto Sans Malayalam',sans-serif;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,'SF Pro Text','Segoe UI',Inter,'Noto Sans Malayalam',sans-serif;-webkit-tap-highlight-color:transparent}
   body{padding-bottom:calc(68px + env(safe-area-inset-bottom))}
   body.has-pick{padding-bottom:calc(136px + env(safe-area-inset-bottom))}
   button{font:inherit;border:0;border-radius:12px;padding:13px 14px;background:var(--panel2);color:var(--ink);font-size:15px;font-weight:600;touch-action:manipulation;cursor:pointer}
   button:active{transform:scale(.98);filter:brightness(1.15)}
-  button.gold{background:linear-gradient(180deg,#f5c25a,#e0a030);color:#1b1406}
+  button.gold{background:linear-gradient(180deg,#3a9bff,#0a84ff);color:#fff}
   button.danger{background:#4a1d22;color:#ffb4ab}
   button.ghost{background:transparent;border:1px solid var(--line)}
   button.sm{padding:8px 11px;font-size:13px;border-radius:9px}
-  input,textarea,select{font:inherit;width:100%;padding:12px;border-radius:11px;border:1px solid var(--line);background:#15132a;color:var(--ink);font-size:16px}
+  input,textarea,select{font:inherit;width:100%;padding:12px;border-radius:11px;border:1px solid var(--line);background:#1c1c1f;color:var(--ink);font-size:16px}
   textarea{min-height:42vh;line-height:1.5;font-family:var(--ml)}
   label{display:block;font-size:12px;color:var(--muted);margin:10px 0 4px}
   .ml{font-family:var(--ml)}
   /* now-showing bar */
-  #bar{position:sticky;top:0;z-index:5;background:rgba(14,13,23,.96);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);padding:8px 12px;display:grid;grid-template-columns:52px 1fr 52px;gap:8px;align-items:center}
+  #bar{position:sticky;top:0;z-index:5;background:rgba(12,12,14,.94);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);padding:8px 12px;display:grid;grid-template-columns:52px 1fr 52px;gap:8px;align-items:center}
   #bar button{padding:14px 0;font-size:18px}
-  #bar .nx{background:var(--gold);color:#1b1406}
+  #bar .nx{background:var(--accent);color:#fff}
   #now{min-width:0}
   #now .lb{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.08em;display:flex;gap:6px;align-items:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   #now .lb i{width:8px;height:8px;border-radius:50%;background:var(--live);flex:none}
@@ -45,26 +45,26 @@
   .it .g{flex:1;min-width:0}
   .it .t1{font-family:var(--ml);font-size:15.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .it .t2{font-family:var(--ml);font-size:12.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
-  .it.cur{border-color:var(--gold);background:rgba(242,181,68,.1)}
-  .it .b{font-size:10.5px;padding:2px 7px;border-radius:99px;background:#3b2a12;color:var(--gold);flex:none}
+  .it.cur{border-color:var(--accent);background:rgba(10,132,255,.12)}
+  .it .b{font-size:10.5px;padding:2px 7px;border-radius:99px;background:rgba(10,132,255,.16);color:#8ec5ff;flex:none}
   .it .no{font-size:12px;font-weight:700;min-width:34px;text-align:center;padding:3px 6px;border-radius:8px;background:var(--panel2,#222a36);color:var(--muted);flex:none;font-variant-numeric:tabular-nums}
   .sec{font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--dim);padding:12px 4px 4px}
   .more{width:100%;padding:12px;border-radius:12px;background:transparent;border:1px dashed var(--line,#333);color:var(--muted)}
   .slide{display:block;width:100%;text-align:left;padding:12px 14px;border-radius:12px;background:var(--panel);border:1px solid var(--line);font-weight:400}
-  .slide .tag{font-size:11px;color:var(--gold);font-weight:700;text-transform:uppercase;letter-spacing:.06em}
+  .slide .tag{font-size:11px;color:var(--accent);font-weight:700;text-transform:uppercase;letter-spacing:.06em}
   .slide .w{font-family:var(--ml);font-size:15px;white-space:pre-line;margin-top:3px}
-  .slide.cur{border-color:var(--gold);background:rgba(242,181,68,.12)}
+  .slide.cur{border-color:var(--accent);background:rgba(10,132,255,.12)}
   .head{display:flex;gap:8px;align-items:center}
   .head .g{flex:1;min-width:0}
   .title{font-size:19px;font-weight:700;font-family:var(--ml)}
   .muted{color:var(--muted);font-size:13px}
   .empty{color:var(--dim);text-align:center;padding:24px 10px}
-  .sw{width:46px;height:28px;border-radius:99px;background:#2e2a45;position:relative;flex:none;transition:background .15s}
-  .sw::after{content:'';position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#9a93ad;transition:left .15s}
-  .sw.on{background:#8a6516}.sw.on::after{left:21px;background:var(--gold)}
-  .ref{color:var(--gold);font-weight:700}
+  .sw{width:46px;height:28px;border-radius:99px;background:#2c2c30;position:relative;flex:none;transition:background .15s}
+  .sw::after{content:'';position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#8e8e93;transition:left .15s}
+  .sw.on{background:var(--accent)}.sw.on::after{left:21px;background:#fff}
+  .ref{color:var(--accent);font-weight:700}
   /* tabs */
-  nav{position:fixed;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(5,1fr);background:#100f1b;border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);z-index:6}
+  nav{position:fixed;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(5,1fr);background:#0c0c0e;border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);z-index:6}
   /* run sheet (set list) */
   #setPick{width:auto;max-width:42%;padding:8px 10px;font-size:13px}
   .slideset{display:flex;flex-direction:column;gap:6px;margin:2px 0 6px 14px}
@@ -76,12 +76,12 @@
   .verse{display:flex;gap:10px;align-items:flex-start;width:100%;text-align:left;padding:11px 12px;border-radius:12px;background:var(--panel);border:1px solid transparent;font-weight:400}
   .verse .n{flex:none;min-width:26px;height:26px;border-radius:50%;background:var(--panel2);color:var(--muted);font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center;margin-top:1px}
   .verse .t{flex:1;min-width:0;font-family:var(--ml);font-size:15px;line-height:1.45}
-  .verse.sel{border-color:var(--gold);background:rgba(242,181,68,.12)}
-  .verse.sel .n{background:var(--gold);color:#1b1406}
+  .verse.sel{border-color:var(--accent);background:rgba(10,132,255,.12)}
+  .verse.sel .n{background:var(--accent);color:#fff}
   nav button{background:transparent;border-radius:0;padding:9px 0 10px;font-size:11px;color:var(--muted);display:flex;flex-direction:column;align-items:center;gap:2px;font-weight:600}
   nav button span{font-size:20px}
-  nav button.on{color:var(--gold)}
-  #toast{position:fixed;left:50%;bottom:84px;transform:translateX(-50%);background:#2a2540;color:var(--ink);padding:10px 16px;border-radius:12px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90vw;z-index:9}
+  nav button.on{color:var(--accent)}
+  #toast{position:fixed;left:50%;bottom:84px;transform:translateX(-50%);background:#2c2c2e;color:var(--ink);padding:10px 16px;border-radius:12px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90vw;z-index:9}
   #toast.on{opacity:1}#toast.err{background:#5a1f1f}
   #pin{position:fixed;inset:0;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:30px;z-index:10}
   #pin input{max-width:220px;text-align:center;font-size:30px;letter-spacing:.3em}
@@ -232,10 +232,26 @@ function connect() {
 }
 
 // ---------------------------------------------------------------- now showing
+// The remote shows scripture in English (operators read English). The screen keeps both languages.
+const hasMal = (t) => /[\u0D00-\u0D7F]/.test(t || '');
+const versesText = (arr) => (arr || []).map((v) => v.text).join(' ');
+function scriptureRef(c) { return c.ref && !hasMal(c.ref) ? c.ref : (c.refAlt && !hasMal(c.refAlt) ? c.refAlt : c.ref || c.refAlt || ''); }
+function scriptureText(c) {
+  const v = c.verses || [], p = c.parallel || [];
+  const en = (a) => a.length && !hasMal(versesText(a));
+  return versesText(en(v) ? v : en(p) ? p : v.length ? v : p);
+}
+function stateLabel(s) {
+  if (!s) return '';
+  if (s.kind === 'scripture' && s.content) return scriptureRef(s.content);
+  if (s.kind === 'slide' && s.content?.resolved) return (s.label || '').replace(s.content.resolved.ref, scriptureRef(s.content.resolved));
+  return s.label || s.kind || '';
+}
 function plain(s) {
   const c = s?.content;
   if (!c) return '';
-  if (s.kind === 'scripture') return `${c.ref}\n${(c.verses || []).map((v) => v.text).join(' ')}`;
+  if (s.kind === 'scripture') return `${scriptureRef(c)}\n${scriptureText(c)}`;
+  if (s.kind === 'slide' && c.resolved) return `${scriptureRef(c.resolved)}\n${scriptureText(c.resolved)}`;
   if (s.kind === 'song') return (c.lines || []).join('\n');
   if (s.kind === 'slide') return [c.title, c.body, ...(c.items || [])].filter(Boolean).join('\n');
   if (s.kind === 'lexicon') return `${c.l} (${c.t}) – ${c.d}`;
@@ -243,7 +259,7 @@ function plain(s) {
 }
 function showState(s) {
   state = s;
-  const label = s.kind === 'black' ? 'BLACK' : s.kind === 'blank' ? 'CLEAR' : (s.label || s.kind);
+  const label = s.kind === 'black' ? 'BLACK' : s.kind === 'blank' ? 'CLEAR' : stateLabel(s);
   $('label').textContent = label;
   const txt = plain(s);
   $('text').textContent = txt;
@@ -261,7 +277,7 @@ function showInfo(i) {
   items.replaceChildren(...(i.items || []).map((label, k) => el('button', { class: 'it' + (k === i.index ? ' cur' : ''), onclick: () => send({ cmd: 'goto', index: k }) }, el('div', { class: 'g' }, el('div', { class: 't1' }, label)))));
   const det = $('det');
   if (!(i.detections || []).length) det.replaceChildren(el('div', { class: 'empty' }, 'None yet'));
-  else det.replaceChildren(...i.detections.map((d, k) => el('button', { class: 'it', onclick: () => send({ cmd: 'showDetection', index: k }) }, el('span', { class: 'ref' }, '▶'), el('div', { class: 'g' }, el('div', { class: 't1' }, d.label)))));
+  else det.replaceChildren(...i.detections.map((d, k) => el('button', { class: 'it', onclick: () => send({ cmd: 'showDetection', index: k }) }, el('span', { class: 'ref' }, '▶'), el('div', { class: 'g' }, el('div', { class: 't1' }, d.labelEn || d.label)))));
   markLiveSlide();
 }
 
@@ -320,12 +336,13 @@ const openSongView = run(async (id, quiet) => {
 });
 function markLiveSlide() {
   if (!info) return;
+  const sl = stateLabel(state);
   if (openSong && !$('songView').hidden) {
-    const live = (state?.label || '').startsWith(`${openSong.title} – `);
+    const live = sl.startsWith(`${openSong.title} – `);
     document.querySelectorAll('#songSlides .slide').forEach((b) => b.classList.toggle('cur', live && +b.dataset.i === info.index));
   }
   if (setOpen && setData && setOpen.serviceId === setData.id) {
-    const lb = state?.label || '';
+    const lb = sl;
     const live = lb.startsWith(`${setOpen.title} – `) || lb === setOpen.title;
     if (live) setOpen.cur = info.index;
     document.querySelectorAll('#setList .slideset .slide').forEach((b) => b.classList.toggle('cur', live && +b.dataset.i === info.index));

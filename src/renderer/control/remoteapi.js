@@ -2,7 +2,7 @@
 // Bible passages and overlays on the screen; create, edit and delete text overlays.
 import { searchSongs, lyricsToText } from '../../shared/songs.js';
 import { formatLyrics, guessTitle } from '../../shared/lyricsformat.js';
-import { findReferences, formatRef } from '../../shared/bible.js';
+import { findReferences, formatRef, englishScripture } from '../../shared/bible.js';
 import { OVERLAY_POSITIONS } from '../../shared/render.js';
 
 const str = (v, max = 200) => String(v ?? '').slice(0, max).trim();
@@ -14,6 +14,12 @@ export function serveRemote(ctx, { goLive, songItems, scriptureList, toggleOverl
   const findSong = (id) => { const s = ctx.songs.find((x) => x.id === id); if (!s) throw new Error('That song no longer exists'); return s; };
   const overlaySummary = (o) => ({ id: o.id, name: o.name || o.text || o.type, type: o.type, text: o.text || '', sub: o.sub || '', position: o.position || 'lower', on: ctx.live.overlayIds.includes(o.id) });
   const isLive = (source) => ctx.live.program && ctx.live.list?.source && JSON.stringify(ctx.live.list.source) === JSON.stringify(source);
+
+  // The phone shows scripture in English (operators read English). Showing a verse on the screen
+  // still uses scriptureList / the normal layout, so the projector keeps Malayalam and English together.
+  const enBible = () => ctx.bibleForLang?.('en') || ctx.primaryBible();
+  const enVerse = (ref, v, fallbackBible) => enBible().verse(ref.book, ref.chapter, v) || fallbackBible?.verse(ref.book, ref.chapter, v) || ctx.primaryBible().verse(ref.book, ref.chapter, v) || '';
+  const scriptureOf = (x) => (x.kind === 'scripture' ? x.content : x.kind === 'slide' ? x.content?.resolved : null);
 
   // ---- run sheet (set list) helpers
   const sortedServices = async () => (await api.services.list()).sort((a, b) => (b.date || '').localeCompare(a.date || ''));
@@ -28,7 +34,7 @@ export function serveRemote(ctx, { goLive, songItems, scriptureList, toggleOverl
   const serviceSets = async () => (ctx.verseSets?.length ? ctx.verseSets : await api.verseSets?.list?.().catch(() => []) || []);
   const setlistTitle = (it) => {
     if (it.type === 'song') return ctx.songs.find((s) => s.id === it.songId)?.title || '(missing song)';
-    if (it.type === 'scripture') return formatRef(it.ref, ctx.primaryBible().lang);
+    if (it.type === 'scripture') return formatRef(it.ref, 'en');
     if (it.type === 'verseset') return (ctx.verseSets || []).find((s) => s.id === it.setId)?.name || it.name || 'Verse list';
     if (it.type === 'presentation') return it.title || 'Slides';
     if (it.type === 'media') return String(it.name || 'Media').replace(/\.[a-z0-9]+$/i, '');
@@ -40,7 +46,7 @@ export function serveRemote(ctx, { goLive, songItems, scriptureList, toggleOverl
     const base = { index, type, label: setlistTitle(it), icon: type === 'section' ? '' : SET_ICONS[type] || '•', sub: '', playable: true };
     if (type === 'section') return { ...base, label: it.text || '', playable: false };
     if (type === 'song') { const s = ctx.songs.find((x) => x.id === it.songId); return { ...base, sub: s?.sections?.[0]?.lines?.[0] || s?.author || '', playable: !!s }; }
-    if (type === 'scripture') { const b = ctx.primaryBible(), r = it.ref || {}; return { ...base, sub: (b.verse(r.book, r.chapter, r.verse || 1) || '').slice(0, 110), ref: r }; }
+    if (type === 'scripture') { const r = it.ref || {}; return { ...base, sub: enVerse(r, r.verse || 1).slice(0, 110), ref: r }; }
     if (type === 'verseset') { const set = sets.find((s) => s.id === it.setId); return { ...base, sub: set ? `${set.items?.length || 0} verses` : 'Verse list not found', playable: !!set }; }
     if (type === 'media') return { ...base, sub: 'Start media on the computer', playable: false };
     if (type === 'presentation') return { ...base, sub: 'Slides', playable: true };
@@ -54,12 +60,14 @@ export function serveRemote(ctx, { goLive, songItems, scriptureList, toggleOverl
     if (it.type === 'text') return { items: [{ kind: 'text', content: { body: it.text }, label: String(it.text || '').slice(0, 40), short: it.text }], index: 0, source: { type: 'text' } };
     return null;
   };
-  const slideRow = (x) => ({
-    tag: x.kind === 'song' ? (x.slide?.label || '') : x.kind === 'scripture' ? (x.content?.ref || '') : (x.slide?.label || ''),
-    text: x.kind === 'song' ? (x.content?.lines || []).join('\n')
-      : x.kind === 'scripture' ? (x.content?.verses || []).map((v) => `${v.v}. ${v.text}`).join('\n')
-        : (x.content?.body || x.short || x.label || ''),
-  });
+  const slideRow = (x) => {
+    const sc = scriptureOf(x);
+    if (sc) { const en = englishScripture(sc); return { tag: en.ref, text: en.verses.map((v) => `${v.v}. ${v.text}`).join('\n') }; }
+    return {
+      tag: x.kind === 'song' ? (x.slide?.label || '') : (x.slide?.label || ''),
+      text: x.kind === 'song' ? (x.content?.lines || []).join('\n') : (x.content?.body || x.short || x.label || ''),
+    };
+  };
 
   const ops = {
     // ---------------------------------------------------------------- songs
@@ -154,20 +162,25 @@ export function serveRemote(ctx, { goLive, songItems, scriptureList, toggleOverl
       const list = await setlistList(it);
       if (!list || !list.items.length) throw new Error(it.type === 'media' || it.type === 'section' ? 'Start this item on the computer' : 'That item has nothing to show');
       const k = Math.max(0, Math.min(list.items.length - 1, +slide || 0));
-      goLive(list.items[k], list);
-      return { title: setlistTitle(it), label: list.items[k].label, index: k, slides: list.items.map(slideRow) };
+      const item = list.items[k];
+      goLive(item, list);
+      // English label for the phone message (scripture, verse slides and text in verse lists)
+      const sc = scriptureOf(item);
+      const enRef = sc ? englishScripture(sc).ref : '';
+      const label = enRef ? (it.type === 'presentation' ? `${it.title || 'Slides'} – ${enRef}` : enRef) : item.label;
+      return { title: setlistTitle(it), label, index: k, slides: list.items.map(slideRow) };
     },
 
     // ---------------------------------------------------------------- Bible
-    // the verses of one chapter, so the phone can show several verses together
+    // the verses of one chapter in English, so the phone can show several verses together
     'bible.chapter': ({ book, chapter }) => {
-      const b = ctx.primaryBible();
+      const b = enBible(), p = ctx.primaryBible();
       const bk = +book, ch = +chapter || 1;
-      const n = b.verseCount(bk, ch);
+      const n = b.verseCount(bk, ch) || p.verseCount(bk, ch);
       if (!n) throw new Error('That chapter was not found');
       const verses = [];
-      for (let v = 1; v <= n; v++) verses.push({ v, text: b.verse(bk, ch, v) || '' });
-      return { book: bk, chapter: ch, chapters: b.chapterCount(bk), ref: formatRef({ book: bk, chapter: ch }, b.lang), verses };
+      for (let v = 1; v <= n; v++) verses.push({ v, text: enVerse({ book: bk, chapter: ch }, v, p) });
+      return { book: bk, chapter: ch, chapters: b.chapterCount(bk) || p.chapterCount(bk), ref: formatRef({ book: bk, chapter: ch }, 'en'), verses };
     },
 
     'bible.search': ({ q }) => {
@@ -176,11 +189,12 @@ export function serveRemote(ctx, { goLive, songItems, scriptureList, toggleOverl
       const bible = ctx.primaryBible();
       const out = [];
       const seen = new Set();
+      // English labels and English verse text, whatever language the main Bible is in
       const add = (ref, b) => {
         const key = `${ref.book}.${ref.chapter}.${ref.verse || ''}.${ref.verseEnd || ''}`;
         if (seen.has(key)) return;
         seen.add(key);
-        out.push({ ref, label: formatRef(ref, b.lang), text: (b.verse(ref.book, ref.chapter, ref.verse || 1) || '').slice(0, 160) });
+        out.push({ ref, label: formatRef(ref, 'en'), text: enVerse(ref, ref.verse || 1, b).slice(0, 160) });
       };
       for (const r of findReferences(text, { bible }).slice(0, 5)) add({ book: r.book, chapter: r.chapter, verse: r.verse || null, verseEnd: r.verseEnd || null }, bible);
       // words from a verse
@@ -201,7 +215,8 @@ export function serveRemote(ctx, { goLive, songItems, scriptureList, toggleOverl
       if (r.verseEnd) r.verseEnd = Math.min(r.verseEnd, count);
       const list = scriptureList(r);
       goLive(list.items[list.index || 0], list);
-      return { label: list.items[list.index || 0].label, verses: list.items[0]?.content?.verses?.length || 0, slides: list.items.length };
+      // the phone gets an English label for its message; the screen itself keeps both languages
+      return { label: formatRef(list.items[list.index || 0].ref || r, 'en'), native: list.items[list.index || 0].label, verses: list.items[0]?.content?.verses?.length || 0, slides: list.items.length };
     },
 
     // ---------------------------------------------------------------- overlays

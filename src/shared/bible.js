@@ -60,6 +60,21 @@ export function refKey(ref) {
   return `${ref.book}.${ref.chapter}.${ref.verse || 0}.${ref.verseEnd || 0}`;
 }
 
+const ML_TEXT = /[\u0D00-\u0D7F]/;
+/**
+ * English reference and verses of a scripture content block ({ ref, refAlt, verses, parallel }).
+ * The phone remote shows scripture in English whatever language the main Bible is in;
+ * the projected slide itself keeps Malayalam and English together.
+ */
+export function englishScripture(c) {
+  const join = (arr) => (arr || []).map((v) => v.text).join(' ');
+  const verses = c?.verses || [], parallel = c?.parallel || [];
+  const isEn = (arr) => !!arr.length && !ML_TEXT.test(join(arr));
+  const ref = c?.ref && !ML_TEXT.test(c.ref) ? c.ref : (c.refAlt && !ML_TEXT.test(c.refAlt) ? c.refAlt : c?.ref || c?.refAlt || '');
+  const list = isEn(verses) ? verses : isEn(parallel) ? parallel : (verses.length ? verses : parallel);
+  return { ref, verses: list, text: join(list) };
+}
+
 // ---------------------------------------------------------------------------
 // English number words
 // ---------------------------------------------------------------------------

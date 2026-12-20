@@ -1,6 +1,6 @@
 import { t, setLang } from './i18n.js';
 import { frameHtml, frameParts, fitText, tickClocks, FRAME_CSS, DEFAULT_THEME, fullTheme, withMinText } from '../../shared/render.js';
-import { Bible, BOOKS, formatRef, refKey, findReferences, VerseIndex, passageChunks } from '../../shared/bible.js';
+import { Bible, BOOKS, formatRef, refKey, findReferences, VerseIndex, passageChunks, englishScripture } from '../../shared/bible.js';
 import { Lexicon } from '../../shared/lexicon.js';
 import { songSlides, SongFollower, identifySong, songSearchKey, songTrigrams } from '../../shared/songs.js';
 import { hasMalayalam } from '../../shared/malayalam.js';
@@ -369,9 +369,17 @@ export function sendLive() {
   state.annotation = L.annotation && L.annotation.strokes?.length ? L.annotation : null;
   state.transition = ctx.settings.transition || { type: 'fade', ms: 400 };
   state.remoteInfo = {
-    items: (L.list?.items || []).map((it, i) => `${i + 1}. ${it.short || it.label}`.slice(0, 70)),
+    items: (L.list?.items || []).map((it, i) => {
+      // scripture and verse slides are listed in English for the phone (operators read English)
+      const sc = it.kind === 'scripture' ? it.content : it.kind === 'slide' ? it.content?.resolved : null;
+      if (sc) {
+        const en = englishScripture(sc);
+        return `${i + 1}. ${en.ref}${en.text ? ` – ${en.text}` : ''}`.slice(0, 70);
+      }
+      return `${i + 1}. ${it.short || it.label}`.slice(0, 70);
+    }),
     index: L.list?.index ?? -1,
-    detections: ctx.detections.slice(0, 8).map((d) => ({ label: d.label })),
+    detections: ctx.detections.slice(0, 8).map((d) => ({ label: d.label, labelEn: d.ref ? formatRef(d.ref, 'en') : '' })),
   };
   if (!L.black && !L.special) state.feedItem = feedItemFor(L.program);
   api.live.set(state);
