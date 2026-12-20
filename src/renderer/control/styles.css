@@ -874,3 +874,123 @@ body.style-clear .modal-box{border-radius:14px}
 /* simple mode keeps its big targets and gets a clearer exit */
 body.style-clear.simple-mode #simpleExit{background:var(--panel2);color:var(--ink);border-color:var(--line2);opacity:1}
 body.style-clear.simple-mode .simple-extra button{border-radius:11px}
+
+/* ================================================================ 20.0: Lumen — the clean, Mac-style full redesign
+   One system font, graphite surfaces, system blue, quiet sidebar, rounded controls and soft depth. Applies only
+   to the Lumen design, so every earlier look stays exactly as it was. */
+body.style-lumen{font-family:-apple-system,BlinkMacSystemFont,'SF Pro Text','Segoe UI Variable Text','Segoe UI',Inter,'Noto Sans Malayalam',system-ui,sans-serif;font-size:13.5px;line-height:1.45;letter-spacing:-.005em;-webkit-font-smoothing:antialiased}
+body.style-lumen h2{font-size:20px;font-weight:700;letter-spacing:-.02em}
+body.style-lumen h3{font-size:12px;text-transform:none;letter-spacing:0;color:var(--muted);font-weight:600;margin:18px 0 8px}
+body.style-lumen label{font-size:12px;color:var(--muted);margin:9px 0 4px}
+body.style-lumen #app{gap:0;padding:0;background:var(--bg)}
+body.style-lumen #nav{background:var(--nav-bg);border-right:1px solid var(--line)}
+body.style-lumen #view{background:var(--bg)}
+body.style-lumen #monitors{background:var(--panel);border-left:1px solid var(--line)}
+body.style-lumen .view-head{min-height:54px;padding:0 20px;background:var(--bg);border-bottom:1px solid var(--line)}
+body.style-lumen .pane-head{padding:9px 14px;min-height:44px}
+
+/* sidebar */
+body.style-lumen.layout-guided #nav{padding:14px 10px 10px;gap:2px}
+body.style-lumen.layout-guided #nav .brand{margin:2px 8px 14px;gap:10px}
+body.style-lumen.layout-guided #nav .brand .bm{width:30px;height:30px;border-radius:8px;background:linear-gradient(160deg,#3fa4ff,var(--accent));color:#fff;font-size:16px;box-shadow:0 2px 8px rgba(10,132,255,.35)}
+body.style-lumen.layout-guided #nav .brand .bn{font-size:15px;font-weight:650;letter-spacing:-.015em}
+body.style-lumen.layout-guided #nav .nav-group{text-transform:none;letter-spacing:0;font-size:11px;font-weight:600;color:var(--dim);padding:14px 10px 4px}
+body.style-lumen.layout-guided #nav button[data-view]{min-height:36px;padding:6px 10px;border-radius:7px;gap:10px}
+body.style-lumen.layout-guided #nav button[data-view] .ic{font-size:15px;width:20px;opacity:.7}
+body.style-lumen.layout-guided #nav button[data-view] .nm{font-weight:500;font-size:13.5px}
+body.style-lumen.layout-guided #nav button[data-view] .ab{font-size:11px;color:var(--muted);opacity:.75}
+body.style-lumen.layout-guided #nav button[data-view]:hover{background:var(--hover)}
+body.style-lumen.layout-guided #nav button.on,body.style-lumen.glass.layout-guided #nav button.on{background:color-mix(in srgb,var(--accent) 22%,transparent);box-shadow:none;color:#fff}
+body.style-lumen.layout-guided #nav button.on .ic{color:#8ec5ff;opacity:1}
+body.style-lumen.layout-guided #nav button.on .nm{font-weight:600}
+body.style-lumen.layout-guided #nav .nav-search{background:var(--field);border:1px solid var(--line);border-radius:7px;padding:7px 10px;font-size:12.5px}
+body.style-lumen.layout-guided #nav .nav-search:hover{border-color:var(--line2)}
+
+/* controls */
+body.style-lumen button{border-radius:7px;padding:5px 12px;background:var(--panel2);border:1px solid var(--line);font-weight:500;font-size:13px;letter-spacing:-.005em;transition:background .1s,border-color .1s}
+body.style-lumen button:hover{background:var(--btn-hover);border-color:var(--line2)}
+body.style-lumen button:active{transform:none;background:var(--btn-hover)}
+body.style-lumen button.primary{background:var(--accent);border-color:transparent;color:#fff;font-weight:600;box-shadow:0 1px 2px rgba(0,0,0,.25)}
+body.style-lumen button.primary:hover{background:color-mix(in srgb,var(--accent) 86%,#fff)}
+body.style-lumen button.danger{background:color-mix(in srgb,var(--bad) 16%,transparent);border-color:color-mix(in srgb,var(--bad) 32%,transparent);color:#ff9f98}
+body.style-lumen button.danger:hover{background:color-mix(in srgb,var(--bad) 26%,transparent)}
+body.style-lumen button.toggle.on{background:color-mix(in srgb,var(--accent) 24%,transparent);border-color:color-mix(in srgb,var(--accent) 55%,transparent);color:#8ec5ff}
+body.style-lumen button.ghost{background:transparent;border-color:transparent}
+body.style-lumen button.ghost:hover{background:var(--hover);border-color:transparent}
+body.style-lumen button.small{padding:3px 9px;font-size:12px}
+body.style-lumen :focus-visible{outline:none;box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 55%,transparent)!important}
+body.style-lumen input[type=text],body.style-lumen input[type=search],body.style-lumen input[type=password],body.style-lumen input[type=number],body.style-lumen select,body.style-lumen textarea{background:var(--field);border:1px solid var(--line);border-radius:7px;padding:6px 10px;font-size:13px}
+body.style-lumen input[type=text]:focus,body.style-lumen input[type=search]:focus,body.style-lumen input[type=number]:focus,body.style-lumen select:focus,body.style-lumen textarea:focus{border-color:var(--accent)}
+body.style-lumen input::placeholder,body.style-lumen textarea::placeholder{color:var(--dim);opacity:1}
+body.style-lumen input[type=checkbox]{accent-color:var(--accent)}
+body.style-lumen .seg{border-radius:8px;background:var(--field);border:1px solid var(--line);padding:2px;gap:2px}
+body.style-lumen .seg button{border-radius:6px;padding:3px 11px;font-size:12px;background:transparent;border:0}
+body.style-lumen .seg button.on{background:var(--badge-bg);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.35)}
+body.style-lumen kbd{background:var(--panel2);border-color:var(--line)}
+
+/* cards, lists, library */
+body.style-lumen .card{border-radius:12px;background:var(--panel2);border:1px solid var(--line);padding:16px}
+body.style-lumen .list .it,body.style-lumen .drow{border-bottom-color:color-mix(in srgb,var(--line) 65%,transparent)}
+body.style-lumen .drow{padding:9px 14px}
+body.style-lumen .drow:hover{background:var(--hover)}
+body.style-lumen .drow.on,body.style-lumen .drow.playing{background:color-mix(in srgb,var(--accent) 16%,transparent);box-shadow:none}
+body.style-lumen .dsub{text-transform:none;letter-spacing:0;font-size:11.5px;font-weight:600;color:var(--dim)}
+body.style-lumen .dtools{border-bottom-color:var(--line)}
+body.style-lumen .lib{background:var(--lib-bg)}
+body.style-lumen .lib-rail{background:var(--lib-rail-bg);border-right:1px solid var(--line);padding:10px 6px;gap:4px}
+body.style-lumen .lib-rail button{border-radius:8px;padding:8px 0;font-size:10px}
+body.style-lumen .lib-rail button:hover{background:var(--hover)}
+body.style-lumen .lib-rail button.on{background:color-mix(in srgb,var(--accent) 22%,transparent);color:#8ec5ff;box-shadow:none}
+body.style-lumen .lib-head{padding:14px 16px 6px;font-size:18px}
+body.style-lumen .lib-head b{font-family:inherit;font-weight:700;letter-spacing:-.02em;color:var(--ink)}
+body.style-lumen .lib-sbox{padding:4px 12px 10px;border-bottom-color:var(--line)}
+body.style-lumen .lib-search{border-radius:7px!important;padding:6px 10px!important;background:var(--field)!important;border-color:var(--line)!important}
+body.style-lumen .badge{border-radius:6px;font-size:11px;padding:1px 7px}
+body.style-lumen .empty{color:var(--dim)}
+
+/* run sheet and cue list */
+body.style-lumen .runsheet{background:var(--rs-bg)}
+body.style-lumen .rs-kicker{text-transform:none;letter-spacing:0;font-size:12px;font-weight:600;color:var(--dim);white-space:nowrap}
+body.style-lumen .rs-title{font-size:15px;font-weight:650}
+body.style-lumen .rs-card{border-radius:10px;background:var(--card);padding:8px 10px 9px}
+body.style-lumen .rs-card:hover{background:var(--hover)}
+body.style-lumen .rs-card.open{background:var(--sel);border-color:var(--accent);box-shadow:none}
+body.style-lumen .rs-sec{border-radius:7px;text-transform:none;letter-spacing:0;font-weight:600}
+body.style-lumen .cue{padding:11px 12px;border-radius:11px;background:var(--card2);border-color:transparent}
+body.style-lumen .cue::before{display:none}
+body.style-lumen .cue:hover{background:var(--hover);border-color:var(--line)}
+body.style-lumen .cue.live{background:color-mix(in srgb,var(--accent) 13%,var(--card2));border-color:color-mix(in srgb,var(--accent) 60%,transparent)}
+body.style-lumen .cue-no{font-size:12px;color:var(--dim)}
+body.style-lumen .cue.live .cue-no{color:#8ec5ff;font-weight:600}
+body.style-lumen .cue-words{font-size:17px;line-height:1.5}
+body.style-lumen .cue-words .tr{color:var(--muted);font-size:13.5px}
+body.style-lumen .cue .tag{font-size:11px;padding:2px 9px;border-radius:6px}
+body.style-lumen .ws-welcome{max-width:460px;padding:30px}
+body.style-lumen .ws-welcome .big{font-size:46px;color:var(--accent-soft)}
+body.style-lumen .ws-welcome .lamp{filter:none;font-size:34px}
+body.style-lumen .vcard{border-radius:11px;background:var(--card2)}
+body.style-lumen .vcard.live{background:color-mix(in srgb,var(--accent) 13%,var(--card2))}
+
+/* preview and live inspector */
+body.style-lumen .mon-block{padding:12px 14px;border-bottom:1px solid var(--line)}
+body.style-lumen .mon-head{text-transform:none;letter-spacing:0;font-size:12px;font-weight:600;color:var(--muted)}
+body.style-lumen .mon-head.live{color:#ff6961}
+body.style-lumen .monitor{border-radius:9px;border:1px solid var(--line2);background:#000}
+body.style-lumen .monitor.live{border-color:color-mix(in srgb,var(--bad) 75%,transparent)}
+body.style-lumen .mon-actions{gap:7px}
+body.style-lumen .mon-actions.grid4 button{min-height:36px;border-radius:8px;font-size:12.5px}
+body.style-lumen #btnGoLive{min-height:38px;border-radius:9px;font-size:14px}
+body.style-lumen .layer-clear{gap:5px}
+body.style-lumen .layer-clear button{min-height:44px;border-radius:9px;padding:6px 3px;white-space:normal;line-height:1.2;font-size:11px;gap:2px}
+body.style-lumen .live-list .li{border-radius:8px;background:var(--panel2);padding:6px 9px}
+body.style-lumen .live-list .li:hover{background:var(--hover)}
+body.style-lumen .live-list .li.cur{background:color-mix(in srgb,var(--bad) 16%,transparent);border-color:color-mix(in srgb,var(--bad) 50%,transparent)}
+body.style-lumen .status-bar{border-top-color:var(--line);font-size:11.5px}
+body.style-lumen #toast{border-radius:10px;padding:9px 16px}
+body.style-lumen .modal-box{border-radius:14px;box-shadow:0 24px 80px rgba(0,0,0,.6)}
+body.style-lumen ::-webkit-scrollbar{width:9px;height:9px}
+body.style-lumen ::-webkit-scrollbar-thumb{background:rgba(255,255,255,.18);border-radius:8px;border:2px solid transparent;background-clip:content-box}
+body.style-lumen ::-webkit-scrollbar-thumb:hover{background:rgba(255,255,255,.3);background-clip:content-box}
+body.style-lumen ::-webkit-scrollbar-track{background:transparent}
+body.style-lumen.simple-mode #simpleExit{background:var(--panel2);color:var(--ink);border-color:var(--line2);opacity:1}
+body.style-lumen.simple-mode .simple-extra button{border-radius:11px}

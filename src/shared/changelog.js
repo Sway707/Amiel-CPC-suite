@@ -9,6 +9,18 @@
 
 export const CHANGELOG = [
   {
+    version: '20.0.0',
+    date: '2026-12-20',
+    title: 'New Lumen look: a clean, Mac-style redesign of the whole window',
+    tag: 'v20.0.0',
+    notes: [
+      'New default theme, Lumen: the whole window is redrawn from top to bottom in the style of modern Mac apps. One system font (SF Pro on Mac, Segoe UI on Windows), graphite surfaces, system blue, a quiet sidebar with rounded selected items, pill-like segmented controls, soft rounded cards and thinner scrollbars.',
+      'New shape language for Lumen: buttons and fields share one rounded shape, the main action is a solid blue button, live rows and the open run-sheet card use a soft blue tint, and the library, cue list, preview and live panels all follow the same spacing.',
+      'Accessibility carries over: blue focus glow on every control, larger live buttons, reduced-motion and high-contrast support, and screen-reader labels. It also respects your own accent colour if you pick another one.',
+      'It is a choice: pick Lumen in Settings → Appearance (look for the new card). Stillwater, Sanctuary, Daylight, Kasavu, High contrast, Midnight blue, Evergreen and the looks of versions 1 to 10 are all still there. Your saved theme is kept; only new installs start with Lumen.',
+    ],
+  },
+  {
     version: '19.0.0',
     date: '2026-12-20',
     title: 'New default look: Stillwater — cleaner, calmer and easier on the eyes',

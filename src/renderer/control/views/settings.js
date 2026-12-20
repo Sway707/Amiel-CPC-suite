@@ -68,7 +68,7 @@ export function mount(el, c) {
           h('i', { class: 'th-nav', style: { background: id === 'glass' ? 'rgba(16,15,26,.55)' : v['nav-bg'], borderColor: v.line } }, h('b', { style: { background: th.accent } }), h('b', { style: { background: v.muted } }), h('b', { style: { background: v.muted } })),
           h('i', { class: 'th-main' }, h('s', { style: { background: id === 'glass' ? 'rgba(255,255,255,.07)' : v.panel2, borderColor: v.line } }), h('s', { style: { background: id === 'glass' ? 'rgba(255,255,255,.07)' : v.panel2, borderColor: v.line } }), h('u', { style: { background: th.accent } })),
           h('i', { class: 'th-mon', style: { background: id === 'glass' ? 'rgba(16,15,26,.55)' : v.panel, borderColor: v.line } }, h('s'), h('s', { style: { outline: '1.5px solid #e5534b' } }))),
-        h('div', { class: 'th-name' }, th.label, h('span', { class: 'th-ver' }, th.since === '11' || th.since === '19' ? 'new' : `v${th.since}`)),
+        h('div', { class: 'th-name' }, th.label, h('span', { class: 'th-ver' }, ['11', '19', '20'].includes(th.since) ? 'new' : `v${th.since}`)),
         h('div', { class: 'th-about' }, th.about),
         h('div', { class: 'th-acts' },
           h('button', { class: 'small' + (isDesign ? ' primary' : ''), title: 'Colours, design and layout', onclick: (e) => { e.stopPropagation(); setUi(themePatch(id, true)); } }, isDesign ? '✓ In use' : 'Use this look'),
@@ -87,8 +87,8 @@ export function mount(el, c) {
         h('div', { class: 'th-name' }, l.label, h('span', { class: 'th-ver' }, l.since === '11' ? 'new' : `v${l.since}`)),
         h('div', { class: 'th-about' }, l.about));
     };
-    const newIds = Object.keys(THEMES).filter((k) => ['11', '19'].includes(THEMES[k].since));
-    const oldIds = Object.keys(THEMES).filter((k) => !['11', '19'].includes(THEMES[k].since));
+    const newIds = Object.keys(THEMES).filter((k) => ['11', '19', '20'].includes(THEMES[k].since));
+    const oldIds = Object.keys(THEMES).filter((k) => !['11', '19', '20'].includes(THEMES[k].since));
     return h('div', { class: 'appearance' },
       h('h3', { style: { marginTop: 0 } }, 'Appearance of this app'),
       h('div', { class: 'card' },

@@ -4,7 +4,7 @@ import { THEMES, LAYOUTS, uiOf, themePatch, colorsPatch, UI_DEFAULTS } from '../
 
 test('settings from before version 11 get the new look but keep size and side choices', () => {
   const ui = uiOf({ ui: { accent: '#5aa9ff', glass: true, wallpaper: 'ocean', zoom: 1.15, rail: 'right', monitorsSide: 'left' } });
-  assert.equal(ui.theme, 'stillwater');
+  assert.equal(ui.theme, 'lumen');
   assert.equal(ui.layout, 'guided');
   assert.equal(ui.glass, false);
   assert.equal(ui.zoom, 1.15);
@@ -15,7 +15,7 @@ test('settings from before version 11 get the new look but keep size and side ch
 
 test('every version’s look can be chosen, with the layout it came with', () => {
   const since = Object.values(THEMES).map((t) => t.since);
-  for (const v of ['1–2', '3–5', '6–10', '11', '19']) assert.ok(since.includes(v), v);
+  for (const v of ['1–2', '3–5', '6–10', '11', '19', '20']) assert.ok(since.includes(v), v);
   assert.deepEqual(themePatch('glass'), { theme: 'glass', colors: '', accent: '#f2b544', glass: true, wallpaper: 'dusk', layout: 'rail', radius: 10, density: 'cosy', monitorsSide: 'right' });
   assert.deepEqual(colorsPatch('midnight'), { colors: 'midnight', accent: '#5aa9ff', glass: false, wallpaper: 'theme' });
   assert.equal(themePatch('original').accent, '#4c8dff');
