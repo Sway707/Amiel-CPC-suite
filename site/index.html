@@ -11,119 +11,161 @@
 <meta property="og:image" content="https://sway707.github.io/deepam-suite-downloads/screenshots/output.jpg">
 <meta property="og:url" content="https://sway707.github.io/deepam-suite-downloads/">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="theme-color" content="#0e0d17">
+<meta name="theme-color" content="#08080a">
 <link rel="icon" href="favicon.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <style>
-  :root{--ink:#efeaf7;--muted:#a39cb6;--dim:#736c88;--gold:#f2b544;--gold2:#e0a030;--line:rgba(255,255,255,.09);--glass:rgba(22,20,34,.62)}
+  :root{--bg:#08080a;--surface:#131315;--surface2:#1c1c1f;--surface3:#242428;--line:rgba(255,255,255,.09);--line2:rgba(255,255,255,.16);--ink:#f5f5f7;--muted:#a1a1a6;--dim:#86868b;--blue:#0a84ff;--blue2:#409cff;--blue-soft:rgba(10,132,255,.14)}
   *{box-sizing:border-box}
-  html{background:#0d0c16}
-  body{margin:0;min-height:100vh;color:var(--ink);font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans Malayalam","Nirmala UI",sans-serif;
-    background:radial-gradient(1100px 650px at 15% -10%,#3a2a5c 0,transparent 60%),radial-gradient(900px 600px at 100% 105%,#5a3416 0,transparent 55%),#0d0c16;background-attachment:fixed}
-  a{color:var(--gold)}
-  .wrap{max-width:880px;margin:0 auto;padding:48px 22px 40px}
-  header{text-align:center}
-  .logo{width:96px;height:96px;border-radius:24px;box-shadow:0 10px 40px rgba(242,181,68,.25)}
-  h1{margin:18px 0 0;font-size:clamp(34px,6vw,50px);letter-spacing:-.02em;line-height:1.1}
-  h1 .ml{color:var(--gold);font-weight:600}
-  .tag{color:var(--muted);font-size:clamp(16px,2.4vw,19px);max-width:600px;margin:12px auto 0}
-  .ver{display:inline-block;margin-top:14px;font-size:13px;color:var(--muted);padding:4px 12px;border:1px solid var(--line);border-radius:999px;background:rgba(255,255,255,.03)}
-  .panel{margin-top:34px;padding:22px;border:1px solid var(--line);border-radius:22px;background:var(--glass);backdrop-filter:blur(22px) saturate(150%);-webkit-backdrop-filter:blur(22px) saturate(150%);box-shadow:0 20px 60px rgba(0,0,0,.35)}
+  html{background:var(--bg);scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+  body{margin:0;min-height:100vh;color:var(--ink);font:17px/1.55 -apple-system,BlinkMacSystemFont,'SF Pro Text','Segoe UI Variable Text','Segoe UI',Inter,'Noto Sans Malayalam','Nirmala UI',sans-serif;letter-spacing:-.01em;
+    background:radial-gradient(900px 520px at 50% -140px,rgba(10,132,255,.22),transparent 70%),radial-gradient(700px 420px at 100% 20%,rgba(64,156,255,.07),transparent 70%),var(--bg);background-attachment:fixed;-webkit-font-smoothing:antialiased}
+  a{color:var(--blue2);text-decoration:none}
+  a:hover{text-decoration:underline}
+  .wrap{max-width:1040px;margin:0 auto;padding:0 24px 48px}
+  /* top bar */
+  .topnav{position:sticky;top:0;z-index:8;display:flex;align-items:center;gap:8px;margin:0 -24px;padding:12px 24px;background:rgba(8,8,10,.72);backdrop-filter:saturate(180%) blur(20px);-webkit-backdrop-filter:saturate(180%) blur(20px);border-bottom:1px solid var(--line)}
+  .topnav .brand{display:flex;align-items:center;gap:10px;color:var(--ink);font-weight:650;font-size:15px;letter-spacing:-.015em;text-decoration:none;margin-right:auto}
+  .topnav .brand img{width:26px;height:26px;border-radius:7px}
+  .topnav .brand .ml{color:var(--blue2);font-weight:600}
+  .topnav .links{display:flex;gap:4px;flex-wrap:wrap}
+  .topnav .links a{color:var(--muted);font-size:14px;font-weight:500;padding:7px 13px;border-radius:999px;text-decoration:none;transition:background .15s,color .15s}
+  .topnav .links a:hover{color:var(--ink);background:rgba(255,255,255,.08)}
+  /* hero */
+  header{text-align:center;padding:64px 0 8px}
+  .logo{width:92px;height:92px;border-radius:22px;box-shadow:0 18px 50px rgba(10,132,255,.28),0 0 0 1px rgba(255,255,255,.08)}
+  h1{margin:22px 0 0;font-size:clamp(42px,7.4vw,76px);font-weight:700;letter-spacing:-.045em;line-height:1.02}
+  h1 .ml{color:var(--blue2);font-weight:600;letter-spacing:-.02em}
+  .byline{margin:14px 0 0;font-size:15px;color:var(--muted)}
+  .byline b{color:var(--ink);font-weight:600}
+  .copy{margin:4px auto 0;font-size:12px;color:var(--dim);max-width:560px}
+  .tag{color:var(--muted);font-size:clamp(17px,2.3vw,21px);line-height:1.45;max-width:640px;margin:22px auto 0;letter-spacing:-.015em}
+  .ver{display:inline-block;margin-top:20px;font-size:13px;font-weight:500;color:var(--muted);padding:6px 14px;border:1px solid var(--line);border-radius:999px;background:rgba(255,255,255,.04)}
+  /* download panel */
+  .panel{margin-top:36px;padding:22px;border:1px solid var(--line);border-radius:24px;background:linear-gradient(180deg,rgba(255,255,255,.055),rgba(255,255,255,.02));box-shadow:0 30px 80px rgba(0,0,0,.45)}
   .dl{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
-  .btn{display:flex;flex-direction:column;gap:3px;padding:16px 18px;border-radius:16px;border:1px solid var(--line);background:rgba(255,255,255,.05);color:var(--ink);text-decoration:none;transition:transform .12s,background .12s,border-color .12s}
-  .btn:hover{background:rgba(255,255,255,.09);border-color:rgba(255,255,255,.18);transform:translateY(-1px)}
-  .btn .os{font-weight:650;font-size:17px;display:flex;align-items:center;gap:8px}
+  .btn{display:flex;flex-direction:column;gap:4px;padding:18px;border-radius:16px;border:1px solid var(--line);background:var(--surface2);color:var(--ink);text-decoration:none;transition:transform .15s,background .15s,border-color .15s}
+  .btn:hover{background:var(--surface3);border-color:var(--line2);transform:translateY(-1px);text-decoration:none}
+  .btn .os{font-weight:650;font-size:17px;display:flex;align-items:center;gap:9px;letter-spacing:-.02em}
   .btn .os svg{width:20px;height:20px;flex:none}
   .btn .sub{font-size:13px;color:var(--muted)}
-  .btn.main{background:linear-gradient(180deg,#f6c560,var(--gold2));border-color:transparent;color:#1b1406;box-shadow:0 8px 26px rgba(242,181,68,.3)}
-  .btn.main .sub{color:#4a3510}
-  .btn.main:hover{background:linear-gradient(180deg,#f8cd70,#e6a838)}
-  .rec{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;opacity:.75}
-  .note{margin:14px 2px 0;font-size:14px;color:var(--muted)}
+  .btn.main{background:linear-gradient(180deg,#2b9bff,var(--blue));border-color:transparent;color:#fff;box-shadow:0 10px 30px rgba(10,132,255,.35)}
+  .btn.main .sub{color:rgba(255,255,255,.82)}
+  .btn.main:hover{background:linear-gradient(180deg,#45a6ff,#1a8cff)}
+  .rec{font-size:11px;font-weight:600;letter-spacing:.01em;opacity:.85;min-height:15px}
+  .note{margin:16px 2px 0;font-size:14px;line-height:1.55;color:var(--muted)}
+  .note b{color:var(--ink);font-weight:600}
   .phone{display:none;text-align:center}
   .phone p{margin:0 0 14px;color:var(--muted)}
   .phone .row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
-  .phone button{font:inherit;font-weight:600;padding:12px 20px;border-radius:999px;border:1px solid var(--line);background:rgba(255,255,255,.07);color:var(--ink);cursor:pointer}
-  .phone button.pri{background:linear-gradient(180deg,#f6c560,var(--gold2));color:#1b1406;border-color:transparent}
+  .phone button{font:inherit;font-weight:600;padding:12px 22px;border-radius:999px;border:1px solid var(--line);background:var(--surface2);color:var(--ink);cursor:pointer}
+  .phone button.pri{background:var(--blue);color:#fff;border-color:transparent}
   .phone .alt{margin-top:16px;font-size:13px}
   body.is-phone .phone{display:block}
   body.is-phone .desk{display:none}
   body.is-phone.show-desk .desk{display:block;margin-top:18px}
-  h2{font-size:14px;text-transform:uppercase;letter-spacing:.1em;color:var(--gold);margin:44px 0 14px;font-weight:700}
-  .feats{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
-  .feat{padding:16px 18px;border:1px solid var(--line);border-radius:16px;background:rgba(255,255,255,.03)}
-  .feat b{display:block;margin-bottom:3px}
-  .feat span{color:var(--muted);font-size:14.5px}
-  details{border:1px solid var(--line);border-radius:14px;background:rgba(255,255,255,.03);margin-bottom:10px}
-  summary{cursor:pointer;padding:14px 18px;font-weight:600;list-style:none;display:flex;justify-content:space-between;gap:10px}
+  /* sections */
+  h2{font-size:clamp(26px,3.6vw,34px);font-weight:700;letter-spacing:-.03em;line-height:1.15;margin:72px 0 18px}
+  .intro{color:var(--muted);margin:-6px 0 20px;max-width:720px}
+  /* hero shot in a window frame */
+  .hero-shot{margin:44px 0 0}
+  .window{border-radius:18px;overflow:hidden;border:1px solid var(--line);background:var(--surface);box-shadow:0 40px 100px rgba(0,0,0,.55)}
+  .window .bar{display:flex;align-items:center;gap:8px;padding:11px 14px;background:#1a1a1d;border-bottom:1px solid var(--line)}
+  .window .bar i{width:12px;height:12px;border-radius:50%;background:#3a3a3e;display:block}
+  .window .bar i:nth-child(1){background:#ff5f57}.window .bar i:nth-child(2){background:#febc2e}.window .bar i:nth-child(3){background:#28c840}
+  .window .bar span{margin:0 auto;font-size:12.5px;color:var(--dim);font-weight:500;transform:translateX(-18px)}
+  .window .shot{border:0;border-radius:0;box-shadow:none;background:#161618}
+  .cap{font-size:13.5px;color:var(--dim);text-align:center;margin:12px 0 0}
+  /* features */
+  .feats{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+  .feat{padding:22px;border:1px solid var(--line);border-radius:20px;background:var(--surface);transition:border-color .15s,background .15s}
+  .feat:hover{border-color:var(--line2);background:#161619}
+  .feat .fi{display:flex;align-items:center;justify-content:center;width:40px;height:40px;border-radius:11px;background:var(--blue-soft);font-size:20px;margin-bottom:14px}
+  .feat b{display:block;font-size:17px;font-weight:650;letter-spacing:-.02em;margin-bottom:5px}
+  .feat span{color:var(--muted);font-size:15px;line-height:1.5}
+  /* install details */
+  details{border:1px solid var(--line);border-radius:16px;background:var(--surface);margin-bottom:10px;overflow:hidden}
+  summary{cursor:pointer;padding:16px 20px;font-weight:600;font-size:16px;list-style:none;display:flex;justify-content:space-between;gap:10px;letter-spacing:-.015em}
   summary::-webkit-details-marker{display:none}
-  summary::after{content:'+';color:var(--dim);font-weight:400}
+  summary::after{content:'+';color:var(--dim);font-weight:400;font-size:20px;line-height:1}
   details[open] summary::after{content:'–'}
-  details .in{padding:0 18px 16px;color:var(--muted);font-size:15px}
+  details .in{padding:0 20px 18px;color:var(--muted);font-size:15px}
   details ol{margin:0;padding-left:20px}
-  details li{margin:4px 0}
-  code{font:13px ui-monospace,Menlo,Consolas,monospace;background:rgba(0,0,0,.35);padding:2px 6px;border-radius:6px;color:var(--ink);word-break:break-all}
-  footer{margin-top:46px;text-align:center;color:var(--dim);font-size:14px}
-  footer b{color:var(--gold);font-weight:600}
-  footer .legal{margin:12px auto 0;max-width:680px;font-size:12.5px;line-height:1.6;color:var(--dim)}
-  .byline{margin:8px 0 0;font-size:17px;color:var(--muted)}
-  .byline b{color:var(--gold);font-weight:650}
-  .copy{margin:4px auto 0;font-size:12.5px;color:var(--dim);max-width:560px}
-  .topnav{display:flex;justify-content:center;gap:6px;flex-wrap:wrap;margin:0 0 26px}
-  .topnav a{color:var(--muted);text-decoration:none;font-size:14px;padding:6px 14px;border-radius:999px;border:1px solid transparent}
-  .topnav a:hover{color:var(--ink);border-color:var(--line);background:rgba(255,255,255,.04)}
-  .shot{display:block;width:100%;border-radius:14px;border:1px solid var(--line);box-shadow:0 14px 40px rgba(0,0,0,.4);cursor:zoom-in;background:#15131f}
-  .hero-shot{margin:34px 0 0}
-  .cap{font-size:13.5px;color:var(--dim);text-align:center;margin:10px 0 0}
-  .intro{color:var(--muted);margin:-4px 0 18px}
+  details li{margin:5px 0}
+  code{font:13px ui-monospace,'SF Mono',Menlo,Consolas,monospace;background:rgba(255,255,255,.08);padding:2px 7px;border-radius:6px;color:var(--ink);word-break:break-all}
+  /* guide */
   .toc{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 22px}
-  .toc a{font-size:13.5px;text-decoration:none;color:var(--ink);padding:6px 12px;border-radius:999px;border:1px solid var(--line);background:rgba(255,255,255,.04)}
-  .toc a:hover{border-color:var(--gold)}
-  .guide{padding:22px;border:1px solid var(--line);border-radius:20px;background:rgba(255,255,255,.025);margin-bottom:18px;scroll-margin-top:16px}
-  .guide h3{margin:0 0 4px;font-size:21px}
-  .guide .what{color:var(--muted);margin:0 0 14px}
-  .guide .pics{display:grid;gap:10px}
+  .toc a{font-size:13.5px;font-weight:500;text-decoration:none;color:var(--ink);padding:7px 14px;border-radius:999px;border:1px solid var(--line);background:var(--surface)}
+  .toc a:hover{border-color:var(--blue);background:var(--blue-soft);text-decoration:none}
+  .guide{padding:26px;border:1px solid var(--line);border-radius:22px;background:var(--surface);margin-bottom:16px;scroll-margin-top:70px}
+  .guide h3{margin:0 0 6px;font-size:22px;font-weight:650;letter-spacing:-.025em}
+  .guide .what{color:var(--muted);margin:0 0 18px}
+  .guide .pics{display:grid;gap:12px;margin-bottom:6px}
   .guide .pics.two{grid-template-columns:1fr 1fr}
   .guide .pics.phone-pic{grid-template-columns:minmax(0,260px);justify-content:center}
-  .guide ol{margin:16px 0 0;padding-left:22px}
-  .guide li{margin:6px 0}
-  .tip{margin-top:12px;font-size:14.5px;color:var(--muted);padding:10px 14px;border-left:3px solid var(--gold);background:rgba(242,181,68,.06);border-radius:0 10px 10px 0}
-  kbd{font:600 12.5px ui-monospace,Menlo,Consolas,monospace;padding:1px 7px;border-radius:6px;border:1px solid var(--line);border-bottom-width:2px;background:rgba(255,255,255,.06);color:var(--ink)}
-  .hist{border-left:2px solid var(--line);margin-left:8px;padding-left:22px}
-  .rel{position:relative;padding:0 0 26px}
-  .rel::before{content:'';position:absolute;left:-29px;top:6px;width:12px;height:12px;border-radius:50%;background:#2b2740;border:2px solid var(--dim)}
-  .rel.latest::before{background:var(--gold);border-color:var(--gold);box-shadow:0 0 0 5px rgba(242,181,68,.18)}
+  .guide ol{margin:18px 0 0;padding-left:22px}
+  .guide li{margin:7px 0;color:#d6d6db}
+  .guide li b{color:var(--ink);font-weight:600}
+  .tip{margin-top:16px;font-size:14.5px;color:var(--muted);padding:12px 16px;border-left:3px solid var(--blue);background:var(--blue-soft);border-radius:0 12px 12px 0}
+  kbd{font:600 12.5px ui-monospace,'SF Mono',Menlo,Consolas,monospace;padding:2px 7px;border-radius:6px;border:1px solid var(--line2);border-bottom-width:2px;background:var(--surface3);color:var(--ink)}
+  .shot{display:block;width:100%;border-radius:12px;border:1px solid var(--line);box-shadow:0 14px 40px rgba(0,0,0,.35);cursor:zoom-in;background:#161618}
+  /* history */
+  .hist{border-left:2px solid var(--line);margin-left:8px;padding-left:24px}
+  .rel{position:relative;padding:0 0 28px}
+  .rel::before{content:'';position:absolute;left:-31px;top:7px;width:12px;height:12px;border-radius:50%;background:var(--surface3);border:2px solid var(--dim)}
+  .rel.latest::before{background:var(--blue);border-color:var(--blue);box-shadow:0 0 0 5px rgba(10,132,255,.2)}
   .rel .v{display:flex;flex-wrap:wrap;align-items:baseline;gap:10px}
-  .rel .v b{font-size:19px}
+  .rel .v b{font-size:20px;font-weight:650;letter-spacing:-.02em}
   .rel .v .d{color:var(--dim);font-size:14px}
-  .pill{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.07em;padding:2px 9px;border-radius:999px;background:var(--gold);color:#1b1406}
-  .pill.soft{background:#2b2740;color:var(--muted)}
-  .rel.minor::before{width:9px;height:9px;left:-27px;top:8px;background:#211d33}
-  .rel.minor .v b{font-size:16px;color:var(--muted)}
-  .rel .t{font-weight:600;margin:2px 0 6px}
+  .pill{font-size:11px;font-weight:600;padding:3px 10px;border-radius:999px;background:var(--blue);color:#fff}
+  .pill.soft{background:var(--surface3);color:var(--muted)}
+  .rel.minor::before{width:9px;height:9px;left:-29px;top:9px;background:var(--surface)}
+  .rel.minor .v b{font-size:17px;color:var(--muted)}
+  .rel .t{font-weight:600;margin:4px 0 8px;letter-spacing:-.015em}
   .rel ul{margin:0;padding-left:20px;color:var(--muted);font-size:15px}
-  .rel li{margin:3px 0}
-  .rel .links{margin-top:8px;font-size:14px;display:flex;gap:14px;flex-wrap:wrap}
+  .rel li{margin:4px 0}
+  .rel .links{margin-top:10px;font-size:14px;display:flex;gap:14px;flex-wrap:wrap}
   .rel .links span{color:var(--dim)}
   .rel.old ul{display:none}
   .rel.old.open ul{display:block}
-  .more{font:inherit;font-size:14px;background:none;border:0;color:var(--gold);cursor:pointer;padding:0}
-  #lb{position:fixed;inset:0;background:rgba(5,4,10,.9);display:none;align-items:center;justify-content:center;padding:3vw;z-index:10;cursor:zoom-out}
+  .more{font:inherit;font-size:14px;font-weight:500;background:none;border:0;color:var(--blue2);cursor:pointer;padding:0}
+  /* footer */
+  footer{margin-top:72px;padding-top:28px;border-top:1px solid var(--line);text-align:center;color:var(--dim);font-size:14px}
+  footer b{color:var(--ink);font-weight:600}
+  footer .legal{margin:14px auto 0;max-width:700px;font-size:12.5px;line-height:1.65;color:var(--dim)}
+  /* lightbox */
+  #lb{position:fixed;inset:0;background:rgba(0,0,0,.88);backdrop-filter:blur(12px);display:none;align-items:center;justify-content:center;padding:3vw;z-index:10;cursor:zoom-out}
   #lb.on{display:flex}
-  #lb img{max-width:100%;max-height:100%;border-radius:10px;box-shadow:0 20px 80px rgba(0,0,0,.6)}
-  @media (max-width:720px){.dl,.feats,.guide .pics.two{grid-template-columns:1fr}.wrap{padding-top:36px}.guide{padding:16px}}
+  #lb img{max-width:100%;max-height:100%;border-radius:12px;box-shadow:0 24px 90px rgba(0,0,0,.7)}
+  @media (max-width:860px){.feats{grid-template-columns:repeat(2,1fr)}}
+  @media (max-width:720px){
+    .wrap{padding:0 16px 40px}
+    .topnav{position:static;flex-wrap:wrap;row-gap:4px;margin:0 -16px;padding:12px 16px 6px}
+    .topnav .brand{width:100%;margin-right:0;font-size:16px}
+    .topnav .links{width:100%;margin:0 -9px}
+    header{padding:36px 0 4px}
+    .dl,.feats,.guide .pics.two{grid-template-columns:1fr}
+    .guide{padding:18px}
+    .panel{padding:16px;border-radius:20px}
+    h2{margin-top:56px}
+    .window .bar span{display:none}
+  }
+  @media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
 </style>
 </head>
 <body>
 <div class="wrap">
-  <nav class="topnav"><a href="#download">Download</a><a href="#guide">How to use it</a><a href="#history">Version history</a></nav>
+  <nav class="topnav" aria-label="Main">
+    <a class="brand" href="#"><img src="icon.png" alt=""><span class="bt">Deepam Suite</span><span class="ml">ദീപം</span></a>
+    <div class="links"><a href="#download">Download</a><a href="#guide">How to use it</a><a href="#history">Version history</a></div>
+  </nav>
   <header>
     <img class="logo" src="icon.png" alt="">
     <h1>Deepam Suite <span class="ml">ദീപം</span></h1>
     <p class="byline">Made by <b>Amiel Sam</b></p>
     <p class="copy">© 2026 Amiel Sam. All rights reserved. Deepam Suite™ and the Deepam lamp logo are trademarks of Amiel Sam.</p>
     <p class="tag">A free church presentation app with real Malayalam support. Songs, Bible verses that appear as the preacher speaks, slides and livestream overlays.</p>
-    <span class="ver" id="ver">Version 20.1.0 · Windows 10/11 · macOS 12 or newer</span>
+    <span class="ver" id="ver">Version 20.1.1 · Windows 10/11 · macOS 12 or newer</span>
   </header>
 
   <section class="panel" id="download">
@@ -159,8 +201,11 @@
   </section>
 
   <figure class="hero-shot">
-    <img class="shot" src="screenshots/show.jpg" alt="Deepam Suite running a Sunday service: the library on the left, the run sheet and cue lines in the middle, preview and live screens on the right">
-    <figcaption class="cap">Running a Sunday service: library on the left, the order of service and song lines in the middle, what's on the projector on the right.</figcaption>
+    <div class="window">
+      <div class="bar"><i></i><i></i><i></i><span>Deepam Suite — Show</span></div>
+      <img class="shot" src="screenshots/show.jpg" alt="Deepam Suite in the Lumen look, running a Sunday service: the library on the left, the run sheet and cue lines in the middle, preview and live screens on the right">
+    </div>
+    <figcaption class="cap">Running a Sunday service in the new Lumen look: library on the left, the order of service and song lines in the middle, what's on the projector on the right.</figcaption>
   </figure>
 
   <h2>Installing</h2>
@@ -192,12 +237,12 @@
 
   <h2>What it does</h2>
   <div class="feats">
-    <div class="feat"><b>📡 Live Beam</b><span>Listens to the sermon in Malayalam or English and brings up the verse being preached, such as “യോഹന്നാൻ 3:16” or “John chapter three”.</span></div>
-    <div class="feat"><b>🎵 Songs that follow along</b><span>Recognises the song being sung and moves the lyrics with the singers. About 29,000 classic hymns built in, one-click VerseVIEW import, and online lyrics search, including Malayalam songs.</span></div>
-    <div class="feat"><b>📖 Malayalam, English and any Bible version</b><span>Side-by-side verses, quick search in Malayalam or Manglish, import your own Bible version, and Greek/Hebrew word meanings.</span></div>
-    <div class="feat"><b>✦ Beautiful screens</b><span>Over 40 church templates, Christmas, Easter and Kerala looks. Drag words, logos and overlays anywhere.</span></div>
-    <div class="feat"><b>🎥 Livestream ready</b><span>Lower thirds, names, tickers, offering QR codes and clocks for OBS, plus a stage display for the worship team.</span></div>
-    <div class="feat"><b>📱 Phone remote</b><span>Change slides, add songs and show verses from any phone on the church Wi-Fi.</span></div>
+    <div class="feat"><span class="fi">📡</span><b>Live Beam</b><span>Listens to the sermon in Malayalam or English and brings up the verse being preached, such as “യോഹന്നാൻ 3:16” or “John chapter three”.</span></div>
+    <div class="feat"><span class="fi">🎵</span><b>Songs that follow along</b><span>Recognises the song being sung and moves the lyrics with the singers. About 29,000 classic hymns built in, one-click VerseVIEW import, and online lyrics search, including Malayalam songs.</span></div>
+    <div class="feat"><span class="fi">📖</span><b>Malayalam, English and any Bible version</b><span>Side-by-side verses, quick search in Malayalam or Manglish, import your own Bible version, and Greek/Hebrew word meanings. Show several verses together, like John 3:16-17.</span></div>
+    <div class="feat"><span class="fi">✦</span><b>Clean, calm screens</b><span>The new Lumen look, plus over 40 church templates, Christmas, Easter and Kerala looks. Drag words, logos and overlays anywhere.</span></div>
+    <div class="feat"><span class="fi">🎥</span><b>Livestream ready</b><span>Lower thirds, names, tickers, offering QR codes and clocks for OBS, plus a stage display for the worship team.</span></div>
+    <div class="feat"><span class="fi">📱</span><b>Phone remote</b><span>Follow the set list, show any song or reading, pick several verses at once, add songs, and turn overlays on and off from any phone on the church Wi-Fi.</span></div>
   </div>
 
   <h2 id="guide">How to use it</h2>
@@ -302,7 +347,7 @@
     <ol>
       <li>Type a reference (<i>John 3:16</i>, <i>യോഹന്നാൻ 3:16</i>, <i>Ps 23</i>) or a few words of the verse into the search box.</li>
       <li>Or pick a book on the left and a chapter number at the top.</li>
-      <li>Click a verse to preview it, double-click (or press Enter) to show it. Type a range such as <i>Psalm 23:1-6</i> to show a passage; long passages are split over several slides. On the projector a verse always shows <b>English and Malayalam together</b> — the other built-in Bible goes under the main text when no second version is chosen.</li>
+      <li>Click a verse to preview it, double-click (or press Enter) to show it. To show more than one verse together, click the first verse and <b>Shift-click</b> the last one (for example 16 and 17), then press Enter or the new <b>▶ Show</b> button. A short range such as <i>John 3:16-17</i> stays on one slide (up to 5 verses); longer passages are split over several slides. You can also type a range such as <i>Psalm 23:1-6</i>. On the projector a verse always shows <b>English and Malayalam together</b> — the other built-in Bible goes under the main text when no second version is chosen.</li>
       <li>Tick <b>Show both</b> to read Malayalam and English together in the Bible reader.</li>
       <li>Press <b>📑 Verse list</b> to add the chosen verse to a verse list for the sermon (see Show → 📑 Verse list).</li>
       <li>Press <b>⤓ Import Bible</b> on the Bible page (or use <b>Settings → Bible versions</b>) to add another Bible version. Choose JSON, Zefania XML, OSIS XML, or a text/CSV/TSV table. Deepam detects whether it is Malayalam or English and adds it to both version lists.</li>

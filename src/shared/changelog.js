@@ -9,6 +9,17 @@
 
 export const CHANGELOG = [
   {
+    version: '20.1.1',
+    kind: 'minor',
+    date: '2026-12-20',
+    title: 'New website look, new Show screenshot and clearer remote guide',
+    tag: 'v20.1.1',
+    notes: [
+      'The download website has a new design in the same clean, Mac-style look as the app’s Lumen theme: graphite surfaces, system blue, rounded cards, a sticky top bar and a window-framed screenshot of the app.',
+      'New Show screenshot in the Lumen look, on the website and in the Show guide. The feature cards and the Bible and phone remote guides now explain the Set list tab, the verse picker and showing several verses together (John 3:16-17).',
+    ],
+  },
+  {
     version: '20.1.0',
     kind: 'minor',
     date: '2026-12-20',
