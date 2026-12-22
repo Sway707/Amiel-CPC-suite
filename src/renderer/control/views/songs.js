@@ -1,6 +1,7 @@
 // Songs: library with Manglish/Malayalam search, editor, import from other worship apps, live follow.
 import { searchSongs, parseLyrics, lyricsToText, defaultOrder, newSong, sectionLabel, importedSongGroups } from '../../../shared/songs.js';
 import { attachManglish, thumbGrid, debounce } from './util.js';
+import { ico } from '../icons.js';
 
 export const id = 'songs';
 export const icon = '🎵';
@@ -11,6 +12,7 @@ let keys = new Map();
 
 export function mount(el, c) {
   ctx = c; h = c.h; t = c.t; keys = ctx.songKeys || keys;
+  const I = (name) => h('span', { class: 'ic', 'aria-hidden': 'true', html: ico(name) });
   const search = h('input', { type: 'search', class: 'ml', placeholder: `${t('search')}: yeshuve · യേശുവേ · amazing grace · song no. · CCLI #`, value: query });
   const count = h('span', { class: 'muted', style: { fontSize: '12px' } });
   const list = h('div', { class: 'list scroll' });
@@ -25,14 +27,14 @@ export function mount(el, c) {
 
   el.append(
     h('div', { class: 'view-head' }, h('h2', {}, t('songs')), h('span', { class: 'sp' }),
-      h('button', { onclick: newOne }, '+ ' + t('newSong')),
+      h('button', { class: 'primary', onclick: newOne }, I('plus'), t('newSong')),
       prog,
-      h('button', { onclick: doImport, title: 'EasyWorship, ProPresenter, OpenLP (songs & services), OpenLyrics, OpenSong, SongBeamer, Quelea, VideoPsalm, FreeShow, SongSelect, ChordPro, Excel/CSV, Word, PowerPoint, RTF, text, or a .zip of any of these' }, '⤓ ' + t('import')),
-      h('button', { onclick: async () => report(await ctx.api.songs.importFolder()), title: 'Import every song file in a folder and all its subfolders — for moving a whole library' }, '📁 Folder'),
-      h('button', { onclick: importVerseView, title: 'Finds VerseVIEW’s song database on this computer (old or new VerseVIEW) and brings in every song, with its second-language lines. Shift-click to pick the file yourself: song › songs.db or default.db, or an exported songs .xml.' }, '⤓ VerseVIEW'),
-      h('button', { onclick: () => ctx.usageDialog(), title: 'Which songs were shown and how often, for your CCLI copy report' }, '📊 Usage'),
-      h('button', { onclick: () => addMany(), title: 'Paste a list of song names: each one is found in the hymn library or on the internet and added' }, '＋ Add many'),
-      h('button', { onclick: () => removeImported(), title: 'Remove all songs that came from an import (for example VerseVIEW, another song program, or an online search). Your own songs and the built-in hymns stay.' }, '🗑 Imported…'),
+      h('button', { onclick: doImport, title: 'EasyWorship, ProPresenter, OpenLP (songs & services), OpenLyrics, OpenSong, SongBeamer, Quelea, VideoPsalm, FreeShow, SongSelect, ChordPro, Excel/CSV, Word, PowerPoint, RTF, text, or a .zip of any of these' }, I('download'), t('import')),
+      h('button', { onclick: async () => report(await ctx.api.songs.importFolder()), title: 'Import every song file in a folder and all its subfolders — for moving a whole library' }, I('folder'), 'Folder'),
+      h('button', { onclick: importVerseView, title: 'Finds VerseVIEW’s song database on this computer (old or new VerseVIEW) and brings in every song, with its second-language lines. Shift-click to pick the file yourself: song › songs.db or default.db, or an exported songs .xml.' }, I('download'), 'VerseVIEW'),
+      h('button', { onclick: () => ctx.usageDialog(), title: 'Which songs were shown and how often, for your CCLI copy report' }, I('list'), 'Usage'),
+      h('button', { onclick: () => addMany(), title: 'Paste a list of song names: each one is found in the hymn library or on the internet and added' }, I('plus'), 'Add many'),
+      h('button', { onclick: () => removeImported(), title: 'Remove all songs that came from an import (for example VerseVIEW, another song program, or an online search). Your own songs and the built-in hymns stay.' }, I('trash'), 'Imported…'),
       h('button', { onclick: async () => { const p = await ctx.api.songs.export(); if (p) ctx.toast(`Saved ${p}`); } }, t('export'))),
     h('div', { class: 'view-body' },
       h('div', { class: 'pane', style: { width: '320px', flex: 'none' } }, h('div', { class: 'pane-head' }, search), h('div', { class: 'pane-head', style: { minHeight: '28px', padding: '4px 12px' } }, count), list),
@@ -72,7 +74,7 @@ export function mount(el, c) {
     const res = q.length >= 3 ? await ctx.api.hymns.search(q, 60) : [];
     if (seq !== hymnSeq) return;
     hymnBox.innerHTML = '';
-    hymnBox.append(h('div', { class: 'hymn-head' }, q.length >= 3 ? `Hymn library · ${res.length === 60 ? 'best 60' : res.length} of ${hymnTotal.toLocaleString()}` : `📖 ${hymnTotal.toLocaleString()} classic hymns are built in — type 3 letters to search them`));
+    hymnBox.append(h('div', { class: 'hymn-head' }, q.length >= 3 ? `Hymn library · ${res.length === 60 ? 'best 60' : res.length} of ${hymnTotal.toLocaleString()}` : `Hymn library · ${hymnTotal.toLocaleString()} classic hymns are built in — type 3 letters to search them`));
     for (const x of res) {
       hymnBox.append(h('div', { class: 'it' + (selected?.id === `hymn_${x.i}` ? ' sel' : ''), onclick: () => openHymn(x.i), ondblclick: async () => present(await ctx.api.hymns.get(x.i)) },
         h('div', { class: 'grow' }, h('div', { class: 't1' }, x.title), h('div', { class: 't2' }, x.first.toLowerCase().startsWith(x.title.toLowerCase().slice(0, 12)) ? (x.author || '') : x.first)),
@@ -114,7 +116,7 @@ export function mount(el, c) {
   async function doImport() { report(await ctx.api.songs.import()); }
   async function importVerseView(e) {
     const btn = e?.currentTarget;
-    if (btn) { btn.disabled = true; btn.textContent = 'Looking…'; }
+    if (btn) { btn.disabled = true; btn.replaceChildren(I('search'), document.createTextNode('Looking…')); }
     // while it searches the whole computer, show how far it has got, with a way to stop
     let close = null, info = null;
     const off = ctx.api.songs.onVerseViewSearch?.((p) => {
@@ -144,7 +146,7 @@ export function mount(el, c) {
       if (r.sources?.length) setTimeout(() => ctx.toast(`VerseVIEW songs read from ${r.sources.join(', ')}`), 2800);
       if (!r.added && !r.skipped && !r.warnings?.length) ctx.toast('No songs were found in that VerseVIEW file. If you have just installed VerseVIEW, open it once so it makes its song library, then try again.', true);
       else report(r);
-    } finally { off?.(); close?.(); if (btn) { btn.disabled = false; btn.textContent = '⤓ VerseVIEW'; } }
+    } finally { off?.(); close?.(); if (btn) { btn.disabled = false; btn.replaceChildren(I('download'), document.createTextNode('VerseVIEW')); } }
   }
   async function addMany() {
     const ta = h('textarea', { rows: 14, class: 'ml', placeholder: 'One song per line, for example:\nAmazing grace how sweet the sound\nBlessed assurance\n10,000 Reasons – Matt Redman\nWay Maker\nGoodness of God – Bethel' });
@@ -308,14 +310,14 @@ export function mount(el, c) {
     };
 
     editor.append(h('div', { class: 'pad' },
-      h('div', { class: 'row' },
-        h('button', { class: 'primary', onclick: () => present(collect()) }, '▶ ' + t('present')),
+      h('div', { class: 'row wrap' },
+        h('button', { class: 'primary', onclick: () => present(collect()) }, I('play'), t('present')),
         h('button', { onclick: () => present(collect(), true) }, t('preview')),
-        h('button', { onclick: save, class: selected._hymn ? 'primary' : '' }, selected._hymn ? '＋ Add to my songs' : '💾 ' + t('save')),
+        h('button', { onclick: save, class: selected._hymn ? 'primary' : '' }, I(selected._hymn ? 'plus' : 'save'), selected._hymn ? 'Add to my songs' : t('save')),
         h('span', { class: 'sp' }),
         h('label', { class: 'inline', title: 'Type Malayalam using English letters (Mozhi): “ente yeshu” → എന്റെ യേശു' }, mang, t('manglish')),
-        h('button', { onclick: (e) => translate(e.currentTarget), title: 'Adds an English (or Malayalam) line under each lyric line, using the AI service set up in Settings → AI' }, 'AI translate'),
-        h('button', { onclick: (e) => translate(e.currentTarget, true), title: 'Writes each Malayalam line in Manglish (Malayalam in English letters) under it as second lyrics, using the AI service set up in Settings → AI. It does not translate the meaning.' }, 'AI Manglish'),
+        h('button', { onclick: (e) => translate(e.currentTarget), title: 'Adds an English (or Malayalam) line under each lyric line, using the AI service set up in Settings → Speech & AI' }, 'AI translate'),
+        h('button', { onclick: (e) => translate(e.currentTarget, true), title: 'Writes each Malayalam line in Manglish (Malayalam in English letters) under it as second lyrics, using the AI service set up in Settings → Speech & AI. It does not translate the meaning.' }, 'AI Manglish'),
         selected.translation ? h('button', { onclick: () => { selected = { ...collect(), translation: null }; dirty = true; drawEditor(); } }, 'Remove translation') : null,
         selected._hymn ? null : h('button', { class: 'danger', onclick: del }, t('delete'))),
       selected._hymn ? h('div', { class: 'muted', style: { fontSize: '12px', margin: '4px 0 8px' } }, 'From the built-in hymn library (public domain, courtesy of ', h('a', { href: 'https://hymnary.org', target: '_blank' }, 'Hymnary.org'), '). Present it straight away, or add it to your songs to edit and keep it.') : null,

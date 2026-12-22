@@ -3,39 +3,39 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="theme-color" content="#0c0c0e">
+<meta name="theme-color" content="#121110">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>Deepam Remote</title>
 <link rel="stylesheet" href="/web/fonts.css">
 <style>
-  :root{--bg:#0c0c0e;--panel:#161618;--panel2:#242428;--line:rgba(255,255,255,.1);--ink:#f5f5f7;--muted:#a1a1a6;--dim:#7c7c82;--accent:#0a84ff;--live:#ff453a;--ml:Manjari,'Noto Sans Malayalam',-apple-system,'Segoe UI',Inter,sans-serif;color-scheme:dark}
+  :root{--bg:#121110;--panel:#1b1a17;--panel2:#262421;--line:#2f2c28;--ink:#f3efe7;--muted:#a59f95;--dim:#837c72;--accent:#f2a93b;--on-accent:#1b1406;--live:#e8604f;--ml:Manjari,'Noto Sans Malayalam',-apple-system,'Segoe UI',Inter,sans-serif;color-scheme:dark}
   *{box-sizing:border-box}
   html,body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,'SF Pro Text','Segoe UI',Inter,'Noto Sans Malayalam',sans-serif;-webkit-tap-highlight-color:transparent}
   body{padding-bottom:calc(68px + env(safe-area-inset-bottom))}
   body.has-pick{padding-bottom:calc(136px + env(safe-area-inset-bottom))}
   button{font:inherit;border:0;border-radius:12px;padding:13px 14px;background:var(--panel2);color:var(--ink);font-size:15px;font-weight:600;touch-action:manipulation;cursor:pointer}
   button:active{transform:scale(.98);filter:brightness(1.15)}
-  button.gold{background:linear-gradient(180deg,#3a9bff,#0a84ff);color:#fff}
-  button.danger{background:#4a1d22;color:#ffb4ab}
+  button.gold{background:var(--accent);color:var(--on-accent);font-weight:650}
+  button.danger{background:#3a201c;color:#ffb1a7}
   button.ghost{background:transparent;border:1px solid var(--line)}
   button.sm{padding:8px 11px;font-size:13px;border-radius:9px}
-  input,textarea,select{font:inherit;width:100%;padding:12px;border-radius:11px;border:1px solid var(--line);background:#1c1c1f;color:var(--ink);font-size:16px}
+  input,textarea,select{font:inherit;width:100%;padding:12px;border-radius:11px;border:1px solid var(--line);background:#1f1e1b;color:var(--ink);font-size:16px}
   textarea{min-height:42vh;line-height:1.5;font-family:var(--ml)}
   label{display:block;font-size:12px;color:var(--muted);margin:10px 0 4px}
   .ml{font-family:var(--ml)}
   /* now-showing bar */
-  #bar{position:sticky;top:0;z-index:5;background:rgba(12,12,14,.94);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);padding:8px 12px;display:grid;grid-template-columns:52px 1fr 52px;gap:8px;align-items:center}
+  #bar{position:sticky;top:0;z-index:5;background:rgba(18,17,16,.94);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);padding:8px 12px;display:grid;grid-template-columns:52px 1fr 52px;gap:8px;align-items:center}
   #bar button{padding:14px 0;font-size:18px}
-  #bar .nx{background:var(--accent);color:#fff}
+  #bar .nx{background:var(--accent);color:var(--on-accent)}
   #now{min-width:0}
-  #now .lb{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.08em;display:flex;gap:6px;align-items:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #now .lb{font-size:11px;color:var(--muted);letter-spacing:.01em;display:flex;gap:6px;align-items:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   #now .lb i{width:8px;height:8px;border-radius:50%;background:var(--live);flex:none}
   #now .lb i.on{background:#3fb950}
   #now .tx{font-family:var(--ml);font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
   main{padding:12px;max-width:680px;margin:0 auto}
   section{display:none;flex-direction:column;gap:12px}
   section.on{display:flex}
-  h3{margin:6px 0 0;font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.1em}
+  h3{margin:6px 0 0;font-size:12px;color:var(--muted);letter-spacing:.01em;font-weight:600}
   .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
   .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
   .preview{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;min-height:96px;white-space:pre-line;font-family:var(--ml);font-size:17px}
@@ -45,15 +45,15 @@
   .it .g{flex:1;min-width:0}
   .it .t1{font-family:var(--ml);font-size:15.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .it .t2{font-family:var(--ml);font-size:12.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
-  .it.cur{border-color:var(--accent);background:rgba(10,132,255,.12)}
-  .it .b{font-size:10.5px;padding:2px 7px;border-radius:99px;background:rgba(10,132,255,.16);color:#8ec5ff;flex:none}
+  .it.cur{border-color:var(--accent);background:rgba(242,169,59,.12)}
+  .it .b{font-size:10.5px;padding:2px 7px;border-radius:99px;background:rgba(242,169,59,.16);color:#ffd28a;flex:none}
   .it .no{font-size:12px;font-weight:700;min-width:34px;text-align:center;padding:3px 6px;border-radius:8px;background:var(--panel2,#222a36);color:var(--muted);flex:none;font-variant-numeric:tabular-nums}
-  .sec{font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--dim);padding:12px 4px 4px}
+  .sec{font-size:11.5px;letter-spacing:.02em;color:var(--dim);padding:12px 4px 4px;font-weight:600}
   .more{width:100%;padding:12px;border-radius:12px;background:transparent;border:1px dashed var(--line,#333);color:var(--muted)}
   .slide{display:block;width:100%;text-align:left;padding:12px 14px;border-radius:12px;background:var(--panel);border:1px solid var(--line);font-weight:400}
-  .slide .tag{font-size:11px;color:var(--accent);font-weight:700;text-transform:uppercase;letter-spacing:.06em}
+  .slide .tag{font-size:11px;color:var(--accent);font-weight:650;letter-spacing:.01em}
   .slide .w{font-family:var(--ml);font-size:15px;white-space:pre-line;margin-top:3px}
-  .slide.cur{border-color:var(--accent);background:rgba(10,132,255,.12)}
+  .slide.cur{border-color:var(--accent);background:rgba(242,169,59,.12)}
   .head{display:flex;gap:8px;align-items:center}
   .head .g{flex:1;min-width:0}
   .title{font-size:19px;font-weight:700;font-family:var(--ml)}
@@ -64,7 +64,7 @@
   .sw.on{background:var(--accent)}.sw.on::after{left:21px;background:#fff}
   .ref{color:var(--accent);font-weight:700}
   /* tabs */
-  nav{position:fixed;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(5,1fr);background:#0c0c0e;border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);z-index:6}
+  nav{position:fixed;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(5,1fr);background:#161513;border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);z-index:6}
   /* run sheet (set list) */
   #setPick{width:auto;max-width:42%;padding:8px 10px;font-size:13px}
   .slideset{display:flex;flex-direction:column;gap:6px;margin:2px 0 6px 14px}
@@ -76,13 +76,14 @@
   .verse{display:flex;gap:10px;align-items:flex-start;width:100%;text-align:left;padding:11px 12px;border-radius:12px;background:var(--panel);border:1px solid transparent;font-weight:400}
   .verse .n{flex:none;min-width:26px;height:26px;border-radius:50%;background:var(--panel2);color:var(--muted);font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center;margin-top:1px}
   .verse .t{flex:1;min-width:0;font-family:var(--ml);font-size:15px;line-height:1.45}
-  .verse.sel{border-color:var(--accent);background:rgba(10,132,255,.12)}
-  .verse.sel .n{background:var(--accent);color:#fff}
+  .verse.sel{border-color:var(--accent);background:rgba(242,169,59,.12)}
+  .verse.sel .n{background:var(--accent);color:var(--on-accent)}
   nav button{background:transparent;border-radius:0;padding:9px 0 10px;font-size:11px;color:var(--muted);display:flex;flex-direction:column;align-items:center;gap:2px;font-weight:600}
   nav button span{font-size:20px}
+  nav button svg.ni{width:22px;height:22px;display:block;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
   nav button.on{color:var(--accent)}
-  #toast{position:fixed;left:50%;bottom:84px;transform:translateX(-50%);background:#2c2c2e;color:var(--ink);padding:10px 16px;border-radius:12px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90vw;z-index:9}
-  #toast.on{opacity:1}#toast.err{background:#5a1f1f}
+  #toast{position:fixed;left:50%;bottom:84px;transform:translateX(-50%);background:#262421;border:1px solid var(--line);color:var(--ink);padding:10px 16px;border-radius:12px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90vw;z-index:9}
+  #toast.on{opacity:1}#toast.err{background:#3a1f1c}
   #pin{position:fixed;inset:0;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:30px;z-index:10}
   #pin input{max-width:220px;text-align:center;font-size:30px;letter-spacing:.3em}
   #pin .err{color:#ff7b72;min-height:20px}
@@ -91,7 +92,7 @@
 </head>
 <body>
 <div id="pin">
-  <div style="font-size:40px">🪔</div>
+  <div style="width:64px;height:64px;border-radius:18px;display:grid;place-items:center;background:rgba(242,169,59,.14);border:1px solid rgba(242,169,59,.3);color:#f2a93b"><svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.6c.3 2.6 4 4.4 4 8.2a4 4 0 01-8 0c0-1.6.8-2.8 1.7-3.9.3 1.1 1 1.8 1.7 2-.5-2.2 0-4.5.6-6.3zM8.2 20.2h7.6"/></svg></div>
   <b style="font-size:22px">Deepam Remote</b>
   <div class="muted" style="text-align:center">Enter the PIN shown in Settings on the presentation computer.</div>
   <input id="pinInput" inputmode="numeric" maxlength="6" autocomplete="off">
@@ -139,7 +140,7 @@
     </div>
     <div id="songView" hidden>
       <div class="head"><button class="sm ghost" id="songBack">←</button><div class="g"><div class="title" id="songTitle"></div><div class="muted ml" id="songAuthor"></div></div></div>
-      <div class="grid3"><button class="gold" id="songShow">▶ Show</button><button id="songEdit">✎ Edit</button><button class="danger" id="songDel">🗑 Delete</button></div>
+      <div class="grid3"><button class="gold" id="songShow">Show</button><button id="songEdit">Edit</button><button class="danger" id="songDel">Delete</button></div>
       <div class="list" id="songSlides"></div>
     </div>
     <div id="songForm" hidden>
@@ -179,18 +180,18 @@
       <label>Position</label><select id="oPos"></select>
       <label>Name in the list (optional)</label><input id="oName" class="ml">
       <div class="grid2" style="margin-top:12px"><button class="gold" id="oSaveShow">Save & show</button><button id="oSave">Save</button></div>
-      <button class="danger" id="oDel" hidden style="margin-top:10px">🗑 Delete overlay</button>
+      <button class="danger" id="oDel" hidden style="margin-top:10px">Delete overlay</button>
     </div>
   </section>
   <footer>Deepam Suite</footer>
 </main>
 
 <nav>
-  <button data-tab="control" class="on"><span>◉</span>Control</button>
-  <button data-tab="setlist"><span>☰</span>Set list</button>
-  <button data-tab="songs"><span>♫</span>Songs</button>
-  <button data-tab="bible"><span>✝</span>Bible</button>
-  <button data-tab="overlays"><span>◩</span>Overlays</button>
+  <button data-tab="control" class="on"><svg class="ni" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M10 9.2l5 2.8-5 2.8z" fill="currentColor" stroke="none"/></svg>Control</button>
+  <button data-tab="setlist"><svg class="ni" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6.5h11M9 12h11M9 17.5h11"/><circle cx="4.5" cy="6.5" r="1" fill="currentColor" stroke="none"/><circle cx="4.5" cy="12" r="1" fill="currentColor" stroke="none"/><circle cx="4.5" cy="17.5" r="1" fill="currentColor" stroke="none"/></svg>Set list</button>
+  <button data-tab="songs"><svg class="ni" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 17.5V6l10-2v11.5"/><circle cx="6.5" cy="17.5" r="2.5"/><circle cx="16.5" cy="15.5" r="2.5"/></svg>Songs</button>
+  <button data-tab="bible"><svg class="ni" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6.5C10.3 5.1 7.8 4.6 4.5 5v13c3.3-.4 5.8.1 7.5 1.5 1.7-1.4 4.2-1.9 7.5-1.5V5c-3.3-.4-5.8.1-7.5 1.5zM12 6.5v13"/></svg>Bible</button>
+  <button data-tab="overlays"><svg class="ni" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.8l8.5 4.4L12 12.6 3.5 8.2zM4.2 12.4L12 16.4l7.8-4M4.2 16L12 20l7.8-4"/></svg>Overlays</button>
 </nav>
 <button id="bpShow" class="gold" hidden style="position:fixed;left:12px;right:12px;bottom:calc(70px + env(safe-area-inset-bottom));z-index:7;box-shadow:0 6px 20px rgba(0,0,0,.45)">Show</button>
 <div id="toast"></div>
@@ -510,7 +511,7 @@ const loadOverlays = run(async () => {
     return el('div', { class: 'it', 'data-ov': o.id },
       el('button', { class: 'sw' + (o.on ? ' on' : ''), 'aria-label': 'On / off', style: 'padding:0', onclick: run(async (e) => { const r = await call('overlays.toggle', { id: o.id }); e.target.classList.toggle('on', r.on); }) }),
       el('div', { class: 'g' }, el('div', { class: 't1' }, o.name), el('div', { class: 't2' }, [o.type, positions[o.position] || '', o.type === 'clock' ? '' : o.text].filter(Boolean).join(' · '))),
-      editable ? el('button', { class: 'sm ghost', onclick: () => ovForm(o) }, '✎') : null);
+      editable ? el('button', { class: 'sm ghost', onclick: () => ovForm(o) }, 'Edit') : null);
   }));
 });
 function ovForm(o, type) {

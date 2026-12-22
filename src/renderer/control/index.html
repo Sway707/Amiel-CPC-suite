@@ -6,6 +6,7 @@
 <title>Deepam Suite</title>
 <link rel="stylesheet" href="fonts.css">
 <link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="theme.css">
 </head>
 <body>
 <div id="app">
@@ -13,41 +14,42 @@
   <main id="view"></main>
   <aside id="monitors" aria-label="Preview and live controls">
     <div class="mon-block">
-      <div class="mon-head"><span data-t="preview">Preview</span><span class="mon-label" id="pvLabel"></span></div>
+      <div class="mon-head"><span class="mon-title"><span data-t="preview">Preview</span></span><span class="mon-meta"><span class="mon-label" id="pvLabel"></span></span></div>
       <div class="monitor" id="pvMon" role="img" aria-label="Preview screen"></div>
-      <div class="mon-actions"><button class="primary wide" id="btnGoLive" title="Enter">⏎ <span data-t="goLive">Go live</span></button></div>
+      <div class="mon-actions"><button class="primary wide" id="btnGoLive" title="Enter"><span class="ic" data-ic="play"></span><span data-t="goLive">Go live</span><kbd>⏎</kbd></button></div>
     </div>
     <div class="mon-block">
-      <div class="mon-head live"><span data-t="program">Live</span><span class="mon-label" id="lvLabel"></span></div>
+      <div class="mon-head live"><span class="mon-title"><i class="live-dot" aria-hidden="true"></i><span data-t="program">Live</span></span><span class="mon-meta"><span class="mon-label" id="lvLabel"></span><span class="mon-count" id="lvCount"></span></span></div>
       <div class="monitor live" id="lvMon" role="img" aria-label="Live screen"></div>
       <div class="mon-actions grid4">
-        <button id="btnPrev" title="← / PageUp">◀ <span data-t="prev">Prev</span></button>
-        <button id="btnNext" title="→ / Space / PageDown"><span data-t="next">Next</span> ▶</button>
-        <button id="btnBlack" class="danger" title="B"><span data-t="black">Black</span></button>
-        <button id="btnLogo" title="L"><span data-t="logo">Logo</span></button>
-        <button id="btnCaption" title="Live captions on the lower third" aria-label="Live captions">CC</button>
-        <button id="btnProj" class="toggle"><span data-t="projector">Projector</span></button>
-        <button id="btnStage" class="toggle"><span data-t="stage">Stage</span></button>
-        <button id="btnAlert" title="Nursery call or other quick message on the screen">📣 Alert</button>
+        <button id="btnPrev" title="← / PageUp"><span class="ic" data-ic="prev"></span><span data-t="prev">Prev</span></button>
+        <button id="btnNext" title="→ / Space / PageDown"><span class="ic" data-ic="next"></span><span data-t="next">Next</span></button>
+        <button id="btnBlack" title="B — black screen"><span class="ic" data-ic="stop"></span><span data-t="black">Black</span></button>
+        <button id="btnLogo" title="L — lamp logo"><span class="ic" data-ic="flame"></span><span data-t="logo">Logo</span></button>
+        <button id="btnCaption" title="Live captions on the lower third" aria-label="Live captions"><span class="ic" data-ic="caption"></span><span>CC</span></button>
+        <button id="btnProj" class="toggle" title="Open or close the projector screen"><span class="ic" data-ic="monitor"></span><span data-t="projector">Projector</span></button>
+        <button id="btnStage" class="toggle" title="Open or close the stage display"><span class="ic" data-ic="eye"></span><span data-t="stage">Stage</span></button>
+        <button id="btnAlert" title="Nursery call or other quick message on the screen"><span class="ic" data-ic="alert"></span><span>Alert</span></button>
       </div>
       <div class="annot-bar" id="annotBar"></div>
       <div class="layer-clear" title="Clear one layer of the output">
-        <button id="clrBg" title="Clear background (F1)">🖼 <span data-t="bgLayer">Background</span></button>
-        <button id="clrSlide" title="Clear slide text (F2 / Esc)">▭ <span data-t="slideLayer">Slide</span></button>
-        <button id="clrOv" title="Clear overlays (F3)">◧ <span data-t="ovLayer">Overlays</span></button>
-        <button id="clrAudio" title="Stop audio (F4)">♪ <span data-t="audioLayer">Audio</span></button>
-        <button id="clrAll" class="danger" title="Clear everything (Shift+Esc)">✕ <span data-t="clearAll">Clear all</span></button>
+        <button id="clrBg" title="Clear background (F1)"><span class="ic" data-ic="image"></span><span data-t="bgLayer">Background</span></button>
+        <button id="clrSlide" title="Clear slide text (F2 / Esc)"><span class="ic" data-ic="slides"></span><span data-t="slideLayer">Slide</span></button>
+        <button id="clrOv" title="Clear overlays (F3)"><span class="ic" data-ic="layers"></span><span data-t="ovLayer">Overlays</span></button>
+        <button id="clrAudio" title="Stop audio (F4)"><span class="ic" data-ic="volume"></span><span data-t="audioLayer">Audio</span></button>
+        <button id="clrAll" class="danger" title="Clear everything (Shift+Esc)"><span class="ic" data-ic="x"></span><span data-t="clearAll">Clear all</span></button>
       </div>
+      <div class="hint-bar" id="hintBar" aria-hidden="true"><span><kbd>Space</kbd> next</span><span><kbd>B</kbd> black</span><span><kbd>Esc</kbd> clear</span></div>
       <div class="simple-extra" id="simpleExtra">
-        <button id="simpleBible" title="Find a Bible verse and show it on the screen">📖 Bible</button>
-        <button id="simpleOverlays" title="Show or hide overlays (captions, ticker, clock…) on the screen">◧ Overlays</button>
-        <button id="simpleBlack" class="danger" title="Black screen (B)">■ Black</button>
-        <button id="simpleLogo" title="Show the logo (L)">◆ Logo</button>
-        <button id="simpleClear" title="Clear the words (Esc)">▭ Clear words</button>
-        <button id="simpleClearAll" class="danger" title="Clear everything on the screen (Shift+Esc)">✕ Clear all</button>
-        <button id="simpleAlert" title="Nursery call or a quick message on the screen">📣 Alert</button>
-        <button id="simpleVerses" title="Verse list: pick a verse for the sermon and move through the list">📑 Verses</button>
-        <button id="simpleAnnotate" title="Draw or highlight on the verse on the screen (A)">✎ Annotate</button>
+        <button id="simpleBible" title="Find a Bible verse and show it on the screen"><span class="ic" data-ic="bible"></span>Bible</button>
+        <button id="simpleOverlays" title="Show or hide overlays (captions, ticker, clock…) on the screen"><span class="ic" data-ic="layers"></span>Overlays</button>
+        <button id="simpleBlack" class="danger" title="Black screen (B)"><span class="ic" data-ic="stop"></span>Black</button>
+        <button id="simpleLogo" title="Show the logo (L)"><span class="ic" data-ic="flame"></span>Logo</button>
+        <button id="simpleClear" title="Clear the words (Esc)"><span class="ic" data-ic="slides"></span>Clear words</button>
+        <button id="simpleClearAll" class="danger" title="Clear everything on the screen (Shift+Esc)"><span class="ic" data-ic="x"></span>Clear all</button>
+        <button id="simpleAlert" title="Nursery call or a quick message on the screen"><span class="ic" data-ic="alert"></span>Alert</button>
+        <button id="simpleVerses" title="Verse list: pick a verse for the sermon and move through the list"><span class="ic" data-ic="verseList"></span>Verses</button>
+        <button id="simpleAnnotate" title="Draw or highlight on the verse on the screen (A)"><span class="ic" data-ic="annotate"></span>Annotate</button>
       </div>
       <div class="live-list" id="liveList"></div>
     </div>

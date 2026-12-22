@@ -3,431 +3,620 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Deepam Suite — download</title>
-<meta name="description" content="Free church presentation app with Malayalam support: songs, Bible verses that appear as the preacher speaks, slides and livestream overlays. For Windows and Mac.">
+<title>Deepam Suite — free church presentation app for Malayalam & English</title>
+<meta name="description" content="Run a whole church service from one calm screen: songs, Bible verses that appear as the preacher speaks, slides and livestream overlays. Free for Windows and Mac. Malayalam and English.">
 <meta property="og:type" content="website">
-<meta property="og:title" content="Deepam Suite (ദീപം) — free church presentation app">
-<meta property="og:description" content="Songs, Bible verses that follow the sermon in Malayalam and English, slides and livestream overlays. Download for Windows or Mac.">
+<meta property="og:title" content="Deepam Suite (ദീപം) — run the whole service from one calm screen">
+<meta property="og:description" content="Songs, Bible verses that follow the sermon in Malayalam and English, slides and livestream overlays. Free for Windows and Mac.">
 <meta property="og:image" content="https://sway707.github.io/deepam-suite-downloads/screenshots/output.jpg">
 <meta property="og:url" content="https://sway707.github.io/deepam-suite-downloads/">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="theme-color" content="#08080a">
+<meta name="theme-color" content="#121110">
 <link rel="icon" href="favicon.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <style>
-  :root{--bg:#08080a;--surface:#131315;--surface2:#1c1c1f;--surface3:#242428;--line:rgba(255,255,255,.09);--line2:rgba(255,255,255,.16);--ink:#f5f5f7;--muted:#a1a1a6;--dim:#86868b;--blue:#0a84ff;--blue2:#409cff;--blue-soft:rgba(10,132,255,.14)}
+  :root{
+    --bg:#121110;--paper:#1a1916;--paper2:#211f1c;--paper3:#28251f;--line:#2f2c27;--line2:#454039;
+    --ink:#f4f0e8;--muted:#aca69c;--dim:#868075;--amber:#f2a93b;--amber2:#ffc266;--on-amber:#201605;
+    --green:#6ac294;--red:#ea6a5a;--amber-soft:rgba(242,169,59,.12);--amber-line:rgba(242,169,59,.34);
+    --sans:-apple-system,BlinkMacSystemFont,'Segoe UI Variable Text','Segoe UI',Inter,'Noto Sans Malayalam','Nirmala UI',system-ui,sans-serif;
+    --serif:'Iowan Old Style','Palatino Linotype',Palatino,'Book Antiqua',Georgia,'Noto Serif Malayalam',serif;
+  }
   *{box-sizing:border-box}
   html{background:var(--bg);scroll-behavior:smooth;-webkit-text-size-adjust:100%}
-  body{margin:0;min-height:100vh;color:var(--ink);font:17px/1.55 -apple-system,BlinkMacSystemFont,'SF Pro Text','Segoe UI Variable Text','Segoe UI',Inter,'Noto Sans Malayalam','Nirmala UI',sans-serif;letter-spacing:-.01em;
-    background:radial-gradient(900px 520px at 50% -140px,rgba(10,132,255,.22),transparent 70%),radial-gradient(700px 420px at 100% 20%,rgba(64,156,255,.07),transparent 70%),var(--bg);background-attachment:fixed;-webkit-font-smoothing:antialiased}
-  a{color:var(--blue2);text-decoration:none}
+  body{margin:0;min-height:100vh;color:var(--ink);font:16.5px/1.6 var(--sans);letter-spacing:-.006em;-webkit-font-smoothing:antialiased;
+    background:radial-gradient(900px 520px at 78% -160px,rgba(242,169,59,.16),transparent 70%),radial-gradient(700px 460px at 0 30%,rgba(242,169,59,.04),transparent 70%),var(--bg);background-attachment:fixed}
+  a{color:var(--amber2);text-decoration:none}
   a:hover{text-decoration:underline}
-  .wrap{max-width:1040px;margin:0 auto;padding:0 24px 48px}
-  /* top bar */
-  .topnav{position:sticky;top:0;z-index:8;display:flex;align-items:center;gap:8px;margin:0 -24px;padding:12px 24px;background:rgba(8,8,10,.72);backdrop-filter:saturate(180%) blur(20px);-webkit-backdrop-filter:saturate(180%) blur(20px);border-bottom:1px solid var(--line)}
-  .topnav .brand{display:flex;align-items:center;gap:10px;color:var(--ink);font-weight:650;font-size:15px;letter-spacing:-.015em;text-decoration:none;margin-right:auto}
+  a:focus-visible,button:focus-visible,summary:focus-visible{outline:2px solid var(--amber);outline-offset:2px;border-radius:6px}
+  .wrap{max-width:1060px;margin:0 auto;padding:0 24px 64px}
+  .ic{width:1em;height:1em;display:inline-block;vertical-align:-.15em;flex:none}
+  .ml{font-family:'Noto Sans Malayalam','Manjari',var(--sans)}
+
+  /* ---- top bar ---- */
+  .topnav{position:sticky;top:0;z-index:8;display:flex;align-items:center;gap:8px;margin:0 -24px;padding:11px 24px;background:rgba(18,17,16,.78);backdrop-filter:saturate(160%) blur(18px);-webkit-backdrop-filter:saturate(160%) blur(18px);border-bottom:1px solid var(--line)}
+  .topnav .brand{display:flex;align-items:center;gap:10px;color:var(--ink);font-weight:650;font-size:15px;letter-spacing:-.012em;text-decoration:none;margin-right:auto}
   .topnav .brand img{width:26px;height:26px;border-radius:7px}
-  .topnav .brand .ml{color:var(--blue2);font-weight:600}
-  .topnav .links{display:flex;gap:4px;flex-wrap:wrap}
-  .topnav .links a{color:var(--muted);font-size:14px;font-weight:500;padding:7px 13px;border-radius:999px;text-decoration:none;transition:background .15s,color .15s}
-  .topnav .links a:hover{color:var(--ink);background:rgba(255,255,255,.08)}
-  /* hero */
-  header{text-align:center;padding:64px 0 8px}
-  .logo{width:92px;height:92px;border-radius:22px;box-shadow:0 18px 50px rgba(10,132,255,.28),0 0 0 1px rgba(255,255,255,.08)}
-  h1{margin:22px 0 0;font-size:clamp(42px,7.4vw,76px);font-weight:700;letter-spacing:-.045em;line-height:1.02}
-  h1 .ml{color:var(--blue2);font-weight:600;letter-spacing:-.02em}
-  .byline{margin:14px 0 0;font-size:15px;color:var(--muted)}
-  .byline b{color:var(--ink);font-weight:600}
-  .copy{margin:4px auto 0;font-size:12px;color:var(--dim);max-width:560px}
-  .tag{color:var(--muted);font-size:clamp(17px,2.3vw,21px);line-height:1.45;max-width:640px;margin:22px auto 0;letter-spacing:-.015em}
-  .ver{display:inline-block;margin-top:20px;font-size:13px;font-weight:500;color:var(--muted);padding:6px 14px;border:1px solid var(--line);border-radius:999px;background:rgba(255,255,255,.04)}
-  /* download panel */
-  .panel{margin-top:36px;padding:22px;border:1px solid var(--line);border-radius:24px;background:linear-gradient(180deg,rgba(255,255,255,.055),rgba(255,255,255,.02));box-shadow:0 30px 80px rgba(0,0,0,.45)}
-  .dl{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
-  .btn{display:flex;flex-direction:column;gap:4px;padding:18px;border-radius:16px;border:1px solid var(--line);background:var(--surface2);color:var(--ink);text-decoration:none;transition:transform .15s,background .15s,border-color .15s}
-  .btn:hover{background:var(--surface3);border-color:var(--line2);transform:translateY(-1px);text-decoration:none}
-  .btn .os{font-weight:650;font-size:17px;display:flex;align-items:center;gap:9px;letter-spacing:-.02em}
-  .btn .os svg{width:20px;height:20px;flex:none}
-  .btn .sub{font-size:13px;color:var(--muted)}
-  .btn.main{background:linear-gradient(180deg,#2b9bff,var(--blue));border-color:transparent;color:#fff;box-shadow:0 10px 30px rgba(10,132,255,.35)}
-  .btn.main .sub{color:rgba(255,255,255,.82)}
-  .btn.main:hover{background:linear-gradient(180deg,#45a6ff,#1a8cff)}
-  .rec{font-size:11px;font-weight:600;letter-spacing:.01em;opacity:.85;min-height:15px}
-  .note{margin:16px 2px 0;font-size:14px;line-height:1.55;color:var(--muted)}
-  .note b{color:var(--ink);font-weight:600}
-  .phone{display:none;text-align:center}
-  .phone p{margin:0 0 14px;color:var(--muted)}
+  .topnav .brand .ml{color:var(--amber2);font-weight:600}
+  .topnav .links{display:flex;gap:2px;flex-wrap:wrap}
+  .topnav .links a{color:var(--muted);font-size:14px;font-weight:500;padding:7px 12px;border-radius:8px;text-decoration:none;transition:background .15s,color .15s}
+  .topnav .links a:hover{color:var(--ink);background:rgba(255,255,255,.06)}
+  .topnav .links a.cta{color:var(--on-amber);background:var(--amber);font-weight:650;margin-left:6px;padding:7px 14px}
+  .topnav .links a.cta:hover{background:var(--amber2);text-decoration:none}
+
+  /* ---- hero ---- */
+  .hero{display:grid;grid-template-columns:minmax(0,1.02fr) minmax(0,1fr);gap:44px;align-items:center;padding:58px 0 10px}
+  .eyebrow{display:inline-flex;align-items:center;gap:8px;font-size:12.5px;font-weight:600;letter-spacing:.02em;color:var(--amber2);background:var(--amber-soft);border:1px solid var(--amber-line);padding:5px 11px;border-radius:999px}
+  .eyebrow .dot{width:6px;height:6px;border-radius:50%;background:var(--amber)}
+  h1{font-family:var(--serif);font-weight:600;font-size:clamp(36px,5.2vw,56px);line-height:1.06;letter-spacing:-.02em;margin:20px 0 0;text-wrap:balance}
+  h1 em{font-style:normal;color:var(--amber)}
+  .lede{margin:18px 0 0;font-size:clamp(16.5px,1.9vw,19px);line-height:1.55;color:var(--muted);max-width:33em;text-wrap:pretty}
+  .lede b{color:var(--ink);font-weight:600}
+  .trust{list-style:none;padding:0;margin:20px 0 0;display:flex;flex-wrap:wrap;gap:6px 18px;font-size:13.5px;color:var(--muted)}
+  .trust li{display:inline-flex;align-items:center;gap:6px}
+  .trust .ic{color:var(--green);font-size:14px}
+  .byline{margin:18px 0 0;font-size:13px;color:var(--dim)}
+  .byline b{color:var(--muted);font-weight:600}
+  .ver{display:inline-flex;align-items:center;gap:6px;margin-top:10px;font-size:12px;font-weight:500;color:var(--muted);padding:4px 10px;border:1px solid var(--line);border-radius:999px;background:rgba(255,255,255,.025)}
+
+  /* download card */
+  .dl-card{border:1px solid var(--line);border-radius:18px;background:linear-gradient(180deg,rgba(255,255,255,.045),rgba(255,255,255,.015));padding:14px;box-shadow:0 26px 70px rgba(0,0,0,.42)}
+  .dl-title{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:2px 4px 10px;font-size:12.5px;font-weight:600;color:var(--muted)}
+  .dl-title span{color:var(--dim);font-weight:500}
+  .dl{display:grid;gap:8px}
+  .btn{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:var(--paper);color:var(--ink);text-decoration:none;transition:border-color .15s,background .15s,transform .15s}
+  .btn:hover{background:var(--paper2);border-color:var(--line2);text-decoration:none;transform:translateY(-1px)}
+  .btn .os-ic{width:34px;height:34px;flex:none;border-radius:9px;display:grid;place-items:center;background:var(--paper2);border:1px solid var(--line);font-size:18px;color:var(--ink)}
+  .btn .txt{display:flex;flex-direction:column;min-width:0;flex:1}
+  .btn .os{font-weight:650;font-size:15px;letter-spacing:-.01em;display:flex;align-items:center;gap:7px}
+  .btn .sub{font-size:12px;color:var(--muted)}
+  .btn .go{font-size:16px;color:var(--dim)}
+  .btn.main{background:var(--amber);border-color:transparent;color:var(--on-amber);box-shadow:0 10px 26px rgba(242,169,59,.22)}
+  .btn.main:hover{background:var(--amber2)}
+  .btn.main .os-ic{background:rgba(32,22,5,.12);border-color:rgba(32,22,5,.18);color:var(--on-amber)}
+  .btn.main .sub{color:rgba(32,22,5,.74)}
+  .btn.main .go{color:rgba(32,22,5,.7)}
+  .rec{font-size:10px;font-weight:700;letter-spacing:.03em;text-transform:uppercase;padding:1px 6px;border-radius:4px;background:rgba(32,22,5,.14)}
+  .rec:empty{display:none}
+  .dl-note{margin:10px 4px 2px;font-size:12.5px;line-height:1.5;color:var(--muted)}
+  .dl-note b{color:var(--ink);font-weight:600}
+  .phone{display:none;text-align:center;padding:10px 4px}
+  .phone p{margin:0 0 12px;color:var(--muted)}
   .phone .row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
-  .phone button{font:inherit;font-weight:600;padding:12px 22px;border-radius:999px;border:1px solid var(--line);background:var(--surface2);color:var(--ink);cursor:pointer}
-  .phone button.pri{background:var(--blue);color:#fff;border-color:transparent}
-  .phone .alt{margin-top:16px;font-size:13px}
+  .phone button{font:inherit;font-weight:600;padding:11px 20px;border-radius:10px;border:1px solid var(--line);background:var(--paper2);color:var(--ink);cursor:pointer}
+  .phone button.pri{background:var(--amber);color:var(--on-amber);border-color:transparent}
+  .phone .alt{margin-top:14px;font-size:13px}
   body.is-phone .phone{display:block}
   body.is-phone .desk{display:none}
-  body.is-phone.show-desk .desk{display:block;margin-top:18px}
-  /* sections */
-  h2{font-size:clamp(26px,3.6vw,34px);font-weight:700;letter-spacing:-.03em;line-height:1.15;margin:72px 0 18px}
-  .intro{color:var(--muted);margin:-6px 0 20px;max-width:720px}
-  /* hero shot in a window frame */
-  .hero-shot{margin:44px 0 0}
-  .window{border-radius:18px;overflow:hidden;border:1px solid var(--line);background:var(--surface);box-shadow:0 40px 100px rgba(0,0,0,.55)}
-  .window .bar{display:flex;align-items:center;gap:8px;padding:11px 14px;background:#1a1a1d;border-bottom:1px solid var(--line)}
-  .window .bar i{width:12px;height:12px;border-radius:50%;background:#3a3a3e;display:block}
-  .window .bar i:nth-child(1){background:#ff5f57}.window .bar i:nth-child(2){background:#febc2e}.window .bar i:nth-child(3){background:#28c840}
-  .window .bar span{margin:0 auto;font-size:12.5px;color:var(--dim);font-weight:500;transform:translateX(-18px)}
-  .window .shot{border:0;border-radius:0;box-shadow:none;background:#161618}
-  .cap{font-size:13.5px;color:var(--dim);text-align:center;margin:12px 0 0}
+  body.is-phone.show-desk .desk{display:block;margin-top:14px}
+
+  /* hero shot */
+  .hero-shot{margin:42px 0 0}
+  .window{border-radius:14px;overflow:hidden;border:1px solid var(--line);background:var(--paper);box-shadow:0 36px 90px rgba(0,0,0,.5)}
+  .window .bar{display:flex;align-items:center;gap:7px;padding:10px 13px;background:#1c1b18;border-bottom:1px solid var(--line)}
+  .window .bar i{width:11px;height:11px;border-radius:50%;background:#3a3833;display:block}
+  .window .bar i:nth-child(1){background:#e8604f}.window .bar i:nth-child(2){background:#e2b04a}.window .bar i:nth-child(3){background:#6ac294}
+  .window .bar span{margin:0 auto;font-size:12px;color:var(--dim);font-weight:500;transform:translateX(-16px)}
+  .window .shot{border:0;border-radius:0;box-shadow:none;background:#121110}
+  .cap{font-size:13px;color:var(--dim);text-align:center;margin:11px 0 0}
+
+  /* ---- sections ---- */
+  section{padding-top:8px}
+  .kicker{font-size:12px;font-weight:650;letter-spacing:.08em;text-transform:uppercase;color:var(--amber);margin:0 0 8px}
+  h2{font-family:var(--serif);font-weight:600;font-size:clamp(27px,3.6vw,36px);letter-spacing:-.018em;line-height:1.12;margin:6px 0 12px;text-wrap:balance}
+  .intro{color:var(--muted);margin:0 0 22px;max-width:44em;font-size:16.5px;text-wrap:pretty}
+  .sec{padding-top:74px}
+
+  /* three steps */
+  .steps3{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;counter-reset:st}
+  .step-c{padding:20px;border:1px solid var(--line);border-radius:16px;background:var(--paper)}
+  .step-c .n{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--amber-soft);border:1px solid var(--amber-line);color:var(--amber2);font-size:13px;font-weight:700;margin-bottom:12px}
+  .step-c b{display:block;font-size:16.5px;font-weight:650;letter-spacing:-.012em;margin-bottom:5px}
+  .step-c span{display:block;color:var(--muted);font-size:14.5px;line-height:1.55}
+  .step-c kbd{margin:0 1px}
+
   /* features */
-  .feats{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
-  .feat{padding:22px;border:1px solid var(--line);border-radius:20px;background:var(--surface);transition:border-color .15s,background .15s}
-  .feat:hover{border-color:var(--line2);background:#161619}
-  .feat .fi{display:flex;align-items:center;justify-content:center;width:40px;height:40px;border-radius:11px;background:var(--blue-soft);font-size:20px;margin-bottom:14px}
-  .feat b{display:block;font-size:17px;font-weight:650;letter-spacing:-.02em;margin-bottom:5px}
-  .feat span{color:var(--muted);font-size:15px;line-height:1.5}
-  /* install details */
-  details{border:1px solid var(--line);border-radius:16px;background:var(--surface);margin-bottom:10px;overflow:hidden}
-  summary{cursor:pointer;padding:16px 20px;font-weight:600;font-size:16px;list-style:none;display:flex;justify-content:space-between;gap:10px;letter-spacing:-.015em}
+  .feats{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+  .feat{display:flex;gap:14px;padding:22px;border:1px solid var(--line);border-radius:16px;background:var(--paper);transition:border-color .15s,background .15s}
+  .feat:hover{border-color:var(--line2);background:#1d1c18}
+  .feat .fi{width:38px;height:38px;flex:none;border-radius:10px;background:var(--amber-soft);border:1px solid var(--amber-line);display:grid;place-items:center;color:var(--amber);font-size:19px}
+  .feat b{display:block;font-size:16.5px;font-weight:650;letter-spacing:-.012em;margin-bottom:4px}
+  .feat span{display:block;color:var(--muted);font-size:14.5px;line-height:1.58}
+
+  /* install + FAQ details */
+  details{border:1px solid var(--line);border-radius:12px;background:var(--paper);margin-bottom:8px;overflow:hidden}
+  summary{cursor:pointer;padding:14px 18px;font-weight:600;font-size:15.5px;list-style:none;display:flex;justify-content:space-between;align-items:center;gap:10px;letter-spacing:-.008em}
   summary::-webkit-details-marker{display:none}
   summary::after{content:'+';color:var(--dim);font-weight:400;font-size:20px;line-height:1}
   details[open] summary::after{content:'–'}
-  details .in{padding:0 20px 18px;color:var(--muted);font-size:15px}
+  summary:hover{background:rgba(255,255,255,.025)}
+  details .in{padding:0 18px 16px;color:var(--muted);font-size:15px}
   details ol{margin:0;padding-left:20px}
   details li{margin:5px 0}
-  code{font:13px ui-monospace,'SF Mono',Menlo,Consolas,monospace;background:rgba(255,255,255,.08);padding:2px 7px;border-radius:6px;color:var(--ink);word-break:break-all}
+  details p{margin:0 0 8px}
+  code{font:13px ui-monospace,'SF Mono',Menlo,Consolas,monospace;background:rgba(255,255,255,.07);padding:2px 7px;border-radius:5px;color:var(--ink);word-break:break-all}
+  kbd{font:600 12.5px ui-monospace,'SF Mono',Menlo,Consolas,monospace;padding:2px 7px;border-radius:5px;border:1px solid var(--line2);border-bottom-width:2px;background:var(--paper2);color:var(--ink)}
+  .cols2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .faq details{background:transparent}
+  .faq summary{font-size:15px}
+  .faq .in{font-size:14.5px}
+
   /* guide */
-  .toc{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 22px}
-  .toc a{font-size:13.5px;font-weight:500;text-decoration:none;color:var(--ink);padding:7px 14px;border-radius:999px;border:1px solid var(--line);background:var(--surface)}
-  .toc a:hover{border-color:var(--blue);background:var(--blue-soft);text-decoration:none}
-  .guide{padding:26px;border:1px solid var(--line);border-radius:22px;background:var(--surface);margin-bottom:16px;scroll-margin-top:70px}
-  .guide h3{margin:0 0 6px;font-size:22px;font-weight:650;letter-spacing:-.025em}
-  .guide .what{color:var(--muted);margin:0 0 18px}
-  .guide .pics{display:grid;gap:12px;margin-bottom:6px}
-  .guide .pics.two{grid-template-columns:1fr 1fr}
-  .guide .pics.phone-pic{grid-template-columns:minmax(0,260px);justify-content:center}
-  .guide ol{margin:18px 0 0;padding-left:22px}
-  .guide li{margin:7px 0;color:#d6d6db}
-  .guide li b{color:var(--ink);font-weight:600}
-  .tip{margin-top:16px;font-size:14.5px;color:var(--muted);padding:12px 16px;border-left:3px solid var(--blue);background:var(--blue-soft);border-radius:0 12px 12px 0}
-  kbd{font:600 12.5px ui-monospace,'SF Mono',Menlo,Consolas,monospace;padding:2px 7px;border-radius:6px;border:1px solid var(--line2);border-bottom-width:2px;background:var(--surface3);color:var(--ink)}
-  .shot{display:block;width:100%;border-radius:12px;border:1px solid var(--line);box-shadow:0 14px 40px rgba(0,0,0,.35);cursor:zoom-in;background:#161618}
+  .toc{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 18px}
+  .toc a{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:500;text-decoration:none;color:var(--ink);padding:5px 11px;border-radius:8px;border:1px solid var(--line);background:var(--paper)}
+  .toc a .ic{color:var(--amber);font-size:14px}
+  .toc a:hover{border-color:var(--amber-line);background:var(--amber-soft);text-decoration:none}
+  .g.scroll-margin,details.g{scroll-margin-top:70px}
+  details.g{margin-bottom:8px}
+  details.g>summary{padding:15px 18px;font-size:16px;gap:12px;justify-content:flex-start}
+  details.g>summary .gi{width:30px;height:30px;flex:none;border-radius:8px;background:var(--amber-soft);border:1px solid var(--amber-line);display:grid;place-items:center;color:var(--amber);font-size:15px}
+  details.g>summary .gt{display:flex;flex-direction:column;gap:1px;min-width:0;flex:1}
+  details.g>summary .gt small{font-size:12.5px;font-weight:400;color:var(--muted);letter-spacing:0}
+  .g-body{padding:2px 18px 18px}
+  .g-body .what{color:var(--muted);margin:0 0 14px;font-size:15px}
+  .pics{display:grid;gap:10px;margin-bottom:12px}
+  .pics.two{grid-template-columns:1fr 1fr}
+  .pics.phone-pic{grid-template-columns:minmax(0,240px);justify-content:center}
+  .g-body ol{margin:14px 0 0;padding-left:22px}
+  .g-body li{margin:6px 0;color:#ddd8ce;font-size:15px}
+  .g-body li b{color:var(--ink);font-weight:600}
+  .tip{margin-top:14px;font-size:14px;color:var(--muted);padding:11px 14px;border-left:3px solid var(--amber);background:var(--amber-soft);border-radius:0 10px 10px 0}
+  .tip b{color:var(--ink);font-weight:600}
+  .shot{display:block;width:100%;border-radius:10px;border:1px solid var(--line);box-shadow:0 14px 36px rgba(0,0,0,.32);cursor:zoom-in;background:#121110}
+
+  /* what's new note */
+  .newbox{display:flex;gap:12px;padding:14px 16px;border:1px solid var(--amber-line);border-radius:12px;background:var(--amber-soft);margin-top:14px;font-size:14px;line-height:1.55;color:#e9e3d8}
+  .newbox .ni{width:26px;height:26px;flex:none;border-radius:7px;background:var(--amber);color:var(--on-amber);display:grid;place-items:center;font-size:14px;margin-top:1px}
+  .newbox b{color:var(--ink);font-weight:650}
+  .newbox a{white-space:nowrap}
+
   /* history */
   .hist{border-left:2px solid var(--line);margin-left:8px;padding-left:24px}
-  .rel{position:relative;padding:0 0 28px}
-  .rel::before{content:'';position:absolute;left:-31px;top:7px;width:12px;height:12px;border-radius:50%;background:var(--surface3);border:2px solid var(--dim)}
-  .rel.latest::before{background:var(--blue);border-color:var(--blue);box-shadow:0 0 0 5px rgba(10,132,255,.2)}
-  .rel .v{display:flex;flex-wrap:wrap;align-items:baseline;gap:10px}
-  .rel .v b{font-size:20px;font-weight:650;letter-spacing:-.02em}
-  .rel .v .d{color:var(--dim);font-size:14px}
-  .pill{font-size:11px;font-weight:600;padding:3px 10px;border-radius:999px;background:var(--blue);color:#fff}
-  .pill.soft{background:var(--surface3);color:var(--muted)}
-  .rel.minor::before{width:9px;height:9px;left:-29px;top:9px;background:var(--surface)}
-  .rel.minor .v b{font-size:17px;color:var(--muted)}
-  .rel .t{font-weight:600;margin:4px 0 8px;letter-spacing:-.015em}
-  .rel ul{margin:0;padding-left:20px;color:var(--muted);font-size:15px}
+  .rel{position:relative;padding:0 0 26px}
+  .rel::before{content:'';position:absolute;left:-31px;top:7px;width:11px;height:11px;border-radius:50%;background:var(--paper3);border:2px solid var(--dim)}
+  .rel.latest::before{background:var(--amber);border-color:var(--amber);box-shadow:0 0 0 5px rgba(242,169,59,.18)}
+  .rel .v{display:flex;flex-wrap:wrap;align-items:baseline;gap:9px}
+  .rel .v b{font-size:19px;font-weight:650;letter-spacing:-.015em}
+  .rel .v .d{color:var(--dim);font-size:13.5px}
+  .pill{font-size:10.5px;font-weight:700;letter-spacing:.02em;padding:2px 8px;border-radius:999px;background:var(--amber);color:var(--on-amber)}
+  .pill.soft{background:var(--paper3);color:var(--muted)}
+  .rel.minor::before{width:8px;height:8px;left:-29px;top:9px;background:var(--bg)}
+  .rel.minor .v b{font-size:16px;color:var(--muted)}
+  .rel .t{font-weight:600;margin:3px 0 7px;letter-spacing:-.01em}
+  .rel ul{margin:0;padding-left:20px;color:var(--muted);font-size:14.5px}
   .rel li{margin:4px 0}
-  .rel .links{margin-top:10px;font-size:14px;display:flex;gap:14px;flex-wrap:wrap}
+  .rel .links{margin-top:9px;font-size:13.5px;display:flex;gap:14px;flex-wrap:wrap}
   .rel .links span{color:var(--dim)}
   .rel.old ul{display:none}
   .rel.old.open ul{display:block}
-  .more{font:inherit;font-size:14px;font-weight:500;background:none;border:0;color:var(--blue2);cursor:pointer;padding:0}
+  .more{font:inherit;font-size:13.5px;font-weight:500;background:none;border:0;color:var(--amber2);cursor:pointer;padding:0}
+
   /* footer */
-  footer{margin-top:72px;padding-top:28px;border-top:1px solid var(--line);text-align:center;color:var(--dim);font-size:14px}
-  footer b{color:var(--ink);font-weight:600}
-  footer .legal{margin:14px auto 0;max-width:700px;font-size:12.5px;line-height:1.65;color:var(--dim)}
+  footer{margin-top:70px;padding-top:26px;border-top:1px solid var(--line);color:var(--dim);font-size:13.5px}
+  footer .fbrand{display:flex;align-items:center;gap:8px;color:var(--muted);font-weight:600;font-size:14px;margin-bottom:6px}
+  footer .fbrand img{width:22px;height:22px;border-radius:6px}
+  footer .legal{margin:12px 0 0;max-width:74em;font-size:12px;line-height:1.65;color:var(--dim)}
+
   /* lightbox */
-  #lb{position:fixed;inset:0;background:rgba(0,0,0,.88);backdrop-filter:blur(12px);display:none;align-items:center;justify-content:center;padding:3vw;z-index:10;cursor:zoom-out}
+  #lb{position:fixed;inset:0;background:rgba(8,7,6,.9);backdrop-filter:blur(10px);display:none;align-items:center;justify-content:center;padding:3vw;z-index:10;cursor:zoom-out}
   #lb.on{display:flex}
-  #lb img{max-width:100%;max-height:100%;border-radius:12px;box-shadow:0 24px 90px rgba(0,0,0,.7)}
-  @media (max-width:860px){.feats{grid-template-columns:repeat(2,1fr)}}
+  #lb img{max-width:100%;max-height:100%;border-radius:10px;box-shadow:0 24px 90px rgba(0,0,0,.7)}
+
+  @media (max-width:900px){
+    .hero{grid-template-columns:1fr;gap:30px;padding-top:38px}
+    .steps3{grid-template-columns:1fr}
+    .feats{grid-template-columns:1fr}
+    .cols2,.pics.two{grid-template-columns:1fr}
+  }
   @media (max-width:720px){
-    .wrap{padding:0 16px 40px}
-    .topnav{position:static;flex-wrap:wrap;row-gap:4px;margin:0 -16px;padding:12px 16px 6px}
+    .wrap{padding:0 16px 44px}
+    .topnav{position:static;flex-wrap:wrap;row-gap:4px;margin:0 -16px;padding:11px 16px 7px}
     .topnav .brand{width:100%;margin-right:0;font-size:16px}
-    .topnav .links{width:100%;margin:0 -9px}
-    header{padding:36px 0 4px}
-    .dl,.feats,.guide .pics.two{grid-template-columns:1fr}
-    .guide{padding:18px}
-    .panel{padding:16px;border-radius:20px}
-    h2{margin-top:56px}
+    .topnav .links{width:100%;margin:0 -8px}
+    h1{font-size:clamp(32px,9vw,42px)}
     .window .bar span{display:none}
+    .sec{padding-top:54px}
+    .g-body{padding:2px 14px 16px}
+    details.g>summary{padding:13px 14px}
   }
   @media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
 </style>
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <symbol id="i-play" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M10 9.2l5 2.8-5 2.8z" fill="currentColor"/></symbol>
+  <symbol id="i-music" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 17.5V6l10-2v11.5"/><circle cx="6.5" cy="17.5" r="2.5"/><circle cx="16.5" cy="15.5" r="2.5"/></g></symbol>
+  <symbol id="i-beam" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="12" r="2.2" fill="currentColor" stroke="none"/><path d="M7.7 7.7a6 6 0 000 8.6M16.3 7.7a6 6 0 010 8.6M4.9 4.9a10 10 0 000 14.2M19.1 4.9a10 10 0 010 14.2"/></g></symbol>
+  <symbol id="i-book" viewBox="0 0 24 24"><path d="M12 6.5C10.3 5.1 7.8 4.6 4.5 5v13c3.3-.4 5.8.1 7.5 1.5 1.7-1.4 4.2-1.9 7.5-1.5V5c-3.3-.4-5.8.1-7.5 1.5zM12 6.5v13" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></symbol>
+  <symbol id="i-palette" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5a8.5 8.5 0 100 17c1.4 0 2-.9 2-1.8 0-1-.8-1.5-.8-2.4 0-1 .8-1.8 2-1.8h2.3a3 3 0 003-3A8.5 8.5 0 0012 3.5z"/><circle cx="7.6" cy="11.6" r="1.05" fill="currentColor" stroke="none"/><circle cx="10.8" cy="8.2" r="1.05" fill="currentColor" stroke="none"/><circle cx="15.2" cy="8.9" r="1.05" fill="currentColor" stroke="none"/></g></symbol>
+  <symbol id="i-users" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M6 8.3a3.1 3.1 0 106 0 3.1 3.1 0 00-6 0zM2.8 19c.6-3.1 3-4.9 6.2-4.9s5.6 1.8 6.2 4.9M14.6 6.2a2.4 2.4 0 104.8 0 2.4 2.4 0 00-4.8 0zM17.4 13.7c2 .4 3.3 1.8 3.8 4.2"/></g></symbol>
+  <symbol id="i-monitor" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><rect x="3" y="5" width="18" height="12" rx="2.2"/><path d="M8.5 20.5h7M12 17v3.5"/></g></symbol>
+  <symbol id="i-slides" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><rect x="3.5" y="4.5" width="17" height="11.5" rx="2.2"/><path d="M12 16v3.5M8.5 19.5h7"/></g></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="11" cy="11" r="6.8"/><path d="M16 16l5 5"/></g></symbol>
+  <symbol id="i-sliders" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M4 7h9M17 7h3M4 12h3M11 12h9M4 17h11M19 17h1"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="17" r="2"/></g></symbol>
+  <symbol id="i-calendar" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5.5" width="17" height="14.5" rx="2.5"/><path d="M3.5 10.5h17M8 3.5v4M16 3.5v4M9 14.8l2 2 4-4"/></g></symbol>
+  <symbol id="i-list" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M9 6.5h11M9 12h11M9 17.5h11"/><circle cx="4.4" cy="6.5" r="1.1" fill="currentColor" stroke="none"/><circle cx="4.4" cy="12" r="1.1" fill="currentColor" stroke="none"/><circle cx="4.4" cy="17.5" r="1.1" fill="currentColor" stroke="none"/></g></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-sparkle" viewBox="0 0 24 24"><path d="M11 3.5c.6 4.2 2.2 5.8 6.4 6.4-4.2.6-5.8 2.2-6.4 6.4-.6-4.2-2.2-5.8-6.4-6.4 4.2-.6 5.8-2.2 6.4-6.4zM18.4 14.4c.3 2 1.1 2.8 3.1 3.1-2 .3-2.8 1.1-3.1 3.1-.3-2-1.1-2.8-3.1-3.1 2-.3 2.8-1.1 3.1-3.1z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></symbol>
+  <symbol id="i-lamp" viewBox="0 0 24 24"><path d="M12 3.6c.3 2.6 4 4.4 4 8.2a4 4 0 01-8 0c0-1.6.8-2.8 1.7-3.9.3 1.1 1 1.8 1.7 2-.5-2.2 0-4.5.6-6.3zM8.2 20.2h7.6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M4.5 19.5h15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-windows" viewBox="0 0 24 24"><path d="M3 5.5 10 4.5v7H3zM11 4.4 21 3v8.5H11zM3 12.5h7v7l-7-1zM11 12.5h10V21l-10-1.4z" fill="currentColor"/></symbol>
+  <symbol id="i-mac" viewBox="0 0 24 24"><path d="M16.4 12.6c0-2.6 2.1-3.8 2.2-3.9-1.2-1.8-3.1-2-3.7-2-1.6-.2-3.1.9-3.9.9-.8 0-2-.9-3.4-.9-1.7 0-3.3 1-4.2 2.6-1.8 3.1-.5 7.7 1.3 10.2.9 1.2 1.9 2.6 3.2 2.6 1.3-.1 1.8-.8 3.3-.8 1.6 0 2 .8 3.4.8 1.4 0 2.3-1.3 3.1-2.5 1-1.4 1.4-2.8 1.4-2.9 0 0-2.7-1-2.7-4.1zM13.9 5c.7-.9 1.2-2 1-3.2-1 0-2.3.7-3 1.6-.7.8-1.2 2-1.1 3.1 1.2.1 2.4-.6 3.1-1.5z" fill="currentColor"/></symbol>
+</svg>
+
 <div class="wrap">
   <nav class="topnav" aria-label="Main">
-    <a class="brand" href="#"><img src="icon.png" alt=""><span class="bt">Deepam Suite</span><span class="ml">ദീപം</span></a>
-    <div class="links"><a href="#download">Download</a><a href="#guide">How to use it</a><a href="#history">Version history</a></div>
+    <a class="brand" href="#"><img src="icon.png" alt=""><span>Deepam Suite</span><span class="ml">ദീപം</span></a>
+    <div class="links"><a href="#how">How it works</a><a href="#features">What it does</a><a href="#guide">Help</a><a href="#history">Updates</a><a class="cta" href="#download">Download</a></div>
   </nav>
-  <header>
-    <img class="logo" src="icon.png" alt="">
-    <h1>Deepam Suite <span class="ml">ദീപം</span></h1>
-    <p class="byline">Made by <b>Amiel Sam</b></p>
-    <p class="copy">© 2026 Amiel Sam. All rights reserved. Deepam Suite™ and the Deepam lamp logo are trademarks of Amiel Sam.</p>
-    <p class="tag">A free church presentation app with real Malayalam support. Songs, Bible verses that appear as the preacher speaks, slides and livestream overlays.</p>
-    <span class="ver" id="ver">Version 20.2.0 · Windows 10/11 · macOS 12 or newer</span>
-  </header>
 
-  <section class="panel" id="download">
-    <div class="phone">
-      <p>📱 Deepam Suite runs on a <b>Windows or Mac computer</b>. Open this page on the church computer to download it.</p>
-      <div class="row">
-        <button class="pri" id="share">Send this link</button>
-        <button id="copy">Copy link</button>
-      </div>
-      <div class="alt"><a href="#" id="showDesk">Show the downloads anyway</a></div>
+  <header class="hero">
+    <div>
+      <span class="eyebrow"><span class="dot"></span>For churches · Malayalam &amp; English</span>
+      <h1>Run the whole service from <em>one calm screen.</em></h1>
+      <p class="lede">Deepam Suite keeps songs, Bible verses, slides and livestream overlays in one place. <b>It listens to the preacher</b> and brings up the verse being read, so you can stay with the service instead of typing.</p>
+      <ul class="trust">
+        <li><svg class="ic"><use href="#i-check"/></svg>Free to use</li>
+        <li><svg class="ic"><use href="#i-check"/></svg>No account, no ads</li>
+        <li><svg class="ic"><use href="#i-check"/></svg>Works offline</li>
+        <li><svg class="ic"><use href="#i-check"/></svg>Windows &amp; Mac</li>
+      </ul>
+      <p class="byline">Made by <b>Amiel Sam</b> · for churches in Kerala and anywhere else</p>
+      <span class="ver" id="ver">Version 21.0.0 · Windows 10/11 · macOS 12 or newer</span>
     </div>
-    <div class="desk">
-      <div class="dl">
-        <a class="btn" id="win" href="https://github.com/Sway707/deepam-suite-downloads/releases/latest/download/Deepam-Suite-Windows.exe">
-          <span class="rec"></span>
-          <span class="os"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 5.5 10 4.5v7H3zM11 4.4 21 3v8.5H11zM3 12.5h7v7l-7-1zM11 12.5h10V21l-10-1.4z"/></svg>Windows</span>
-          <span class="sub">Installer (.exe) · <span data-size="Deepam-Suite-Windows.exe">about 800 MB</span></span>
-        </a>
-        <a class="btn" id="arm" href="https://github.com/Sway707/deepam-suite-downloads/releases/latest/download/Deepam-Suite-Mac-Apple-Silicon.dmg">
-          <span class="rec"></span>
-          <span class="os"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M16.4 12.6c0-2.6 2.1-3.8 2.2-3.9-1.2-1.8-3.1-2-3.7-2-1.6-.2-3.1.9-3.9.9-.8 0-2-.9-3.4-.9-1.7 0-3.3 1-4.2 2.6-1.8 3.1-.5 7.7 1.3 10.2.9 1.2 1.9 2.6 3.2 2.6 1.3-.1 1.8-.8 3.3-.8 1.6 0 2 .8 3.4.8 1.4 0 2.3-1.3 3.1-2.5 1-1.4 1.4-2.8 1.4-2.9 0 0-2.7-1-2.7-4.1zM13.9 5c.7-.9 1.2-2 1-3.2-1 0-2.3.7-3 1.6-.7.8-1.2 2-1.1 3.1 1.2.1 2.4-.6 3.1-1.5z"/></svg>Mac · Apple chip</span>
-          <span class="sub">M1, M2, M3, M4 (.dmg) · <span data-size="Deepam-Suite-Mac-Apple-Silicon.dmg">about 950 MB</span></span>
-        </a>
-        <a class="btn" id="intel" href="https://github.com/Sway707/deepam-suite-downloads/releases/latest/download/Deepam-Suite-Mac-Intel.dmg">
-          <span class="rec"></span>
-          <span class="os"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M16.4 12.6c0-2.6 2.1-3.8 2.2-3.9-1.2-1.8-3.1-2-3.7-2-1.6-.2-3.1.9-3.9.9-.8 0-2-.9-3.4-.9-1.7 0-3.3 1-4.2 2.6-1.8 3.1-.5 7.7 1.3 10.2.9 1.2 1.9 2.6 3.2 2.6 1.3-.1 1.8-.8 3.3-.8 1.6 0 2 .8 3.4.8 1.4 0 2.3-1.3 3.1-2.5 1-1.4 1.4-2.8 1.4-2.9 0 0-2.7-1-2.7-4.1zM13.9 5c.7-.9 1.2-2 1-3.2-1 0-2.3.7-3 1.6-.7.8-1.2 2-1.1 3.1 1.2.1 2.4-.6 3.1-1.5z"/></svg>Mac · Intel</span>
-          <span class="sub">Older Macs (.dmg) · <span data-size="Deepam-Suite-Mac-Intel.dmg">about 950 MB</span></span>
-        </a>
+
+    <div class="dl-card" id="download">
+      <div class="dl-title">Download Deepam Suite <span>free</span></div>
+      <div class="phone">
+        <p>Deepam Suite runs on a <b>Windows or Mac computer</b>. Open this page on the church computer to download it.</p>
+        <div class="row">
+          <button class="pri" id="share">Send this link</button>
+          <button id="copy">Copy link</button>
+        </div>
+        <div class="alt"><a href="#" id="showDesk">Show the downloads anyway</a></div>
       </div>
-      <p class="note">Not sure which Mac you have? Click the Apple menu → <b>About This Mac</b>. If it says <b>Chip: Apple M…</b>, choose Apple chip; if it says <b>Processor: Intel</b>, choose Intel. The download is large because the speech recognition works offline, so start it on good Wi-Fi.</p>
+      <div class="desk">
+        <div class="dl">
+          <a class="btn" id="win" href="https://github.com/Sway707/deepam-suite-downloads/releases/latest/download/Deepam-Suite-Windows.exe">
+            <span class="os-ic"><svg class="ic"><use href="#i-windows"/></svg></span>
+            <span class="txt"><span class="os">Windows <span class="rec"></span></span><span class="sub">Installer (.exe) · <span data-size="Deepam-Suite-Windows.exe">about 800 MB</span></span></span>
+            <span class="go">↓</span>
+          </a>
+          <a class="btn" id="arm" href="https://github.com/Sway707/deepam-suite-downloads/releases/latest/download/Deepam-Suite-Mac-Apple-Silicon.dmg">
+            <span class="os-ic"><svg class="ic"><use href="#i-mac"/></svg></span>
+            <span class="txt"><span class="os">Mac · Apple chip <span class="rec"></span></span><span class="sub">M1, M2, M3, M4 (.dmg) · <span data-size="Deepam-Suite-Mac-Apple-Silicon.dmg">about 950 MB</span></span></span>
+            <span class="go">↓</span>
+          </a>
+          <a class="btn" id="intel" href="https://github.com/Sway707/deepam-suite-downloads/releases/latest/download/Deepam-Suite-Mac-Intel.dmg">
+            <span class="os-ic"><svg class="ic"><use href="#i-mac"/></svg></span>
+            <span class="txt"><span class="os">Mac · Intel <span class="rec"></span></span><span class="sub">Older Macs (.dmg) · <span data-size="Deepam-Suite-Mac-Intel.dmg">about 950 MB</span></span></span>
+            <span class="go">↓</span>
+          </a>
+        </div>
+        <p class="dl-note">The download is large because speech recognition is built in and works offline. Start it on good Wi-Fi. <b>Not sure which Mac?</b> Apple menu → About This Mac: choose Apple chip for “Chip: Apple M…”, Intel for “Processor: Intel”.</p>
+      </div>
+      <div class="newbox">
+        <span class="ni"><svg class="ic"><use href="#i-sparkle"/></svg></span>
+        <div><b>New in 21.0 — the Deepam look.</b> The whole window is drawn from scratch: a warm lamp-on-ink palette, one icon family instead of emoji, a tighter layout that leaves more room for the words, and a calmer Settings page with one topic at a time. New “Jump back in” shows the songs and readings you showed last, Undo now takes back “Clear all”, and the welcome screen walks a first-time operator through three steps (or loads a sample service). <a href="#history">See what changed</a></div>
+      </div>
     </div>
-    <p class="note">✨ <b>New in 20.2:</b> the <b>phone remote</b> now shows Bible verses in <b>English</b>, so operators can read them easily. The preview, the now-showing bar, detected scriptures, the Set list and the Bible tab use English references and English text. When you tap Show, the projector still shows <b>Malayalam and English together</b>. The remote also gets the <b>Lumen look</b> (graphite and system blue), and every screenshot below now shows the Lumen look. It includes everything from <b>20.1</b> (Set list tab, verse picker, ranges like John 3:16-17 on one slide), <b>20.0</b> (Lumen look), <b>19.0</b> (Stillwater and accessibility) and <b>18.0</b> (theme builder, motion graphics, bilingual Bible verses, annotate, verse lists). <a href="#history">See what changed</a></p>
-  </section>
+  </header>
 
   <figure class="hero-shot">
     <div class="window">
       <div class="bar"><i></i><i></i><i></i><span>Deepam Suite — Show</span></div>
-      <img class="shot" src="screenshots/show.jpg" alt="Deepam Suite in the Lumen look, running a Sunday service: the library on the left, the run sheet and cue lines in the middle, preview and live screens on the right">
+      <img class="shot" src="screenshots/show.jpg" alt="Deepam Suite in the new Deepam look, running a Sunday service: the library on the left, the run sheet and song lines in the middle, preview and live screens on the right">
     </div>
-    <figcaption class="cap">Running a Sunday service in the new Lumen look: library on the left, the order of service and song lines in the middle, what's on the projector on the right.</figcaption>
+    <figcaption class="cap">A Sunday service in the new Deepam look: library on the left, the order of service and the words in the middle, what is on the projector on the right.</figcaption>
   </figure>
 
-  <h2>Installing</h2>
-  <details>
-    <summary>Windows: “Windows protected your PC”</summary>
-    <div class="in"><ol>
-      <li>Open the downloaded <b>Deepam-Suite-Windows.exe</b>.</li>
-      <li>If a blue “Windows protected your PC” box appears, click <b>More info</b>, then <b>Run anyway</b>. It appears because the app is new and not from a big publisher.</li>
-      <li>Follow the installer. Deepam Suite gets a desktop shortcut.</li>
-    </ol></div>
-  </details>
-  <details>
-    <summary>Mac: “cannot be opened” or “damaged”</summary>
-    <div class="in"><ol>
-      <li>Open the .dmg and drag <b>Deepam Suite</b> into <b>Applications</b>.</li>
-      <li>The first time, <b>right-click</b> (or Control-click) the app in Applications and choose <b>Open</b>, then <b>Open</b> again.</li>
-      <li>On newer macOS, if it is still blocked: open <b>System Settings → Privacy &amp; Security</b>, scroll down and click <b>Open Anyway</b>.</li>
-      <li>If macOS says the app is “damaged”, open Terminal and run:<br><code>xattr -cr "/Applications/Deepam Suite.app"</code></li>
-    </ol></div>
-  </details>
-  <details>
-    <summary>First time in the app</summary>
-    <div class="in"><ol>
-      <li>Plug in the projector or TV, then in <b>Settings</b> choose it as the projector screen.</li>
-      <li>Allow the microphone when asked; Live Beam needs it to follow the sermon.</li>
-      <li>Search the 29,000 built-in hymns in <b>Songs</b>, press <b>⤓ VerseVIEW</b> to bring in your VerseVIEW songs, or import your existing song files.</li>
-    </ol></div>
-  </details>
-
-  <h2>What it does</h2>
-  <div class="feats">
-    <div class="feat"><span class="fi">📡</span><b>Live Beam</b><span>Listens to the sermon in Malayalam or English and brings up the verse being preached, such as “യോഹന്നാൻ 3:16” or “John chapter three”.</span></div>
-    <div class="feat"><span class="fi">🎵</span><b>Songs that follow along</b><span>Recognises the song being sung and moves the lyrics with the singers. About 29,000 classic hymns built in, one-click VerseVIEW import, and online lyrics search, including Malayalam songs.</span></div>
-    <div class="feat"><span class="fi">📖</span><b>Malayalam, English and any Bible version</b><span>Side-by-side verses, quick search in Malayalam or Manglish, import your own Bible version, and Greek/Hebrew word meanings. Show several verses together, like John 3:16-17.</span></div>
-    <div class="feat"><span class="fi">✦</span><b>Clean, calm screens</b><span>The new Lumen look, plus over 40 church templates, Christmas, Easter and Kerala looks. Drag words, logos and overlays anywhere.</span></div>
-    <div class="feat"><span class="fi">🎥</span><b>Livestream ready</b><span>Lower thirds, names, tickers, offering QR codes and clocks for OBS, plus a stage display for the worship team.</span></div>
-    <div class="feat"><span class="fi">📱</span><b>Phone remote</b><span>Follow the set list, show any song or reading, pick several verses at once, add songs, and turn overlays on and off from any phone on the church Wi-Fi. Verses show in English on the phone; the projector shows both languages.</span></div>
-  </div>
-
-  <h2 id="guide">How to use it</h2>
-  <p class="intro">Each part of the app has a button on the left-hand bar. Here is what each one is for and how to use it. Click any picture to see it full size.</p>
-  <div class="toc">
-    <a href="#g-show">✦ Show</a><a href="#g-live">📡 Live Beam</a><a href="#g-songs">🎵 Songs</a><a href="#g-slides">🖼 Slides</a><a href="#g-design">✦ Design</a><a href="#g-bible">📖 Bible &amp; Lexicon</a><a href="#g-service">🗓 Service</a><a href="#g-notes">👥 Notes</a><a href="#g-phone">📱 Phone remote</a><a href="#g-search">⌨ Quick search</a><a href="#g-settings">⚙ Settings</a>
-  </div>
-
-  <article class="guide" id="g-show">
-    <h3>✦ Show: running the service</h3>
-    <p class="what">This is the screen to use during the service. Everything you show on the projector goes through here.</p>
-    <div class="pics two">
-      <img class="shot" src="screenshots/show.jpg" alt="Show screen with a song open as cue lines" loading="lazy">
-      <img class="shot" src="screenshots/output.jpg" alt="What the congregation sees on the projector" loading="lazy">
+  <section class="sec" id="how">
+    <p class="kicker">Start simple</p>
+    <h2>From download to first slide in three steps</h2>
+    <p class="intro">You do not need to learn the whole app before Sunday. Learn these three things and you can run a service.</p>
+    <div class="steps3">
+      <div class="step-c"><span class="n">1</span><b>Install and pick your screen</b><span>Download, open the installer, and in Settings → Screens &amp; streaming choose your projector or TV. Allow the microphone when asked — that is how Live Beam hears the preacher.</span></div>
+      <div class="step-c"><span class="n">2</span><b>Pick a song or a verse</b><span>Search your songs, or the 29,000 built-in hymns, in the library on the left. Or press <kbd>Ctrl</kbd>+<kbd>K</kbd> and type a name or “John 3:16”. Click it to open it in the middle.</span></div>
+      <div class="step-c"><span class="n">3</span><b>Press Go live</b><span>Click a line to put it on screen, then press <kbd>Space</kbd> for the next one. In a hurry: <kbd>B</kbd> makes the screen black, <kbd>Esc</kbd> clears the words, and every “Clear all” can be undone.</span></div>
     </div>
-    <ol>
-      <li><b>Library (left):</b> pick a source from the narrow bar (Songs, Online, Bible, Verse list, Media, Audio, Overlays, Timers, Looks, Beam), then click a song, verse or picture to open it.</li>
-      <li><b>Run sheet (top):</b> your order of service. Press <b>+ New service</b>, then the <b>+</b> next to anything in the library to add it. Drag cards to reorder them.</li>
-      <li><b>Cue lines (middle):</b> the open item split into slides. Click a line to put it on the projector.</li>
-      <li><b>Preview and Live (right):</b> the top screen is what's next, the bottom is what the congregation sees now. Use <b>Go live</b>, <b>Prev</b>, <b>Next</b>, <b>Black</b> and <b>Logo</b>.</li>
-      <li>Press <b>Projector</b> to open the full-screen output on the second screen, and <b>Stage display</b> for the worship team's monitor.</li>
-      <li><b>📑 Verse list:</b> make a named list of the verses for the sermon (type a reference in English or Malayalam and press Enter). Click a verse to show it; <b>Prev</b> and <b>Next</b> then move through the list. In Simple mode the <b>📑 Verses</b> button opens the list to pick any verse.</li>
-      <li><b>✎ Annotate</b> (or key <kbd>A</kbd>): draw on the Live screen with a pen, highlighter or text note, or erase a mark. The marks go to the projector with the verse and clear when the next slide goes live.</li>
-    </ol>
-    <p class="tip">Keys: <kbd>→</kbd> / <kbd>Space</kbd> next, <kbd>←</kbd> previous, <kbd>B</kbd> black, <kbd>L</kbd> logo, <kbd>A</kbd> annotate, <kbd>Esc</kbd> clear the words, <kbd>Shift</kbd>+<kbd>Esc</kbd> clear everything, <kbd>F1</kbd>–<kbd>F4</kbd> clear background, words, overlays or audio.</p>
-  </article>
+  </section>
 
-  <article class="guide" id="g-live">
-    <h3>📡 Live Beam: verses that follow the sermon</h3>
-    <p class="what">Deepam listens to the preacher and finds every Bible reference they say, in Malayalam or English, ready to show with one click.</p>
-    <img class="shot" src="screenshots/live.jpg" alt="Live Beam with a transcript and detected scriptures" loading="lazy">
-    <ol>
-      <li>Choose the microphone and the language (Malayalam or English), then press <b>Start listening</b>. The first time, allow the microphone.</li>
-      <li>What the preacher says appears under <b>Transcript</b>. References like “John chapter 3 verse 16” or “സങ്കീർത്തനം 23” are highlighted.</li>
-      <li>Each verse found appears under <b>Detected scriptures</b>. Press <b>Go live</b> to show it, or <b>Preview</b> to check it first.</li>
-      <li>Tick <b>Auto-show confident references</b> if you want clear references to go on screen by themselves.</li>
-      <li>To show a sentence the preacher said as a quote, select the words in the transcript and press <b>Show selection as quote</b>.</li>
-    </ol>
-    <p class="tip"><b>For the fastest verses</b>, add a free Groq key in <b>Settings</b> (AI or Speech section); an OpenAI, Gemini, Mistral or OpenRouter key works too. Live Beam then shows <b>Listening · Cloud</b> and how many milliseconds each phrase took. Tick <b>Auto-show confident references</b> so verses go on screen by themselves.</p>
-    <p class="tip"><b>Church speaker and weak Wi-Fi:</b> let the laptop microphone hear the speaker from the front; quiet phrases are lifted to a normal level and low hum is cut automatically. On weak Wi-Fi, Live Beam sends fewer, longer phrases when the cloud is slow and falls back to the computer if the connection drops.</p>
-    <p class="tip">No microphone? Type or paste what is being said into the box at the bottom and press Enter; it works the same way. Without a key, the speech recognition runs on the computer, so it works without internet.</p>
-  </article>
-
-  <article class="guide" id="g-songs">
-    <h3>🎵 Songs: your song library</h3>
-    <p class="what">Add, edit and import songs in Malayalam and English.</p>
-    <img class="shot" src="screenshots/songs.jpg" alt="Songs screen editing a Malayalam song" loading="lazy">
-    <ol>
-      <li>Search at the top left in Malayalam, English or Manglish (for example <i>idayan</i> finds “ഇടയൻ”).</li>
-      <li>Press <b>+ New song</b>, type a title, and paste the lyrics. Separate parts with a blank line and label them <i>Verse 1</i>, <i>Chorus</i>, <i>Bridge</i>. Tick <b>Manglish typing</b> to type Malayalam with an English keyboard.</li>
-      <li>Set the <b>Order</b> (for example <code>v1 c v2 c</code>) and how many lines go on each slide; the large thumbnails at the bottom show the result. For a Malayalam song with an English translation, both languages are split evenly across the slides automatically; leave <b>Slides</b> on Automatic unless you want a fixed number of lines.</li>
-      <li><b>AI translate</b> adds an English (or Malayalam) line under each line. <b>AI Manglish</b> writes each Malayalam line in English letters (Manglish) under it as second lyrics; it keeps the meaning and does not translate it. Both use the AI service from Settings → AI. Check the lines, then press Save.</li>
-      <li>Tamil songs that were stored in the old <b>Bamini</b> font now import as readable Unicode Tamil; songs already in your library are fixed when the app starts. English lines are never changed into Tamil, and a stray Tamil line inside an English translation is removed.</li>
-      <li><b>🗑 Imported…</b> lists the imported song databases in your library (VerseVIEW, other song programs, online searches) with how many songs came from each. Press <b>Remove</b> to remove one, or remove all imported songs. Your own songs and the built-in hymns stay, and the other program’s own database is not touched.</li>
-      <li>Press <b>Save</b>, then <b>Present</b> to open it in Show. In Show, <b>☰ Lines</b> lists the slides with big lyric text, and <b>▦ Pictures</b> shows large pictures of each slide. Click one to show it, or double-click to show it straight away.</li>
-      <li><b>Import</b> or <b>Folder</b> brings in song files from other programs, in bulk; <b>Export</b> backs them up.</li>
-      <li><b>⤓ VerseVIEW</b> finds VerseVIEW on the computer and brings in all its songs, with the second language as a translation. If VerseVIEW is on another computer, copy its <i>song › default.db</i> file (or export the songs as .xml) and choose that.</li>
-      <li><b>＋ Add many</b>: paste a list of song names, one per line, and each one is found and added for you. Songs it could not find are listed at the end.</li>
-      <li>About 29,000 classic hymns are built in: they appear under <b>Hymn library</b> below your own songs as you search. Click one to present it, or press <b>Add to my songs</b> to keep and edit it.</li>
-    </ol>
-    <p class="tip">Can't find a song? In Show, open <b>Online</b> in the library and search the internet for its lyrics, including Malayalam songs. Credits, ads and comments are left out automatically; if anything else slips in, press <b>🤖 Tidy with AI</b> before saving. Deleted one by mistake? Press <b>Undo</b> on the message that appears.</p>
-  </article>
-
-  <article class="guide" id="g-slides">
-    <h3>🖼 Slides: sermon slides and announcements</h3>
-    <p class="what">Make slides for sermons, announcements and events.</p>
-    <img class="shot" src="screenshots/slides.jpg" alt="Slides screen with a sermon presentation" loading="lazy">
-    <ol>
-      <li>Press <b>+ New presentation</b>, or <b>From a template</b> for ready-made welcome, offering, communion, Christmas and Easter sets.</li>
-      <li>Paste the sermon notes into the big box and press <b>Generate slides</b>: headings become title slides, lists become bullet slides, and Bible references become verse slides automatically.</li>
-      <li>Or add slides one by one with <b>+ Points</b>, <b>+ Verse</b>, <b>+ Quote</b>, <b>+ Text</b> and <b>+ Image</b>. Click a slide to edit it underneath.</li>
-      <li>Choose a look for the whole presentation at the top, then press <b>Present</b>.</li>
-    </ol>
-    <p class="tip">With an AI key added in Settings, <b>Generate with AI</b> can turn rough notes into neat slides.</p>
-  </article>
-
-  <article class="guide" id="g-design">
-    <h3>✦ Design: how the screen looks</h3>
-    <p class="what">Choose and change the look of the words on the projector: backgrounds, fonts, colours and overlays.</p>
-    <div class="pics two">
-      <img class="shot" src="screenshots/templates.jpg" alt="Design templates" loading="lazy">
-      <img class="shot" src="screenshots/design.jpg" alt="Look designer" loading="lazy">
+  <section class="sec" id="features">
+    <p class="kicker">What it does</p>
+    <h2>Four jobs, done well</h2>
+    <p class="intro">Everything is built around the moment the service is running. If a button does not help you in that moment, it stays out of your way.</p>
+    <div class="feats">
+      <div class="feat"><span class="fi"><svg class="ic"><use href="#i-book"/></svg></span><div><b>Verses that appear as they are preached</b><span>Live Beam listens in Malayalam or English and finds every reference the preacher says — “John chapter three”, “യോഹന്നാൻ 3:16”, even a verse described in other words. One click, or automatic for clear references. On the screen, every verse shows Malayalam and English together.</span></div></div>
+      <div class="feat"><span class="fi"><svg class="ic"><use href="#i-music"/></svg></span><div><b>Songs that keep up with the singing</b><span>Search in Malayalam, English or Manglish. About 29,000 classic hymns are built in, with one-click import from VerseVIEW and other song programs. When a song is live, Deepam can follow the singing and move the lines for you.</span></div></div>
+      <div class="feat"><span class="fi"><svg class="ic"><use href="#i-palette"/></svg></span><div><b>Screens that look made for the room</b><span>The calm Deepam look by default, plus 40+ ready designs for worship, scripture, Christmas, Easter and Kerala. Drag words, logos and overlays anywhere, and animate the background for a big screen.</span></div></div>
+      <div class="feat"><span class="fi"><svg class="ic"><use href="#i-users"/></svg></span><div><b>Share it with your team and your church</b><span>Control slides from any phone on the church Wi-Fi (verses show in English for the operator; the projector keeps both languages). Members follow the sermon and take notes on their own phones. Lower thirds, giving QR codes, a clock and a stage view are ready for OBS.</span></div></div>
     </div>
-    <ol>
-      <li>Open <b>Templates</b> and click a look (<b>Motion</b>, Worship, Scripture, Seasons, Kerala and more), or open <b>Overlays</b> for name tags, announcements, giving QR codes and clocks. The <b>Motion</b> looks (Aurora Worship, Golden Rays, Bokeh Praise, Starlight Dust, Ocean Waves Live, Light Sweep, Sunrise Glory, Pentecost Flames) use moving light effects made for a big screen.</li>
-      <li>In <b>Designer</b>, drag the dashed box to move the words and its corners to resize it. Drag overlays anywhere on the screen.</li>
-      <li>On the right, change the background (colour, gradient, picture or video), <b>motion graphics</b> (Drift, Aurora, Turning light rays, Bokeh lights, Floating dust, Slow waves, Light sweep, with speed, strength and light colour), fonts for English and Malayalam, sizes and colours.</li>
-      <li>Set the words exactly: <b>Primary lyrics / verses</b> has the largest and smallest size; <b>Secondary lyrics & second language</b> sets the size (30–140% of the main words), colour, weight, italic, opacity and space above the second language for song translations, Manglish and the second Bible version. <b>Bible passages</b> adds a reference badge style (plain, pill, accent bar or underline); projected verses show English and Malayalam together with both references.</li>
-      <li><b>Transition:</b> in <b>Settings → Transition between slides</b> (or <b>Show → Looks</b>) choose Fade, Slide, Zoom or Cut, then set how long it takes with the slider or the Fast (200 ms), Normal (400 ms) and Slow (800 ms) buttons.</li>
-      <li>Use <b>Preview with</b> to check it with a song, a verse or Malayalam text.</li>
-      <li>Choose what it's for under <b>Look for</b> (everything, songs or Bible), then press <b>Apply look</b>. <b>Save to my looks</b> keeps it for later.</li>
-    </ol>
-  </article>
+  </section>
 
-  <article class="guide" id="g-bible">
-    <h3>📖 Bible and α Lexicon</h3>
-    <p class="what">Look up any verse in the Malayalam (1910) and English (KJV) Bible, import any other Bible version, and find what Greek and Hebrew words mean.</p>
-    <div class="pics two">
-      <img class="shot" src="screenshots/bible.jpg" alt="Bible screen showing John 3 in Malayalam and English" loading="lazy">
-      <img class="shot" src="screenshots/lexicon.jpg" alt="Lexicon showing the Greek word agape" loading="lazy">
+  <section class="sec" id="install">
+    <p class="kicker">Installing</p>
+    <h2>If your computer asks a question</h2>
+    <div class="cols2">
+      <div>
+        <details>
+          <summary>Windows: “Windows protected your PC”</summary>
+          <div class="in"><ol>
+            <li>Open the downloaded <b>Deepam-Suite-Windows.exe</b>.</li>
+            <li>If a blue “Windows protected your PC” box appears, click <b>More info</b>, then <b>Run anyway</b>. It appears because the app is new and not from a big publisher.</li>
+            <li>Follow the installer. Deepam Suite gets a desktop shortcut.</li>
+          </ol></div>
+        </details>
+        <details>
+          <summary>First time in the app</summary>
+          <div class="in"><ol>
+            <li>Plug in the projector or TV, then in <b>Settings → Screens &amp; streaming</b> choose it as the projector screen.</li>
+            <li>Allow the microphone when asked; Live Beam needs it to follow the sermon.</li>
+            <li>Search the hymns in <b>Show → Songs</b>, press <b>VerseVIEW</b> to bring in your old songs, or import your song files.</li>
+          </ol></div>
+        </details>
+      </div>
+      <div>
+        <details>
+          <summary>Mac: “cannot be opened” or “damaged”</summary>
+          <div class="in"><ol>
+            <li>Open the .dmg and drag <b>Deepam Suite</b> into <b>Applications</b>.</li>
+            <li>The first time, <b>right-click</b> (or Control-click) the app in Applications and choose <b>Open</b>, then <b>Open</b> again.</li>
+            <li>On newer macOS, if it is still blocked: <b>System Settings → Privacy &amp; Security</b>, scroll down and click <b>Open Anyway</b>.</li>
+            <li>If macOS says the app is “damaged”, open Terminal and run:<br><code>xattr -cr "/Applications/Deepam Suite.app"</code></li>
+          </ol></div>
+        </details>
+        <details>
+          <summary>Is it slow on my Mac?</summary>
+          <div class="in"><p>You probably downloaded the version for the other chip. Open <b>Apple menu → About This Mac</b>. If it says <b>Chip: Apple M…</b>, download “Mac · Apple chip”; if it says <b>Processor: Intel</b>, download “Mac · Intel”. Deepam Suite also warns you inside the app if it is running the wrong one.</p></div>
+        </details>
+      </div>
     </div>
-    <ol>
-      <li>Type a reference (<i>John 3:16</i>, <i>യോഹന്നാൻ 3:16</i>, <i>Ps 23</i>) or a few words of the verse into the search box.</li>
-      <li>Or pick a book on the left and a chapter number at the top.</li>
-      <li>Click a verse to preview it, double-click (or press Enter) to show it. To show more than one verse together, click the first verse and <b>Shift-click</b> the last one (for example 16 and 17), then press Enter or the new <b>▶ Show</b> button. A short range such as <i>John 3:16-17</i> stays on one slide (up to 5 verses); longer passages are split over several slides. You can also type a range such as <i>Psalm 23:1-6</i>. On the projector a verse always shows <b>English and Malayalam together</b> — the other built-in Bible goes under the main text when no second version is chosen.</li>
-      <li>Tick <b>Show both</b> to read Malayalam and English together in the Bible reader.</li>
-      <li>Press <b>📑 Verse list</b> to add the chosen verse to a verse list for the sermon (see Show → 📑 Verse list).</li>
-      <li>Press <b>⤓ Import Bible</b> on the Bible page (or use <b>Settings → Bible versions</b>) to add another Bible version. Choose JSON, Zefania XML, OSIS XML, or a text/CSV/TSV table. Deepam detects whether it is Malayalam or English and adds it to both version lists.</li>
-      <li>In <b>Lexicon</b>, search a word like <i>agape</i>, <i>grace</i> or a Strong's number like <i>G26</i>, then press <b>Show on screen</b>.</li>
-    </ol>
-  </article>
+  </section>
 
-  <article class="guide" id="g-service">
-    <h3>🗓 Service: plan ahead</h3>
-    <p class="what">Plan the order of service during the week, then click through it on Sunday.</p>
-    <img class="shot" src="screenshots/service.jpg" alt="Service plan" loading="lazy">
-    <ol>
-      <li>Press <b>+ New service</b> and set the name and date.</li>
-      <li>Add songs, readings (type a reference and press Enter), slides, and announcements or section headings.</li>
-      <li>Reorder with the arrows. Press <b>▶</b> on an item to show it.</li>
-      <li>The same plan appears as the run sheet at the top of <b>Show</b>.</li>
-    </ol>
-  </article>
+  <section class="sec" id="guide">
+    <p class="kicker">Help, by screen</p>
+    <h2>How to use it</h2>
+    <p class="intro">Every screen has one job. Pick a screen below to see what it does and how to use it. Click any picture to see it full size.</p>
+    <div class="toc">
+      <a href="#g-show"><svg class="ic"><use href="#i-play"/></svg>Show</a>
+      <a href="#g-live"><svg class="ic"><use href="#i-beam"/></svg>Live Beam</a>
+      <a href="#g-songs"><svg class="ic"><use href="#i-music"/></svg>Songs</a>
+      <a href="#g-slides"><svg class="ic"><use href="#i-slides"/></svg>Slides</a>
+      <a href="#g-design"><svg class="ic"><use href="#i-palette"/></svg>Design</a>
+      <a href="#g-bible"><svg class="ic"><use href="#i-book"/></svg>Bible &amp; Lexicon</a>
+      <a href="#g-service"><svg class="ic"><use href="#i-calendar"/></svg>Service</a>
+      <a href="#g-notes"><svg class="ic"><use href="#i-users"/></svg>Notes</a>
+      <a href="#g-phone"><svg class="ic"><use href="#i-monitor"/></svg>Phone remote</a>
+      <a href="#g-search"><svg class="ic"><use href="#i-search"/></svg>Quick search</a>
+      <a href="#g-settings"><svg class="ic"><use href="#i-sliders"/></svg>Settings</a>
+    </div>
 
-  <article class="guide" id="g-notes">
-    <h3>👥 Notes: sermon notes on everyone's phone</h3>
-    <p class="what">Members can follow the sermon on their own phones: the outline, the verses as they are read, and a summary afterwards.</p>
-    <img class="shot" src="screenshots/notes.jpg" alt="Congregation notes screen with a QR code" loading="lazy">
-    <ol>
-      <li>Press <b>Show QR code on the projector</b>. Members scan it with their phone camera (they need to be on the church Wi-Fi).</li>
-      <li>Fill in the sermon title and an outline; members see it at the top.</li>
-      <li>Verses you show appear on their phones as you go. Use <b>Quick excerpt</b> to send a key line without putting it on the projector.</li>
-      <li>After the sermon, press <b>Draft summary from transcript</b>, check it, then <b>Publish to phones</b>. Members can keep or download their notes.</li>
-    </ol>
-  </article>
+    <details class="g" id="g-show" open>
+      <summary><span class="gi"><svg class="ic"><use href="#i-play"/></svg></span><span class="gt">Show — running the service<small>Pick from the library · plan on the run sheet · click a line to go live</small></span></summary>
+      <div class="g-body">
+        <p class="what">This is the screen to use during the service. Everything you show on the projector goes through here.</p>
+        <div class="pics two">
+          <img class="shot" src="screenshots/show.jpg" alt="Show screen with a song open as cue lines" loading="lazy">
+          <img class="shot" src="screenshots/output.jpg" alt="What the congregation sees on the projector" loading="lazy">
+        </div>
+        <ol>
+          <li><b>Library (left):</b> pick a source from the narrow bar (Songs, Online, Bible, Verse list, Media, Audio, Overlays, Timers, Looks, Beam), then click a song, verse or picture to open it.</li>
+          <li><b>Run sheet (top):</b> your order of service. Press <b>New service</b>, then the <b>+</b> next to anything in the library to add it. Drag cards to reorder them. First time? The welcome screen can load a <b>sample service</b> for you.</li>
+          <li><b>Cue lines (middle):</b> the open item split into slides. Click a line to put it on the projector, or right-click to preview it.</li>
+          <li><b>Preview and Live (right):</b> the top screen is what is next, the bottom is what the congregation sees now. Use <b>Go live</b>, <b>Prev</b>, <b>Next</b>, <b>Black</b> and <b>Logo</b>. The counter shows “3 / 12” so you always know where you are.</li>
+          <li>Press <b>Projector</b> to open the full-screen output on the second screen, and <b>Stage</b> for the worship team's monitor.</li>
+          <li><b>Verse list:</b> make a named list of the verses for the sermon (type a reference in English or Malayalam and press Enter). Click a verse to show it; <b>Prev</b> and <b>Next</b> then move through the list. In Simple mode the <b>Verses</b> button opens the list to pick any verse.</li>
+          <li><b>Annotate</b> (or key <kbd>A</kbd>): draw on the Live screen with a pen, highlighter or text note, or erase a mark. The marks go to the projector with the verse and clear when the next slide goes live.</li>
+        </ol>
+        <p class="tip">Keys: <kbd>→</kbd> / <kbd>Space</kbd> next, <kbd>←</kbd> previous, <kbd>B</kbd> black, <kbd>L</kbd> logo, <kbd>A</kbd> annotate, <kbd>Esc</kbd> clear the words, <kbd>Shift</kbd>+<kbd>Esc</kbd> clear everything (Undo brings it back), <kbd>F1</kbd>–<kbd>F4</kbd> clear background, words, overlays or audio. The same hints sit under the live buttons.</p>
+      </div>
+    </details>
 
-  <article class="guide" id="g-phone">
-    <h3>📱 Phone remote</h3>
-    <p class="what">Control the slides from your phone, from anywhere in the hall.</p>
-    <div class="pics phone-pic"><img class="shot" src="screenshots/phone.jpg" alt="Phone remote in the Lumen look, showing John 3:16-17 in English with the transport buttons and the showing-now list" loading="lazy"></div>
-    <ol>
-      <li>The remote's address and PIN are shown at the bottom right of the app (<b>Remote: http://…/remote · PIN</b>), and under <b>Settings</b>.</li>
-      <li>On a phone connected to the same Wi-Fi, open that address and type the PIN.</li>
-      <li>Scripture is shown in <b>English</b> on the phone so the operator can read it easily. When you tap Show, the projector shows <b>Malayalam and English together</b>, as always.</li>
-      <li>Use <b>Prev</b> and <b>Next</b>, <b>Black</b>, <b>Clear</b> and <b>Logo</b>, and tap a detected scripture to show it.</li>
-      <li>The tabs at the bottom let you follow the <b>set list</b> (tap an item to show it), add and edit songs, find Bible verses, and turn overlays on and off.</li>
-      <li>To show more than one verse together (for example John 3:16-17), search for the chapter or verse in the <b>Bible</b> tab. The chapter opens with every verse written out. Tap the verses you want, then press <b>Show</b>.</li>
-    </ol>
-  </article>
+    <details class="g" id="g-live">
+      <summary><span class="gi"><svg class="ic"><use href="#i-beam"/></svg></span><span class="gt">Live Beam — verses that follow the sermon<small>Hear the reference, show the verse with one click</small></span></summary>
+      <div class="g-body">
+        <p class="what">Deepam listens to the preacher and finds every Bible reference they say, in Malayalam or English, ready to show with one click.</p>
+        <img class="shot" src="screenshots/live.jpg" alt="Live Beam with a transcript and detected scriptures" loading="lazy">
+        <ol>
+          <li>Choose the microphone and the language (Malayalam or English), then press <b>Start listening</b>. The first time, allow the microphone.</li>
+          <li>What the preacher says appears under <b>Transcript</b>. References like “John chapter 3 verse 16” or “സങ്കീർത്തനം 23” are highlighted.</li>
+          <li>Each verse found appears under <b>Detected scriptures</b>. Press <b>Go live</b> to show it, or <b>Preview</b> to check it first.</li>
+          <li>Tick <b>Auto-show confident references</b> if you want clear references to go on screen by themselves.</li>
+          <li>To show a sentence the preacher said as a quote, select the words in the transcript and press <b>Show selection as quote</b>.</li>
+        </ol>
+        <p class="tip"><b>For the fastest verses</b>, add a free Groq key in <b>Settings → Speech &amp; AI</b>; an OpenAI, Gemini, Mistral or OpenRouter key works too. Live Beam then shows <b>Listening · Cloud</b> and how many milliseconds each phrase took.</p>
+        <p class="tip"><b>Church speaker and weak Wi-Fi:</b> let the laptop microphone hear the speaker from the front; quiet phrases are lifted to a normal level and low hum is cut automatically. On weak Wi-Fi, Live Beam sends fewer, longer phrases when the cloud is slow and falls back to the computer if the connection drops.</p>
+        <p class="tip">No microphone? Type or paste what is being said into the box at the bottom and press Enter; it works the same way. Without a key, the speech recognition runs on the computer, so it works without internet.</p>
+      </div>
+    </details>
 
-  <article class="guide" id="g-search">
-    <h3>⌨ Quick search and shortcuts <span class="pill" style="vertical-align:middle">New in 7.0</span></h3>
-    <p class="what">Jump to anything without leaving the keyboard.</p>
-    <img class="shot" src="screenshots/palette.jpg" alt="Quick search finding a Malayalam song from Manglish" loading="lazy">
-    <ol>
-      <li>Press <kbd>Ctrl</kbd>+<kbd>K</kbd> (Windows) or <kbd>⌘</kbd>+<kbd>K</kbd> (Mac) anywhere.</li>
-      <li>Type a song name, a Bible reference, a screen (“settings”) or an action (“black screen”).</li>
-      <li>Press <kbd>Enter</kbd> to open it, or <kbd>Shift</kbd>+<kbd>Enter</kbd> to put it straight on the projector.</li>
-      <li>Press <kbd>?</kbd> to see every keyboard shortcut.</li>
-    </ol>
-  </article>
+    <details class="g" id="g-songs">
+      <summary><span class="gi"><svg class="ic"><use href="#i-music"/></svg></span><span class="gt">Songs — your song library<small>Search, edit and import songs in Malayalam and English</small></span></summary>
+      <div class="g-body">
+        <p class="what">Add, edit and import songs in Malayalam and English.</p>
+        <img class="shot" src="screenshots/songs.jpg" alt="Songs screen editing a Malayalam song" loading="lazy">
+        <ol>
+          <li>Search at the top left in Malayalam, English or Manglish (for example <i>idayan</i> finds “ഇടയൻ”).</li>
+          <li>Press <b>New song</b>, type a title, and paste the lyrics. Separate parts with a blank line and label them <i>Verse 1</i>, <i>Chorus</i>, <i>Bridge</i>. Tick <b>Manglish typing</b> to type Malayalam with an English keyboard.</li>
+          <li>Set the <b>Order</b> (for example <code>v1 c v2 c</code>) and how many lines go on each slide; the large thumbnails at the bottom show the result. For a Malayalam song with an English translation, both languages are split evenly across the slides automatically; leave <b>Slides</b> on Automatic unless you want a fixed number of lines.</li>
+          <li><b>AI translate</b> adds an English (or Malayalam) line under each line. <b>AI Manglish</b> writes each Malayalam line in English letters under it as second lyrics. Both use the AI service from Settings → Speech &amp; AI. Check the lines, then press Save.</li>
+          <li>Tamil songs that were stored in the old <b>Bamini</b> font now import as readable Unicode Tamil; songs already in your library are fixed when the app starts.</li>
+          <li><b>Imported…</b> lists the imported song databases in your library (VerseVIEW, other song programs, online searches) with how many songs came from each. Press <b>Remove</b> to remove one. Your own songs and the built-in hymns stay.</li>
+          <li>Press <b>Save</b>, then <b>Present</b> to open it in Show. In Show, <b>Lines</b> lists the slides with big lyric text, and <b>Pictures</b> shows large pictures of each slide. Click one to show it, or double-click to show it straight away.</li>
+          <li><b>Import</b> or <b>Folder</b> brings in song files from other programs, in bulk; <b>Export</b> backs them up.</li>
+          <li><b>VerseVIEW</b> finds VerseVIEW on the computer and brings in all its songs, with the second language as a translation. If VerseVIEW is on another computer, copy its <i>song › default.db</i> file (or export the songs as .xml) and choose that.</li>
+          <li><b>Add many</b>: paste a list of song names, one per line, and each one is found and added for you. Songs it could not find are listed at the end.</li>
+          <li>About 29,000 classic hymns are built in: they appear under <b>Hymn library</b> below your own songs as you search. Click one to present it, or press <b>Add to my songs</b> to keep and edit it.</li>
+        </ol>
+        <p class="tip">Can't find a song? In Show, open <b>Online</b> in the library and search the internet for its lyrics, including Malayalam songs. Credits, ads and comments are left out automatically; if anything else slips in, press <b>Tidy with AI</b> before saving. Deleted one by mistake? Press <b>Undo</b> on the message that appears.</p>
+      </div>
+    </details>
 
-  <article class="guide" id="g-settings">
-    <h3>⚙ Settings</h3>
-    <p class="what">Screens, livestream, speech, AI, backups and how the app itself looks.</p>
-    <img class="shot" src="screenshots/settings.jpg" alt="Settings screen" loading="lazy">
-    <ol>
-      <li><b>Screens &amp; outputs:</b> choose which screen is the projector and which is the stage display.</li>
-      <li><b>Bible versions:</b> choose the primary and second Bible, import another version, or remove an imported one (also with <b>🗑 Remove imported</b> on the Bible page). The built-in Malayalam (1910) and English (KJV) Bibles always stay. <b>Default lines per slide</b> sets how many lines a song slide takes.</li>
-      <li><b>Live streaming:</b> copy the addresses into OBS (or vMix, Wirecast) as a browser source for full-screen words, a see-through lower third, or a stage view.</li>
-      <li><b>Appearance of this app:</b> 11 themes (Lumen is the default: a clean, Mac-style redesign of the whole window with a system font, graphite surfaces, system blue and rounded controls; Stillwater, Sanctuary, Daylight, Kasavu and the rest are also there, each with its own layout and design, or “Colours only”), the menu layout, accent colour, wallpaper and the size of everything. Glass brings back the look of versions 6–10.</li>
-      <li>On an older or slower computer, tick <b>Smooth mode for slower computers</b>. The projector is not affected.</li>
-      <li><b>Simple mode &amp; readable text:</b> turn on <b>Simple mode</b> for large Previous / Next buttons and fewer controls. It also has quick buttons for <b>📖 Bible</b> (find a verse and show it), <b>◧ Overlays</b> (overlays and live captions), Black, Logo, Clear words, Clear all and Alert. Press <i>Exit simple mode</i> in the corner to return. Turn on <b>Never shrink slide text below a set size</b> and pick the smallest size, so long lines wrap instead of getting small.</li>
-      <li><b>Sync with another computer:</b> choose a shared folder both computers can open. Songs, slides and service plans merge both ways, the newest edit wins, and deletes reach the other computer too. Use the toggle to turn sync off.</li>
-      <li><b>About</b> has the version history, <b>Check for a new version</b>, and backup and restore.</li>
-    </ol>
-    <p class="tip">Is the app slow on a Mac? Make sure you downloaded the right version for your chip. Deepam Suite now warns you if it's running the wrong one.</p>
-  </article>
+    <details class="g" id="g-slides">
+      <summary><span class="gi"><svg class="ic"><use href="#i-slides"/></svg></span><span class="gt">Slides — sermon slides and announcements<small>Paste notes, make slides, present</small></span></summary>
+      <div class="g-body">
+        <p class="what">Make slides for sermons, announcements and events.</p>
+        <img class="shot" src="screenshots/slides.jpg" alt="Slides screen with a sermon presentation" loading="lazy">
+        <ol>
+          <li>Press <b>New presentation</b>, or <b>From a template</b> for ready-made welcome, offering, communion, Christmas and Easter sets.</li>
+          <li>Paste the sermon notes into the big box and press <b>Generate slides</b>: headings become title slides, lists become bullet slides, and Bible references become verse slides automatically.</li>
+          <li>Or add slides one by one with <b>+ Title</b>, <b>+ Points</b>, <b>+ Verse</b>, <b>+ Quote</b>, <b>+ Text</b> and <b>+ Image</b>. Click a slide to edit it underneath.</li>
+          <li>Choose a look for the whole presentation at the top, then press <b>Present</b>.</li>
+        </ol>
+        <p class="tip">With an AI key added in Settings, <b>Generate with AI</b> can turn rough notes into neat slides.</p>
+      </div>
+    </details>
 
-  <h2 id="history">Version history</h2>
-  <p class="intro">Every update since the first version. The download buttons at the top always give you the newest one. From version 16, a <b>big</b> update gets a new whole number (17, 18 …) and a <b>small</b> update adds a point (16.1, 16.2, 16.3 …), so the number tells you how large the change was.</p>
-  <div class="hist" id="hist"><p class="intro">Loading…</p></div>
+    <details class="g" id="g-design">
+      <summary><span class="gi"><svg class="ic"><use href="#i-palette"/></svg></span><span class="gt">Design — how the screen looks<small>Templates, backgrounds, fonts, colours and overlays</small></span></summary>
+      <div class="g-body">
+        <p class="what">Choose and change the look of the words on the projector: backgrounds, fonts, colours and overlays.</p>
+        <div class="pics two">
+          <img class="shot" src="screenshots/templates.jpg" alt="Design templates" loading="lazy">
+          <img class="shot" src="screenshots/design.jpg" alt="Look designer" loading="lazy">
+        </div>
+        <ol>
+          <li>Open <b>Templates</b> and click a look (<b>Motion</b>, Worship, Scripture, Seasons, Kerala and more), or open <b>Overlays</b> for name tags, announcements, giving QR codes and clocks. The <b>Motion</b> looks (Aurora Worship, Golden Rays, Bokeh Praise, Starlight Dust, Ocean Waves Live, Light Sweep, Sunrise Glory, Pentecost Flames) use moving light effects made for a big screen.</li>
+          <li>In <b>Designer</b>, drag the dashed box to move the words and its corners to resize it. Drag overlays anywhere on the screen.</li>
+          <li>On the right, change the background (colour, gradient, picture or video), <b>motion graphics</b> (Drift, Aurora, Turning light rays, Bokeh lights, Floating dust, Slow waves, Light sweep, with speed, strength and light colour), fonts for English and Malayalam, sizes and colours.</li>
+          <li>Set the words exactly: <b>Primary lyrics / verses</b> has the largest and smallest size; <b>Secondary lyrics &amp; second language</b> sets the size, colour, weight, italic, opacity and space above the second language for song translations, Manglish and the second Bible version. <b>Bible passages</b> adds a reference badge style. Projected verses show English and Malayalam together with both references.</li>
+          <li><b>Transition:</b> in <b>Show → Looks</b> or <b>Settings → Screens &amp; streaming</b> choose Fade, Slide, Zoom or Cut, then set how long it takes.</li>
+          <li>Use <b>Preview with</b> to check it with a song, a verse or Malayalam text.</li>
+          <li>Choose what it's for under <b>Look for</b> (everything, songs or Bible), then press <b>Apply look</b>. <b>Save to my looks</b> keeps it for later.</li>
+        </ol>
+      </div>
+    </details>
+
+    <details class="g" id="g-bible">
+      <summary><span class="gi"><svg class="ic"><use href="#i-book"/></svg></span><span class="gt">Bible and Lexicon<small>Malayalam 1910 and English KJV, side by side</small></span></summary>
+      <div class="g-body">
+        <p class="what">Look up any verse in the Malayalam (1910) and English (KJV) Bible, import any other Bible version, and find what Greek and Hebrew words mean.</p>
+        <div class="pics two">
+          <img class="shot" src="screenshots/bible.jpg" alt="Bible screen showing John 3 in Malayalam and English" loading="lazy">
+          <img class="shot" src="screenshots/lexicon.jpg" alt="Lexicon showing the Greek word agape" loading="lazy">
+        </div>
+        <ol>
+          <li>Type a reference (<i>John 3:16</i>, <i>യോഹന്നാൻ 3:16</i>, <i>Ps 23</i>) or a few words of the verse into the search box.</li>
+          <li>Or pick a book on the left and a chapter number at the top.</li>
+          <li>Click a verse to preview it, double-click (or press Enter) to show it. To show more than one verse together, click the first verse and <b>Shift-click</b> the last one (for example 16 and 17), then press Enter or <b>Show</b>. A short range such as <i>John 3:16-17</i> stays on one slide (up to 5 verses); longer passages are split over several slides. On the projector a verse always shows <b>English and Malayalam together</b>.</li>
+          <li>Tick <b>Show both</b> to read Malayalam and English together in the Bible reader.</li>
+          <li>Press <b>Verse list</b> to add the chosen verse to a verse list for the sermon (see Show → Verse list).</li>
+          <li>Press <b>Import Bible</b> on the Bible page (or use <b>Settings → Bible &amp; songs</b>) to add another Bible version: JSON, Zefania XML, OSIS XML, or a text/CSV/TSV table.</li>
+          <li>In <b>Lexicon</b>, search a word like <i>agape</i>, <i>grace</i> or a Strong's number like <i>G26</i>, then press <b>Show on screen</b>.</li>
+        </ol>
+      </div>
+    </details>
+
+    <details class="g" id="g-service">
+      <summary><span class="gi"><svg class="ic"><use href="#i-calendar"/></svg></span><span class="gt">Service — plan ahead<small>Order of service for Sunday, and any other day</small></span></summary>
+      <div class="g-body">
+        <p class="what">Plan the order of service during the week, then click through it on Sunday.</p>
+        <img class="shot" src="screenshots/service.jpg" alt="Service plan" loading="lazy">
+        <ol>
+          <li>Press <b>New service</b> and set the name and date.</li>
+          <li>Add songs, readings (type a reference and press Enter), slides, and announcements or section headings.</li>
+          <li>Reorder with the arrows. Press <b>Show</b> on an item to show it.</li>
+          <li>The same plan appears as the run sheet at the top of <b>Show</b>, and on the phone remote's <b>Set list</b> tab.</li>
+        </ol>
+      </div>
+    </details>
+
+    <details class="g" id="g-notes">
+      <summary><span class="gi"><svg class="ic"><use href="#i-users"/></svg></span><span class="gt">Notes — sermon notes on everyone's phone<small>A QR code, live verses and a summary</small></span></summary>
+      <div class="g-body">
+        <p class="what">Members can follow the sermon on their own phones: the outline, the verses as they are read, and a summary afterwards.</p>
+        <img class="shot" src="screenshots/notes.jpg" alt="Congregation notes screen with a QR code" loading="lazy">
+        <ol>
+          <li>Press <b>Show QR code on the projector</b>. Members scan it with their phone camera (they need to be on the church Wi-Fi).</li>
+          <li>Fill in the sermon title and an outline; members see it at the top.</li>
+          <li>Verses you show appear on their phones as you go. Use <b>Quick excerpt</b> to send a key line without putting it on the projector.</li>
+          <li>After the sermon, press <b>Draft summary from transcript</b>, check it, then <b>Publish to phones</b>. Members can keep or download their notes.</li>
+        </ol>
+      </div>
+    </details>
+
+    <details class="g" id="g-phone">
+      <summary><span class="gi"><svg class="ic"><use href="#i-monitor"/></svg></span><span class="gt">Phone remote<small>Control the slides from anywhere in the hall</small></span></summary>
+      <div class="g-body">
+        <p class="what">Control the slides from your phone, from anywhere in the hall.</p>
+        <div class="pics phone-pic"><img class="shot" src="screenshots/phone.jpg" alt="Phone remote in the Deepam look, showing John 3:16-17 in English with the transport buttons and the showing-now list" loading="lazy"></div>
+        <ol>
+          <li>The remote's address and PIN are shown at the bottom right of the app (<b>Remote: http://…/remote · PIN</b>), and under <b>Settings → Church &amp; remote</b>.</li>
+          <li>On a phone connected to the same Wi-Fi, open that address and type the PIN.</li>
+          <li>Scripture is shown in <b>English</b> on the phone so the operator can read it easily. When you tap Show, the projector shows <b>Malayalam and English together</b>, as always.</li>
+          <li>Use <b>Prev</b> and <b>Next</b>, <b>Black</b>, <b>Clear</b> and <b>Logo</b>, and tap a detected scripture to show it.</li>
+          <li>The tabs at the bottom let you follow the <b>set list</b> (tap an item to show it), add and edit songs, find Bible verses, and turn overlays on and off.</li>
+          <li>To show more than one verse together (for example John 3:16-17), search the chapter or verse in the <b>Bible</b> tab. The chapter opens with every verse written out. Tap the verses you want, then press <b>Show</b>.</li>
+        </ol>
+      </div>
+    </details>
+
+    <details class="g" id="g-search">
+      <summary><span class="gi"><svg class="ic"><use href="#i-search"/></svg></span><span class="gt">Quick search and shortcuts<small>Jump to anything without leaving the keyboard</small></span></summary>
+      <div class="g-body">
+        <p class="what">Jump to anything without leaving the keyboard. Recently shown songs and readings sit at the top, so you can go back in one click.</p>
+        <img class="shot" src="screenshots/palette.jpg" alt="Quick search finding a Malayalam song from Manglish" loading="lazy">
+        <ol>
+          <li>Press <kbd>Ctrl</kbd>+<kbd>K</kbd> (Windows) or <kbd>⌘</kbd>+<kbd>K</kbd> (Mac) anywhere.</li>
+          <li>Type a song name, a Bible reference, a screen (“settings”) or an action (“black screen”).</li>
+          <li>Press <kbd>Enter</kbd> to open it, or <kbd>Shift</kbd>+<kbd>Enter</kbd> to put it straight on the projector.</li>
+          <li>Press <kbd>?</kbd> to see every keyboard shortcut.</li>
+        </ol>
+      </div>
+    </details>
+
+    <details class="g" id="g-settings">
+      <summary><span class="gi"><svg class="ic"><use href="#i-sliders"/></svg></span><span class="gt">Settings — one topic at a time<small>Look, screens, speech, Bible, church, data</small></span></summary>
+      <div class="g-body">
+        <p class="what">Settings is split into six short pages, so you never scroll through a wall of switches: Look &amp; feel, Screens &amp; streaming, Speech &amp; AI, Bible &amp; songs, Church &amp; remote, Data &amp; about.</p>
+        <img class="shot" src="screenshots/settings.jpg" alt="Settings screen in the Deepam look" loading="lazy">
+        <ol>
+          <li><b>Look &amp; feel:</b> the Deepam look is the default — warm ink and lamp amber, one icon family, a compact layout. Lumen, Stillwater, Daylight and the older looks are still there under “More looks”. Pick an accent colour, spacing (Compact or Comfortable), size, panel width and side, or turn on <b>Simple mode</b> and <b>readable text</b>.</li>
+          <li><b>Screens &amp; streaming:</b> choose which screen is the projector and which is the stage display; copy the OBS browser-source addresses; set the transition between slides.</li>
+          <li><b>Speech &amp; AI:</b> microphone language, speech model, live captions, the free cloud engine, and optional AI keys for slides, translations and sermon summaries.</li>
+          <li><b>Bible &amp; songs:</b> primary and second Bible, import another version, detection switches, song credit footer, CCLI number and lines per slide.</li>
+          <li><b>Church &amp; remote:</b> church name and logo, the phone remote's QR code and PIN, and sync with another computer through a shared folder.</li>
+          <li><b>Data &amp; about:</b> projector look quick changes, interface language, backup and restore, version history and update checks. On an older or slower computer, tick <b>Smooth mode for slower computers</b> in Look &amp; feel — the projector is not affected.</li>
+        </ol>
+        <p class="tip">Short on time before the service? Turn on <b>Simple mode</b>: large Previous / Next buttons, the run sheet, big Bible, Overlays, Black, Logo, Clear words, Clear all, Alert, Verses and Annotate. Press <i>Exit simple mode</i> in the corner to return.</p>
+      </div>
+    </details>
+  </section>
+
+  <section class="sec faq" id="faq">
+    <p class="kicker">Common questions</p>
+    <h2>Before you ask</h2>
+    <details>
+      <summary>Is it really free?</summary>
+      <div class="in"><p>Yes. Deepam Suite is free to download and use by churches and individuals. It is made by Amiel Sam and is not sold. It is not open source, and it may not be re-branded or redistributed without permission. AI and cloud speech keys are optional and free plans exist.</p></div>
+    </details>
+    <details>
+      <summary>Does it need the internet?</summary>
+      <div class="in"><p>No. Speech recognition (Whisper), the Malayalam and English Bibles, the hymns and the templates are built in, so verses and songs work with no connection. The internet is only used for optional things: AI slides and summaries, the cloud speech engine, online lyrics search and update checks.</p></div>
+    </details>
+    <details>
+      <summary>Why is the download about 800 MB?</summary>
+      <div class="in"><p>The speech recognition models are inside the installer so that Live Beam works in a church hall with no internet. A smaller download would mean downloading the models the first time you go live — which is the worst possible moment.</p></div>
+    </details>
+    <details>
+      <summary>Will it run on an older laptop?</summary>
+      <div class="in"><p>It runs on Windows 10/11 and macOS 12 or newer. With no graphics card it uses the processor; turn on <b>Smooth mode for slower computers</b> in Settings → Look &amp; feel, which stops previews moving and frees the computer for the projector.</p></div>
+    </details>
+    <details>
+      <summary>Can I bring my VerseVIEW songs?</summary>
+      <div class="in"><p>Yes. In <b>Songs</b>, press <b>VerseVIEW</b> and Deepam finds the song library on this computer and imports every song, keeping the second language as translation. You can also import files from EasyWorship, ProPresenter, OpenLP, OpenSong and others.</p></div>
+    </details>
+  </section>
+
+  <section class="sec" id="history">
+    <p class="kicker">Updates</p>
+    <h2>Version history</h2>
+    <p class="intro">Every update since the first version. The download buttons at the top always give you the newest one. A <b>big</b> update gets a new whole number (20 → 21) and a <b>small</b> update adds a point (21.1, 21.2 …), so the number tells you how large the change was.</p>
+    <div class="hist" id="hist"><p class="intro">Loading…</p></div>
+  </section>
 
   <footer>
-    <div>Made by <b>Amiel Sam</b> · Free to download and use</div>
+    <div class="fbrand"><img src="icon.png" alt="">Deepam Suite <span class="ml" style="color:var(--amber2)">ദീപം</span> · Made by Amiel Sam · Free to download and use</div>
     <div class="legal">
       © 2026 Amiel Sam. All rights reserved. Deepam Suite™ and the Deepam lamp logo are trademarks of Amiel Sam.
       The app may be used free of charge by churches and individuals; it may not be sold, re-branded or redistributed without permission.<br>
@@ -450,7 +639,7 @@
     const r = gl && gl.getParameter(gl.getExtension('WEBGL_debug_renderer_info')?.UNMASKED_RENDERER_WEBGL ?? 0);
     if (pick === 'arm' && /Intel|AMD|Radeon/i.test(String(r))) pick = 'intel';
   } catch {}
-  if (pick) { const b = document.getElementById(pick); b.classList.add('main'); b.querySelector('.rec').textContent = 'Recommended for this computer'; b.parentElement.prepend(b); }
+  if (pick) { const b = document.getElementById(pick); b.classList.add('main'); b.querySelector('.rec').textContent = 'Recommended for you'; b.parentElement.prepend(b); }
 
   const url = location.href.split('#')[0];
   const copy = document.getElementById('copy');
@@ -469,6 +658,16 @@
       if (el) el.textContent = `${Math.round(a.size / 1048576)} MB`;
     }
   }).catch(() => {});
+
+  // help: one open at a time keeps the page short; a link or hash can open a specific screen
+  const openTarget = (el) => { if (el && el.tagName === 'DETAILS') el.open = true; };
+  document.addEventListener('click', (e) => {
+    const a = e.target.closest('a[href^="#g-"]');
+    if (a) openTarget(document.getElementById(a.getAttribute('href').slice(1)));
+  });
+  const fromHash = () => { if (/^#g-/.test(location.hash)) openTarget(document.getElementById(location.hash.slice(1))); };
+  window.addEventListener('hashchange', fromHash);
+  fromHash();
 })();
 </script>
 <div id="lb"><img alt=""></div>
@@ -482,26 +681,30 @@
 })();
 </script>
 <script type="module">
-// version history: the same list the app shows under Settings → About → Version history
-import { CHANGELOG } from './changelog.js';
+// version history: the same list the app shows under Settings → Data & about → Version history
 const DL = 'https://github.com/Sway707/deepam-suite-downloads/releases/download/';
 const FILES = [['Windows', 'Deepam-Suite-Windows.exe'], ['Mac · Apple chip', 'Deepam-Suite-Mac-Apple-Silicon.dmg'], ['Mac · Intel', 'Deepam-Suite-Mac-Intel.dmg']];
 const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
-document.getElementById('hist').innerHTML = CHANGELOG.map((c, i) => {
-  const d = new Date(c.date).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
-  const links = c.tag
-    ? FILES.map(([n, f]) => `<a href="${DL}${c.tag}/${f}">${n}</a>`).join('')
-    : `<span>Not released on its own${c.includedIn ? ` — included in version ${esc(c.includedIn)}` : '; included in a later version'}.</span>`;
-  const minor = c.kind === 'minor';
-  return `<div class="rel${i === 0 ? ' latest' : ' old'}${minor ? ' minor' : ''}">
-    <div class="v"><b>${minor ? 'Update' : 'Version'} ${esc(c.version)}</b>${i === 0 ? '<span class="pill">Latest</span>' : minor ? '<span class="pill soft">Small update</span>' : ''}<span class="d">${d}</span></div>
-    <div class="t">${esc(c.title)}</div>
-    <ul>${c.notes.map((n) => `<li>${esc(n)}</li>`).join('')}</ul>
-    ${i === 0 ? '' : '<button class="more">Show changes</button>'}
-    <div class="links">${links}</div>
-  </div>`;
-}).join('');
-document.querySelectorAll('.rel .more').forEach((b) => (b.onclick = () => { const r = b.parentElement; r.classList.toggle('open'); b.textContent = r.classList.contains('open') ? 'Hide changes' : 'Show changes'; }));
+try {
+  const { CHANGELOG } = await import('./changelog.js');
+  document.getElementById('hist').innerHTML = CHANGELOG.map((c, i) => {
+    const d = new Date(c.date + 'T12:00:00').toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
+    const links = c.tag
+      ? FILES.map(([n, f]) => `<a href="${DL}${c.tag}/${f}">${n}</a>`).join('')
+      : `<span>Not released on its own${c.includedIn ? ` — included in version ${esc(c.includedIn)}` : '; included in a later version'}.</span>`;
+    const minor = c.kind === 'minor';
+    return `<div class="rel${i === 0 ? ' latest' : ' old'}${minor ? ' minor' : ''}">
+      <div class="v"><b>${minor ? 'Update' : 'Version'} ${esc(c.version)}</b>${i === 0 ? '<span class="pill">Latest</span>' : minor ? '<span class="pill soft">Small update</span>' : ''}<span class="d">${d}</span></div>
+      <div class="t">${esc(c.title)}</div>
+      <ul>${c.notes.map((n) => `<li>${esc(n)}</li>`).join('')}</ul>
+      ${i === 0 ? '' : '<button class="more">Show changes</button>'}
+      <div class="links">${links}</div>
+    </div>`;
+  }).join('');
+  document.querySelectorAll('.rel .more').forEach((b) => (b.onclick = () => { const r = b.parentElement; r.classList.toggle('open'); b.textContent = r.classList.contains('open') ? 'Hide changes' : 'Show changes'; }));
+} catch {
+  document.getElementById('hist').innerHTML = '<p class="intro">The version list is on the <a href="https://github.com/Sway707/deepam-suite-downloads/releases">downloads page</a>.</p>';
+}
 </script>
 </body>
 </html>

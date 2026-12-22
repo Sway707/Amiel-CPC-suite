@@ -1,5 +1,6 @@
 // Lexicon: Strong's Greek & Hebrew dictionary. Search by English word, transliteration or Strong's number.
 import { debounce } from './util.js';
+import { ico } from '../icons.js';
 
 export const id = 'lexicon';
 export const icon = 'α';
@@ -8,6 +9,7 @@ let ctx, h, t, offs = [];
 
 export function mount(el, c) {
   ctx = c; h = c.h; t = c.t;
+  const I = (name) => h('span', { class: 'ic', 'aria-hidden': 'true', html: ico(name) });
   const q = h('input', { type: 'search', placeholder: 'love · agape · G26 · shalom · H7965 · grace' });
   const res = h('div', { class: 'list scroll' });
   const detail = h('div', { class: 'scroll pad' });
@@ -27,14 +29,14 @@ export function mount(el, c) {
   function showEntry(e) {
     ctx.setPreview(item(e), null);
     detail.innerHTML = '';
-    const deriv = (e.r || '').replace(/([GH]\d+)/g, '<a data-id="$1" style="color:#4c8dff;cursor:pointer">$1</a>');
+    const deriv = (e.r || '').replace(/([GH]\d+)/g, '<a data-id="$1" style="color:var(--accent-soft);cursor:pointer">$1</a>');
     detail.append(h('div', { class: 'card lex-entry' },
       h('div', { class: 'row' }, h('span', { class: 'lemma' }, e.l), h('span', { class: 'badge' }, e.lang === 'greek' ? 'Greek' : 'Hebrew'), h('span', { class: 'badge' }, e.id)),
-      h('div', { style: { fontSize: '18px', color: '#ffcf6b', margin: '6px 0' } }, e.t, e.p ? h('span', { class: 'muted' }, `  ·  ${e.p}`) : null),
+      h('div', { style: { fontSize: '18px', color: 'var(--accent-soft)', margin: '6px 0' } }, e.t, e.p ? h('span', { class: 'muted' }, `  ·  ${e.p}`) : null),
       h('h3', {}, 'Definition'), h('div', {}, e.d),
       e.k ? [h('h3', {}, 'KJV translates it as'), h('div', {}, e.k)] : null,
       e.r ? [h('h3', {}, 'Derivation'), h('div', { html: deriv, onclick: (ev) => { const id2 = ev.target.dataset?.id; if (id2) { const x = ctx.lexicon.get(id2); if (x) showEntry(x); } } })] : null,
-      h('div', { class: 'row', style: { marginTop: '14px' } }, h('button', { class: 'primary', onclick: () => ctx.goLive(item(e), null) }, '▶ Show on screen'))));
+      h('div', { class: 'row', style: { marginTop: '14px' } }, h('button', { class: 'primary', onclick: () => ctx.goLive(item(e), null) }, I('play'), 'Show on screen'))));
   }
   q.addEventListener('input', run);
   offs = [ctx.on('lexicon', run)];

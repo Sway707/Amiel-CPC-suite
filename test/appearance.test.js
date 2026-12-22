@@ -4,7 +4,7 @@ import { THEMES, LAYOUTS, uiOf, themePatch, colorsPatch, UI_DEFAULTS } from '../
 
 test('settings from before version 11 get the new look but keep size and side choices', () => {
   const ui = uiOf({ ui: { accent: '#5aa9ff', glass: true, wallpaper: 'ocean', zoom: 1.15, rail: 'right', monitorsSide: 'left' } });
-  assert.equal(ui.theme, 'lumen');
+  assert.equal(ui.theme, 'deepam');
   assert.equal(ui.layout, 'guided');
   assert.equal(ui.glass, false);
   assert.equal(ui.zoom, 1.15);
@@ -15,12 +15,24 @@ test('settings from before version 11 get the new look but keep size and side ch
 
 test('every version’s look can be chosen, with the layout it came with', () => {
   const since = Object.values(THEMES).map((t) => t.since);
-  for (const v of ['1–2', '3–5', '6–10', '11', '19', '20']) assert.ok(since.includes(v), v);
+  for (const v of ['1–2', '3–5', '6–10', '11', '19', '20', '21']) assert.ok(since.includes(v), v);
+  assert.equal(THEMES.deepam.style, 'deepam');
+  assert.equal(THEMES.deepam.layout, 'guided');
+  assert.equal(themePatch('deepam').accent, '#f2a93b');
   assert.deepEqual(themePatch('glass'), { theme: 'glass', colors: '', accent: '#f2b544', glass: true, wallpaper: 'dusk', layout: 'rail', radius: 10, density: 'cosy', monitorsSide: 'right' });
   assert.deepEqual(colorsPatch('midnight'), { colors: 'midnight', accent: '#5aa9ff', glass: false, wallpaper: 'theme' });
   assert.equal(themePatch('original').accent, '#4c8dff');
   assert.equal(uiOf({ ui: themePatch('daylight') }).theme, 'daylight');
   assert.deepEqual(Object.keys(LAYOUTS).sort(), ['guided', 'icons', 'rail', 'top']);
+});
+
+test('the house look is compact by default: narrower preview panel, tighter corners, smaller spacing', () => {
+  assert.equal(UI_DEFAULTS.theme, 'deepam');
+  assert.equal(UI_DEFAULTS.density, 'compact');
+  assert.ok(UI_DEFAULTS.monitorsWidth <= 340, 'preview / live panel is narrower than before');
+  assert.ok(UI_DEFAULTS.radius <= 8);
+  assert.equal(THEMES.deepam.monitorsWidth, undefined);
+  assert.equal(THEMES.deepam.density, 'compact');
 });
 
 test('themes are readable: body text stands out from the background', () => {

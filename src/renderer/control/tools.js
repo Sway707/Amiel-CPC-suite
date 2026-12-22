@@ -70,9 +70,9 @@ export function alertDialog() {
   const buttons = [
     ctx.live.alert ? h('button', { onclick: () => { hideAlert(); close(); } }, 'Hide the alert on screen') : null,
     h('span', { class: 'sp' }),
-    h('button', { class: 'primary', onclick: show }, '📣 Show on screen'),
+    h('button', { class: 'primary', onclick: show }, 'Show on screen'),
   ].filter(Boolean);
-  const close = ctx.modal({ title: '📣 Alert', body, buttons, cls: 'alert-modal' });
+  const close = ctx.modal({ title: 'Alert', body, buttons, cls: 'alert-modal' });
   refresh();
   setTimeout(() => value.focus(), 30);
 }
@@ -133,7 +133,7 @@ export async function usageDialog() {
     h('div', { class: 'muted' }, 'Every song that goes on the screen is counted once a day. Use this list for your CCLI copy report, or to see which songs you sing most.'),
     h('div', { class: 'row', style: { gap: '10px', margin: '10px 0' } }, h('label', { class: 'inline' }, 'From ', from), h('label', { class: 'inline' }, 'to ', to)),
     out);
-  const close = ctx.modal({ title: '📊 Song usage', body, cls: 'usage-modal', buttons: [
+  const close = ctx.modal({ title: 'Song usage', body, cls: 'usage-modal', buttons: [
     h('button', { class: 'ghost', onclick: async () => { if (!confirm('Forget all song usage so far?')) return; await ctx.api.usage.clear(); draw(); } }, 'Start again'),
     h('span', { class: 'sp' }),
     h('button', { class: 'primary', onclick: async () => { const p = await ctx.api.usage.export({ from: from.value, to: to.value }); if (p) ctx.toast('Saved – opens in Excel'); } }, 'Save as spreadsheet (CSV)'),

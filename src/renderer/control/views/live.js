@@ -2,6 +2,7 @@
 import { Listener } from '../listen.js';
 import { findReferences, formatRef, suggestBooks, BOOKS } from '../../../shared/bible.js';
 import { mozhi } from '../../../shared/malayalam.js';
+import { ico } from '../icons.js';
 
 export const id = 'live';
 export const icon = '📡';
@@ -10,6 +11,7 @@ let ctx, h, t, root, offs = [];
 
 export function mount(el, c) {
   ctx = c; h = c.h; t = c.t;
+  const I = (name) => h('span', { class: 'ic', 'aria-hidden': 'true', html: ico(name) });
   const s = ctx.settings;
   root = h('div', { style: { display: 'flex', flexDirection: 'column', height: '100%' } });
   el.append(root);
@@ -38,7 +40,7 @@ export function mount(el, c) {
   const langSel = h('select', { style: { width: '120px' }, onchange: async () => { await ctx.api.settings.set({ speechLang: langSel.value }); await ctx.reloadSettings(); } },
     h('option', { value: 'ml' }, 'മലയാളം'), h('option', { value: 'en' }, 'English'), h('option', { value: 'auto' }, 'Auto / mixed'));
   langSel.value = s.speechLang;
-  const btn = h('button', { class: 'primary', onclick: toggleListen }, '🎙 ' + t('listen'));
+  const btn = h('button', { class: 'primary', onclick: toggleListen }, I('mic'), t('listen'));
   const meter = h('div', { class: 'meter' }, h('i'));
   const stat = h('span', { class: 'muted', style: { fontSize: '12px' } });
   const prog = h('div', { class: 'progress', style: { width: '160px', display: 'none' } }, h('i'));
@@ -54,7 +56,7 @@ export function mount(el, c) {
   }
   function drawStatus() {
     const L = ctx.listening;
-    btn.textContent = L.running ? '⏹ ' + t('stopListen') : '🎙 ' + t('listen');
+    btn.replaceChildren(I(L.running ? 'stop' : 'mic'), document.createTextNode(L.running ? t('stopListen') : t('listen')));
     btn.className = L.running ? 'danger' : 'primary';
     const st = { stopped: 'Not listening', loading: 'Loading speech model…', downloading: `Downloading speech model ${L.progress}%${L.mb ? ` of ${L.mb} MB (first time only)` : ''}`, ready: 'Ready', listening: L.device === 'cloud' ? `Listening · Cloud (${L.provider || 'Groq'})${L.lastMs ? ` · ${L.lastMs} ms` : ''}` : `Listening · ${L.device === 'webgpu' ? 'GPU' : 'CPU'}` }[L.state] || L.state;
     stat.textContent = st;
@@ -67,7 +69,7 @@ export function mount(el, c) {
 
   root.append(
     h('div', { class: 'view-head' }, h('h2', {}, t('live')), quick, sugg),
-    h('div', { class: 'view-head', style: { background: 'transparent' } }, btn, micSel, langSel, meter, h('div', {}, stat, prog),
+    h('div', { class: 'view-head sub' }, btn, micSel, langSel, meter, h('div', {}, stat, prog),
       h('span', { class: 'sp' }),
       h('label', { class: 'inline' }, autoBeam, t('autoBeam')),
       h('label', { class: 'inline' }, follow, t('follow'))),
@@ -77,7 +79,7 @@ export function mount(el, c) {
   const transcriptEl = h('div', { class: 'transcript scroll' });
   const detEl = h('div', { class: 'scroll', style: { paddingTop: '10px' } });
   const sugEl = h('div', { class: 'row wrap', style: { padding: '0 12px 8px' } });
-  const quoteBtn = h('button', { class: 'small', onclick: beamSelection, title: 'Select words in the transcript, then click' }, '❝ ' + t('beamQuote'));
+  const quoteBtn = h('button', { class: 'small', onclick: beamSelection, title: 'Select words in the transcript, then click' }, I('caption'), t('beamQuote'));
   const clearBtn = h('button', { class: 'small ghost', onclick: () => { ctx.transcript.length = 0; transcriptEl.innerHTML = ''; } }, 'Clear');
   const typed = h('input', { type: 'text', class: 'ml', placeholder: 'Type or paste what is being said (works without a microphone) ⏎', style: { margin: '8px 12px', width: 'calc(100% - 24px)' } });
   typed.addEventListener('keydown', (e) => { if (e.key === 'Enter' && typed.value.trim()) { e.stopPropagation(); ctx.injectTranscript(typed.value.trim()); typed.value = ''; } });
@@ -127,11 +129,11 @@ export function mount(el, c) {
         c.parallel ? h('div', { class: 'par' }, c.parallel.map((v) => v.text).join(' ').slice(0, 200)) : null);
     }
     card.append(h('div', { class: 'acts' },
-      h('button', { class: 'primary small', onclick: (e) => { e.stopPropagation(); ctx.goLive(d.item, d.list || null); } }, '▶ ' + t('goLive')),
+      h('button', { class: 'primary small', onclick: (e) => { e.stopPropagation(); ctx.goLive(d.item, d.list || null); } }, I('play'), t('goLive')),
       h('button', { class: 'small', onclick: (e) => { e.stopPropagation(); ctx.setPreview(d.item, d.list || null); } }, t('preview')),
       h('span', { class: 'sp' }),
       h('span', { class: 'dim', style: { fontSize: '11px' } }, new Date(d.t).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })),
-      h('button', { class: 'small ghost', onclick: (e) => { e.stopPropagation(); ctx.detections.splice(ctx.detections.indexOf(d), 1); drawDetections(); } }, '✕')));
+      h('button', { class: 'small ghost', title: 'Remove from the list', 'aria-label': 'Remove from the list', onclick: (e) => { e.stopPropagation(); ctx.detections.splice(ctx.detections.indexOf(d), 1); drawDetections(); } }, I('x'))));
     return card;
   }
   function drawDetections() {
@@ -145,7 +147,7 @@ export function mount(el, c) {
       const pct = `${Math.round(score * 100)}%`;
       if (song) {
         const no = song.number ? ` #${song.number}` : '';
-        sugEl.append(h('button', { class: 'small', onclick: () => { const l = ctx.songItems(song); ctx.setPreview(l.items[0], l); } }, `♪ Sounds like “${song.title}”${no} (${pct}) – load`));
+        sugEl.append(h('button', { class: 'small', onclick: () => { const l = ctx.songItems(song); ctx.setPreview(l.items[0], l); } }, I('songs'), `Sounds like “${song.title}”${no} (${pct}) – load`));
       } else if (hymn) {
         sugEl.append(h('button', { class: 'small', title: [hymn.first, hymn.author].filter(Boolean).join(' · '), onclick: async () => {
           const r = await ctx.api.hymns.add(hymn.i);
@@ -154,7 +156,7 @@ export function mount(el, c) {
           if (!s2) return;
           if (r.added) ctx.toast(`Added “${s2.title}” to your songs`);
           const l = ctx.songItems(s2); ctx.setPreview(l.items[0], l);
-        } }, `♪ Sounds like hymn “${hymn.title}” (${pct}) – load`));
+        } }, I('songs'), `Sounds like hymn “${hymn.title}” (${pct}) – load`));
       }
     }
   }

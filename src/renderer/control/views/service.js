@@ -1,6 +1,7 @@
 // Service plan: the order of worship (songs, readings, slides, announcements) for a date.
 import { uid } from '../../../shared/songs.js';
 import { findReferences, formatRef } from '../../../shared/bible.js';
+import { ico } from '../icons.js';
 
 export const id = 'service';
 export const icon = '🗓';
@@ -10,6 +11,7 @@ let plan = null, plans = [];
 
 export function mount(el, c) {
   ctx = c; h = c.h; t = c.t;
+  const I = (name) => h('span', { class: 'ic', 'aria-hidden': 'true', html: ico(name) });
   const left = h('div', { class: 'list scroll' });
   const body = h('div', { class: 'scroll' });
   el.append(
@@ -63,14 +65,14 @@ export function mount(el, c) {
       h('div', { class: 'row' }, h('div', { class: 'grow' }, title), date, h('button', { class: 'danger', onclick: async () => { if (confirm('Delete this service plan?')) { await ctx.api.services.delete(plan.id); plan = null; draw(); load(); } } }, t('delete'))),
       h('div', { class: 'row wrap', style: { marginTop: '10px' } }, songSel, ref, presSel, note)));
     const list = h('div', { class: 'list' });
-    const icons = { song: '🎵', scripture: '📖', presentation: '🖼', text: '📝' };
+    const icons = { song: 'songs', scripture: 'bible', presentation: 'slides', text: 'edit' };
     plan.items.forEach((it, i) => {
       list.append(h('div', { class: 'it', onclick: () => activate(it), ondblclick: () => activate(it, true) },
-        h('span', { class: 'dim', style: { width: '20px' } }, i + 1), h('span', {}, icons[it.type]), h('div', { class: 'grow t1 ml' }, itemLabel(it)),
-        h('button', { class: 'small primary', onclick: (e) => { e.stopPropagation(); activate(it, true); } }, '▶'),
-        h('button', { class: 'small ghost', onclick: (e) => { e.stopPropagation(); if (i > 0) { [plan.items[i - 1], plan.items[i]] = [plan.items[i], plan.items[i - 1]]; save(); draw(); } } }, '↑'),
-        h('button', { class: 'small ghost', onclick: (e) => { e.stopPropagation(); if (i < plan.items.length - 1) { [plan.items[i + 1], plan.items[i]] = [plan.items[i], plan.items[i + 1]]; save(); draw(); } } }, '↓'),
-        h('button', { class: 'small ghost', onclick: (e) => { e.stopPropagation(); plan.items.splice(i, 1); save(); draw(); } }, '✕')));
+        h('span', { class: 'dim', style: { width: '20px' } }, i + 1), h('span', { class: 'ic', html: ico(icons[it.type] || 'dot') }), h('div', { class: 'grow t1 ml' }, itemLabel(it)),
+        h('button', { class: 'small primary', title: 'Show', 'aria-label': 'Show', onclick: (e) => { e.stopPropagation(); activate(it, true); } }, I('play')),
+        h('button', { class: 'small ghost', title: 'Move up', 'aria-label': 'Move up', onclick: (e) => { e.stopPropagation(); if (i > 0) { [plan.items[i - 1], plan.items[i]] = [plan.items[i], plan.items[i - 1]]; save(); draw(); } } }, I('up')),
+        h('button', { class: 'small ghost', title: 'Move down', 'aria-label': 'Move down', onclick: (e) => { e.stopPropagation(); if (i < plan.items.length - 1) { [plan.items[i + 1], plan.items[i]] = [plan.items[i], plan.items[i + 1]]; save(); draw(); } } }, I('down')),
+        h('button', { class: 'small ghost', title: 'Remove', 'aria-label': 'Remove', onclick: (e) => { e.stopPropagation(); plan.items.splice(i, 1); save(); draw(); } }, I('x'))));
     });
     if (!plan.items.length) list.append(h('div', { class: 'empty' }, 'Add songs, readings, slides and announcements above.'));
     body.append(list);

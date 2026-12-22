@@ -1,5 +1,5 @@
 // Drag the edge of any column to make it wider or narrower; double-click an edge to put it back.
-// The preview/live column and the menu are saved in settings (so Settings → Appearance stays in step);
+// The preview/live column and the menu are saved in settings (so Settings → Look & feel stays in step);
 // the panes inside each screen are remembered on this computer.
 import { uiOf } from './appearance.js';
 

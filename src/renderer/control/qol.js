@@ -8,6 +8,7 @@ import { CHANGELOG, compareVersions } from '../../shared/changelog.js';
 import { searchSongs } from '../../shared/songs.js';
 import { findReferences, formatRef } from '../../shared/bible.js';
 import { hasMalayalam } from '../../shared/malayalam.js';
+import { ico } from './icons.js';
 
 const SITE = 'https://sway707.github.io/deepam-suite-downloads/';
 let ctx, h;
@@ -20,7 +21,7 @@ export function initQol(c, views) {
     let closed = false;
     const done = () => { if (closed) return; closed = true; onClose?.(); };
     const { m, close } = modal(`dialog ${cls}`,
-      h('div', { class: 'modal-head' }, h('h2', {}, title), h('span', { class: 'sp' }), h('button', { class: 'small ghost', onclick: () => { close(); done(); } }, '✕')),
+      h('div', { class: 'modal-head' }, h('h2', {}, title), h('span', { class: 'sp' }), h('button', { class: 'small ghost', title: 'Close', 'aria-label': 'Close', html: ico('x'), onclick: () => { close(); done(); } })),
       h('div', { class: 'modal-body' }, body),
       buttons.length ? h('div', { class: 'modal-foot' }, ...buttons) : null);
     new MutationObserver((_, o) => { if (!m.isConnected) { o.disconnect(); done(); } }).observe(document.body, { childList: true });
@@ -63,46 +64,59 @@ function palette(views) {
   const foot = h('div', { class: 'pal-foot dim' }, h('span', {}, '↑↓ choose'), h('span', {}, '⏎ open'), h('span', {}, '⇧⏎ straight to the screen'), h('span', {}, 'Esc close'));
   const { close } = modal('pal', input, list, foot);
   let items = [], sel = 0;
+  const recentEntries = (filter = '') => (ctx.recentItems?.() || [])
+    .filter((r) => !filter || `${r.title} ${r.sub}`.toLowerCase().includes(filter))
+    .map((r) => ({ icon: r.kind === 'song' ? 'songs' : 'bible', group: 'Recently shown', title: r.title, sub: r.sub || 'Open again', open: (live) => openIn(r.it, live) }));
   const actions = () => [
-    ...views.map((v) => ({ icon: v.icon, title: ctx.t(v.id), sub: 'Go to screen', run: () => ctx.show(v.id) })),
-    { icon: '⏎', title: 'Go live with the preview', run: () => ctx.goLive() },
-    { icon: '■', title: 'Black screen', run: () => ctx.black() },
-    { icon: '✕', title: 'Clear everything on the screen', run: () => ctx.clearAll() },
-    { icon: '🖥', title: 'Open the projector', run: () => ctx.api.output.open('main', ctx.settings.projectorDisplayId) },
-    { icon: '🐢', title: ctx.settings.ui?.lite ? 'Turn off smooth mode' : 'Turn on smooth mode (slower computers)', run: async () => { await ctx.api.settings.set({ ui: { ...(ctx.settings.ui || {}), lite: !ctx.settings.ui?.lite } }); await ctx.reloadSettings(); } },
-    { icon: '📣', title: 'Alert on the screen (nursery, car, message)', run: () => ctx.alertDialog() },
-    { icon: '⏵', title: ctx.auto?.on ? 'Stop moving the slides on by themselves' : 'Move the slides on by themselves (loop)', run: () => (ctx.auto?.on ? ctx.stopAuto() : ctx.startAuto()) },
-    { icon: '▦', title: 'Test pattern on the screens', sub: 'Line up the projector', run: () => ctx.testPattern() },
-    { icon: '📊', title: 'Song usage report (CCLI)', run: () => ctx.usageDialog() },
-    { icon: '⌨', title: 'Keyboard shortcuts', run: shortcuts },
-    { icon: '✨', title: 'What’s new', run: () => whatsNew(true) },
-    { icon: '⬇', title: 'Check for a new version', run: () => checkUpdate(true) },
+    ...views.map((v) => ({ icon: v.id, group: 'Screens', title: ctx.t(v.id), sub: 'Open screen', run: () => ctx.show(v.id) })),
+    { icon: 'play', group: 'Do it now', title: 'Go live with the preview', run: () => ctx.goLive() },
+    { icon: 'stop', group: 'Do it now', title: 'Black screen', run: () => ctx.black() },
+    { icon: 'x', group: 'Do it now', title: 'Clear everything on the screen', run: () => ctx.clearAll() },
+    { icon: 'monitor', group: 'Do it now', title: 'Open the projector', run: () => ctx.api.output.open('main', ctx.settings.projectorDisplayId) },
+    { icon: 'refresh', group: 'Do it now', title: ctx.settings.ui?.lite ? 'Turn off smooth mode' : 'Turn on smooth mode (slower computers)', run: async () => { await ctx.api.settings.set({ ui: { ...(ctx.settings.ui || {}), lite: !ctx.settings.ui?.lite } }); await ctx.reloadSettings(); } },
+    { icon: 'alert', group: 'Do it now', title: 'Alert on the screen (nursery, car, message)', run: () => ctx.alertDialog() },
+    { icon: 'play', group: 'Do it now', title: ctx.auto?.on ? 'Stop moving the slides on by themselves' : 'Move the slides on by themselves (loop)', run: () => (ctx.auto?.on ? ctx.stopAuto() : ctx.startAuto()) },
+    { icon: 'grid', group: 'Do it now', title: 'Test pattern on the screens', sub: 'Line up the projector', run: () => ctx.testPattern() },
+    { icon: 'list', group: 'Do it now', title: 'Song usage report (CCLI)', run: () => ctx.usageDialog() },
+    { icon: 'info', group: 'Help', title: 'Keyboard shortcuts', run: shortcuts },
+    { icon: 'sparkle', group: 'Help', title: 'What’s new', run: () => whatsNew(true) },
+    { icon: 'download', group: 'Help', title: 'Check for a new version', run: () => checkUpdate(true) },
   ];
   const draw = () => {
     const q = input.value.trim();
     items = [];
     if (q) {
+      const ql = q.toLowerCase();
+      items.push(...recentEntries(ql));
       const bible = ctx.primaryBible?.();
       if (bible) {
         for (const r of findReferences(q, { bible }).slice(0, 3)) {
           const ref = { book: r.book, chapter: r.chapter, verse: r.verse, verseEnd: r.verseEnd };
-          items.push({ icon: '✝', title: formatRef(ref, bible.lang), sub: (bible.verse(ref.book, ref.chapter, ref.verse || 1) || '').slice(0, 90), open: (live) => openIn({ id: `ref:${JSON.stringify(ref)}`, type: 'scripture', ref }, live) });
+          items.push({ icon: 'bible', group: 'Bible', title: formatRef(ref, bible.lang), sub: (bible.verse(ref.book, ref.chapter, ref.verse || 1) || '').slice(0, 90), open: (live) => openIn({ id: `ref:${JSON.stringify(ref)}`, type: 'scripture', ref }, live) });
         }
       }
       for (const s of searchSongs(ctx.songs, q, ctx.songKeys, 7)) {
-        items.push({ icon: '♫', title: s.title, sub: s.author || (s.language === 'ml' ? 'മലയാളം' : 'Song'), open: (live) => openIn({ id: `song:${s.id}`, type: 'song', songId: s.id }, live) });
+        items.push({ icon: 'songs', group: 'Songs', title: s.title, sub: s.author || (s.language === 'ml' ? 'മലയാളം' : 'Song'), open: (live) => openIn({ id: `song:${s.id}`, type: 'song', songId: s.id }, live) });
       }
-      const ql = q.toLowerCase();
-      items.push(...actions().filter((a) => a.title.toLowerCase().includes(ql) || (a.sub || '').toLowerCase().includes(ql)));
-      if (!hasMalayalam(q) && !items.some((x) => x.icon === '✝')) items.push({ icon: '🌐', title: `Search the internet for “${q}” lyrics`, run: () => { ctx.show('show'); ctx.emit('open-online', q); } });
-    } else items = actions();
+      const acts = actions().filter((a) => a.title.toLowerCase().includes(ql) || (a.sub || '').toLowerCase().includes(ql));
+      items.push(...acts);
+      if (!hasMalayalam(q) && !items.some((x) => x.group === 'Bible')) items.push({ icon: 'globe', group: 'Help', title: `Search the internet for “${q}” lyrics`, run: () => { ctx.show('show'); ctx.emit('open-online', q); } });
+    } else {
+      const rec = recentEntries();
+      const clear = rec.length ? [{ icon: 'clock', group: 'Recently shown', title: 'Clear the list of recently shown items', run: () => { ctx.forgetRecent?.(); ctx.toast('Recent list cleared'); } }] : [];
+      items = [...rec, ...clear, ...actions()];
+    }
     sel = Math.min(sel, Math.max(0, items.length - 1));
     list.innerHTML = '';
-    items.forEach((it, i) => list.append(h('div', { class: 'pal-it' + (i === sel ? ' on' : ''), onmousemove: () => { if (sel !== i) { sel = i; mark(); } }, onclick: (e) => choose(it, e.shiftKey) },
-      h('span', { class: 'pal-ic' }, it.icon), h('span', { class: 'pal-tx' }, h('b', { class: 'ml' }, it.title), it.sub ? h('span', { class: 'dim ml' }, it.sub) : null))));
+    let group = null;
+    items.forEach((it, i) => {
+      if (it.group && it.group !== group) { group = it.group; list.append(h('div', { class: 'pal-group' }, group)); }
+      list.append(h('div', { class: 'pal-it' + (i === sel ? ' on' : ''), onmousemove: () => { if (sel !== i) { sel = i; mark(); } }, onclick: (e) => choose(it, e.shiftKey) },
+        h('span', { class: 'pal-ic', html: ico(it.icon) }), h('span', { class: 'pal-tx' }, h('b', { class: 'ml' }, it.title), it.sub ? h('span', { class: 'dim ml' }, it.sub) : null)));
+    });
     if (!items.length) list.append(h('div', { class: 'empty' }, 'Nothing found'));
   };
-  const mark = () => [...list.children].forEach((c, i) => { c.classList.toggle('on', i === sel); if (i === sel) c.scrollIntoView({ block: 'nearest' }); });
+  const mark = () => { const rows = [...list.querySelectorAll('.pal-it')]; rows.forEach((c, i) => { c.classList.toggle('on', i === sel); if (i === sel) c.scrollIntoView({ block: 'nearest' }); }); };
   const choose = (it, live) => { close(); if (it.open) it.open(live); else it.run?.(); };
   input.addEventListener('input', () => { sel = 0; draw(); });
   input.addEventListener('keydown', (e) => {
@@ -124,7 +138,7 @@ const KEYS = [
   ['Finding things', [['Ctrl/⌘ K', 'Quick search: songs, verses, screens, actions'], ['Ctrl/⌘ F', 'Search the library'], ['1 – 9', 'Switch screens'], ['Ctrl Space', 'Manglish → മലയാളം in reference boxes'], ['?', 'This list']]],
 ];
 function shortcuts() {
-  const { close } = modal('keys', h('div', { class: 'modal-head' }, h('h2', {}, 'Keyboard shortcuts'), h('span', { class: 'sp' }), h('button', { class: 'small ghost', onclick: () => close() }, '✕')),
+  const { close } = modal('keys', h('div', { class: 'modal-head' }, h('h2', {}, 'Keyboard shortcuts'), h('span', { class: 'sp' }), h('button', { class: 'small ghost', title: 'Close', 'aria-label': 'Close', html: ico('x'), onclick: () => close() })),
     h('div', { class: 'keys-grid' }, ...KEYS.map(([title, rows]) => h('div', {}, h('h3', {}, title), ...rows.map(([k, d]) => h('div', { class: 'key-row' }, h('span', { class: 'keys' }, ...k.split(/\s{2}/).map((x) => h('kbd', {}, x))), h('span', {}, d)))))));
 }
 
@@ -133,7 +147,7 @@ function whatsNew(all = false) {
   const seen = ctx.settings.lastSeenVersion;
   const entries = all || !seen ? CHANGELOG.slice(0, all ? CHANGELOG.length : 1) : CHANGELOG.filter((c) => compareVersions(c.version, seen) > 0);
   if (!entries.length) return;
-  const { close } = modal('news', h('div', { class: 'modal-head' }, h('h2', {}, all ? 'Version history' : `What’s new in Deepam Suite ${ctx.info.version}`), h('span', { class: 'sp' }), h('button', { class: 'small ghost', onclick: () => close() }, '✕')),
+  const { close } = modal('news', h('div', { class: 'modal-head' }, h('h2', {}, all ? 'Version history' : `What’s new in Deepam Suite ${ctx.info.version}`), h('span', { class: 'sp' }), h('button', { class: 'small ghost', title: 'Close', 'aria-label': 'Close', html: ico('x'), onclick: () => close() })),
     h('div', { class: 'news-list' }, ...entries.map((c) => h('div', { class: 'news-item' },
       h('div', { class: 'news-v' }, h('b', {}, `${c.kind === 'minor' ? 'Update' : 'Version'} ${c.version}`), c.kind === 'minor' ? h('span', { class: 'pill soft' }, 'small') : null, h('span', { class: 'dim' }, new Date(c.date).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }))),
       h('div', { class: 'news-t' }, c.title),
@@ -190,7 +204,7 @@ export function banner(text, label, run, id) {
   document.querySelector(`.banner[data-id="${id}"]`)?.remove();
   const b = h('div', { class: 'banner', 'data-id': id }, h('span', {}, text), h('span', { class: 'sp' }),
     label ? h('button', { class: 'small primary', onclick: run }, label) : null,
-    h('button', { class: 'small ghost', title: 'Hide', onclick: () => b.remove() }, '✕'));
+    h('button', { class: 'small ghost', title: 'Hide', 'aria-label': 'Hide', html: ico('x'), onclick: () => b.remove() }));
   document.getElementById('view').prepend(b);
 }
 

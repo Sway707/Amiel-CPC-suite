@@ -12,24 +12,27 @@ import { TIMER_TYPES } from '../timers.js';
 import { attachManglish, debounce } from './util.js';
 import { onlinePanel } from './online.js';
 import { newVerseSet, addVerse, removeVerse, moveVerse, cleanRef } from '../../../shared/versesets.js';
+import { ico } from '../icons.js';
 
 export const id = 'show';
 export const icon = '✦';
 
 const TABS = [
-  ['songs', '♫', 'Songs'], ['online', '🌐', 'Online'], ['scripture', '✝', 'Bible'], ['versesets', '📑', 'Verse list'], ['media', '▣', 'Media'], ['audio', '♪', 'Audio'],
-  ['overlays', '◩', 'Overlays'], ['timers', '◷', 'Timers'], ['themes', '◐', 'Looks'], ['beam', '◉', 'Beam'],
+  ['songs', 'songs', 'Songs'], ['online', 'globe', 'Online'], ['scripture', 'bible', 'Bible'], ['versesets', 'verseList', 'Verse list'], ['media', 'image', 'Media'], ['audio', 'volume', 'Audio'],
+  ['overlays', 'layers', 'Overlays'], ['timers', 'clock', 'Timers'], ['themes', 'sparkle', 'Looks'], ['beam', 'live', 'Beam'],
 ];
-const ICONS = { song: '♫', scripture: '✝', presentation: '▤', text: '✎', media: '▣', section: '', verseset: '📑' };
-const TYPE_TINT = { song: '#e8b04a', scripture: '#7fb2ff', presentation: '#b48cff', text: '#9fd8a8', media: '#ff9a7a', verseset: '#ffd166' };
+const ICONS = { song: 'songs', scripture: 'bible', presentation: 'slides', text: 'edit', media: 'image', section: '', verseset: 'verseList' };
+const TYPE_TINT = { song: '#e8ae56', scripture: '#8ab4e0', presentation: '#c39af0', text: '#9fd3ae', media: '#f09475', verseset: '#e7c15f' };
+const LIB_W = 316;
 
 let ctx, h, offs = [];
-let state = { project: null, projects: [], open: null, list: null, tab: 'songs', query: '', libW: 380, mode: 'cues' };
+let state = { project: null, projects: [], open: null, list: null, tab: 'songs', query: '', libW: LIB_W, mode: 'cues' };
+const I = (name) => h('span', { class: 'ic', 'aria-hidden': 'true', html: ico(name) });
 
 export function mount(el, c) {
   ctx = c; h = c.h;
   const saved = JSON.parse(localStorage.getItem('deepam-show') || '{}');
-  Object.assign(state, { tab: saved.tab || 'songs', libW: saved.libW || 380, mode: saved.mode || 'cues' });
+  Object.assign(state, { tab: saved.tab || 'songs', libW: saved.libW || LIB_W, mode: saved.mode || 'cues' });
 
   const lib = h('aside', { class: 'lib' });
   const split = h('div', { class: 'lib-split', title: 'Drag to resize the library' });
@@ -43,7 +46,7 @@ export function mount(el, c) {
   layout();
 
   split.title = 'Drag to resize the library · double-click to reset';
-  split.addEventListener('dblclick', () => { state.libW = 380; layout(); persist(); });
+  split.addEventListener('dblclick', () => { state.libW = LIB_W; layout(); persist(); });
   split.addEventListener('pointerdown', (e) => {
     const x0 = e.clientX, w0 = state.libW;
     split.setPointerCapture(e.pointerId);
@@ -79,6 +82,22 @@ export function mount(el, c) {
   }
   ctx.addToProject = addToProject;
 
+  // A ready-made first service for someone opening the app for the first time: a song, a verse and a welcome line.
+  async function startSample() {
+    const sid = uid('svc');
+    const p = { id: sid, title: 'Sample service', date: new Date().toISOString().slice(0, 10), items: [{ id: uid('i'), type: 'section', text: 'Welcome' }] };
+    const song = ctx.songs.find((s) => /amazing grace/i.test(s.title || '')) || ctx.songs[0] || null;
+    if (song) p.items.push({ id: uid('i'), type: 'song', songId: song.id });
+    p.items.push({ id: uid('i'), type: 'scripture', ref: { book: 42, chapter: 3, verse: 16 } });
+    p.items.push({ id: uid('i'), type: 'text', text: 'Good morning — welcome to church' });
+    state.project = p;
+    await saveProject();
+    localStorage.setItem('deepam-project', sid);
+    drawRunSheet();
+    await openItem(p.items.find((x) => x.type === 'song') || p.items[1]);
+    ctx.toast('Sample service is ready — click a line to show it');
+  }
+
   function findSet(id) { return (ctx.verseSets || []).find((s) => s.id === id) || null; }
   async function refreshVerseSets() { if (ctx.refreshVerseSets) await ctx.refreshVerseSets(); else ctx.verseSets = await ctx.api.verseSets.list().catch(() => []); return ctx.verseSets || []; }
 
@@ -102,8 +121,8 @@ export function mount(el, c) {
       head.append(title, date);
     }
     head.append(...[h('span', { class: 'sp' }), state.projects.length > 1 ? sel : null,
-      h('button', { class: 'small', title: 'Start a new service', onclick: newProject }, '+ New service'),
-      state.project ? h('button', { class: 'small ghost', title: 'Delete this service', onclick: async () => { if (confirm(`Delete the service “${state.project.title}”?`)) { await ctx.api.services.delete(state.project.id); state.project = null; loadProjects(); } } }, '🗑') : null].filter(Boolean)); // plain append() would print "null"
+      h('button', { class: 'small', title: 'Start a new service', onclick: newProject }, I('plus'), 'New service'),
+      state.project ? h('button', { class: 'small ghost', title: 'Delete this service', 'aria-label': 'Delete this service', onclick: async () => { if (confirm(`Delete the service “${state.project.title}”?`)) { await ctx.api.services.delete(state.project.id); state.project = null; loadProjects(); } } }, I('trash')) : null].filter(Boolean)); // plain append() would print "null"
     runsheet.append(head);
 
     const track = h('div', { class: 'rs-track' });
@@ -114,12 +133,12 @@ export function mount(el, c) {
       const isOpen = state.open?.itemId === it.id;
       const card = isSection
         ? h('div', { class: 'rs-sec', draggable: 'true', title: 'Section marker — drag to move' }, h('span', { class: 'ml' }, it.text),
-          h('button', { class: 'x', title: 'Remove', onclick: (e) => { e.stopPropagation(); state.project.items.splice(i, 1); saveProject(); } }, '✕'))
+          h('button', { class: 'x', title: 'Remove', 'aria-label': 'Remove', html: ico('x'), onclick: (e) => { e.stopPropagation(); state.project.items.splice(i, 1); saveProject(); } }))
         : h('div', { class: 'rs-card' + (isOpen ? ' open' : ''), draggable: 'true', style: { '--t': TYPE_TINT[it.type] || '#8a96a8' },
           title: 'Click to open · double-click to show it', onclick: () => openItem(it), ondblclick: () => openItem(it, true) },
-          h('div', { class: 'rs-n' }, String(++n).padStart(2, '0'), h('span', { class: 'rs-ic' }, ICONS[it.type] || '•')),
+          h('div', { class: 'rs-n' }, String(++n).padStart(2, '0'), h('span', { class: 'rs-ic', html: ico(ICONS[it.type] || 'dot') })),
           h('div', { class: 'rs-tx ml' }, itemLabel(it)),
-          h('button', { class: 'x', title: 'Remove from service', onclick: (e) => { e.stopPropagation(); state.project.items.splice(i, 1); saveProject(); } }, '✕'));
+          h('button', { class: 'x', title: 'Remove from service', 'aria-label': 'Remove from service', html: ico('x'), onclick: (e) => { e.stopPropagation(); state.project.items.splice(i, 1); saveProject(); } }));
       card.addEventListener('dragstart', (e) => { e.dataTransfer.setData('text/x-deepam-index', String(i)); e.dataTransfer.effectAllowed = 'move'; });
       card.addEventListener('dragover', (e) => { e.preventDefault(); card.classList.add('drop'); });
       card.addEventListener('dragleave', () => card.classList.remove('drop'));
@@ -189,28 +208,40 @@ export function mount(el, c) {
     stage.innerHTML = '';
     const it = state.open, list = state.list;
     if (!it || !list) {
+      const rec = ctx.recentItems?.() || [];
+      const hasPlan = (state.project?.items || []).length > 0;
       stage.append(h('div', { class: 'ws-welcome' },
-        h('div', { class: 'lamp' }, '🪔'),
-        h('div', { class: 'big' }, 'ദീപം'),
-        h('div', {}, 'Pick a song, reading or picture from the library on the left. It opens here as a cue list — click a line to put it on screen.'),
-        h('div', { class: 'keys' }, ...[['← →', 'move'], ['F1', 'background'], ['F2', 'slide'], ['F3', 'overlays'], ['F4', 'audio'], ['⇧Esc', 'clear all'], ['Ctrl F', 'search']].map(([k, l]) => h('span', {}, h('kbd', {}, k), ' ', l)))));
+        h('div', { class: 'lamp', html: ico('flame') }),
+        h('div', { class: 'big' }, 'What are we showing?'),
+        h('div', {}, 'Pick something from the library on the left. It opens here as a list of slides, ready when you are.'),
+        h('div', { class: 'steps' },
+          h('div', { class: 'step' }, h('span', { class: 'n' }, '1'), h('span', {}, h('b', {}, 'Pick'), ' a song, a verse or a slide deck from the library.')),
+          h('div', { class: 'step' }, h('span', { class: 'n' }, '2'), h('span', {}, 'Click a line to put it on ', h('b', {}, 'Live'), ', or press ', h('kbd', {}, 'Enter'), ' for the one in Preview.')),
+          h('div', { class: 'step' }, h('span', { class: 'n' }, '3'), h('span', {}, 'Use ', h('b', {}, 'New service'), ' to plan the order, then just press ', h('kbd', {}, 'Space'), ' to move on.')),
+        ),
+        h('div', { class: 'welcome-acts' },
+          !hasPlan ? h('button', { class: 'primary', onclick: () => startSample() }, I('sparkle'), 'Try a sample service') : null,
+          h('button', { class: !hasPlan ? '' : 'primary', onclick: () => ctx.openPalette?.() }, I('search'), 'Find something')),
+        rec.length ? h('div', { class: 'ws-sub' }, 'Jump back in') : null,
+        rec.length ? h('div', { class: 'ws-recent' }, ...rec.map((r) => h('button', { title: 'Open it in Show', onclick: () => openItem(r.it) }, I(r.kind === 'song' ? 'songs' : 'bible'), h('span', { class: 'ml' }, r.title)))) : null,
+        h('div', { class: 'keys' }, ...[['←', 'back'], ['→', 'next'], ['B', 'black'], ['Esc', 'clear'], ['Ctrl K', 'find anything']].map(([k, l]) => h('span', {}, h('kbd', {}, k), ' ', l)))));
       return;
     }
-    const head = h('div', { class: 'cue-head' }, h('span', { class: 'cue-ic', style: { '--t': TYPE_TINT[it.type] || '#8a96a8' } }, ICONS[it.type] || ''), h('b', { class: 'ml' }, itemLabel(it)));
+    const head = h('div', { class: 'cue-head' }, h('span', { class: 'cue-ic', style: { '--t': TYPE_TINT[it.type] || '#8a96a8' }, html: ico(ICONS[it.type] || 'dot') }), h('b', { class: 'ml' }, itemLabel(it)));
     if (it.type === 'song' && list.song) {
       const song = list.song;
       if (song.author) head.append(h('span', { class: 'dim' }, song.author));
       const arr = h('select', { title: 'Order the sections are shown in', onchange: () => { state.arrangement = arr.value; refreshSongList(); } },
         h('option', { value: 'song' }, 'Order: as arranged'), h('option', { value: 'written' }, 'Order: as written'));
       arr.value = state.arrangement || 'song';
-      head.append(h('span', { class: 'sp' }), arr, h('button', { class: 'small', onclick: () => ctx.show('songs', song.id) }, '✎ Edit'));
+      head.append(h('span', { class: 'sp' }), arr, h('button', { class: 'small', onclick: () => ctx.show('songs', song.id) }, I('edit'), 'Edit'));
     } else head.append(h('span', { class: 'sp' }));
     if (it.type !== 'media' && it.type !== 'scripture' && it.type !== 'verseset') {
       head.append(h('div', { class: 'seg', title: 'How to show the slides' },
-        ...[['cues', '☰ Lines'], ['grid', '▦ Pictures']].map(([m, l]) => h('button', { class: state.mode === m ? 'on' : '', onclick: () => { state.mode = m; persist(); drawStage(); } }, l))));
+        ...[['cues', 'list', 'Lines'], ['grid', 'grid', 'Pictures']].map(([m, ic, l]) => h('button', { class: state.mode === m ? 'on' : '', onclick: () => { state.mode = m; persist(); drawStage(); } }, I(ic), l))));
     }
     if (it.type !== 'media' && it.type !== 'verseset' && list.items?.length > 1) head.append(autoControl(list));
-    if (!state.project?.items.some((x) => x.id === it.itemId)) head.append(h('button', { class: 'small primary', onclick: () => addToProject(projectItemFor(it)) }, '+ Run sheet'));
+    if (!state.project?.items.some((x) => x.id === it.itemId)) head.append(h('button', { class: 'small primary', onclick: () => addToProject(projectItemFor(it)) }, I('plus'), 'Run sheet'));
     stage.append(head);
 
     const body = h('div', { class: 'scroll' });
@@ -233,7 +264,7 @@ export function mount(el, c) {
       if (on) { ctx.stopAuto(); return; }
       if (!isLiveList()) ctx.goLive(list.items[0], list);
       ctx.startAuto(+secs.value, loop.checked);
-    } }, on ? '⏸ Auto' : '⏵ Auto');
+    } }, I(on ? 'pause' : 'play'), 'Auto');
     return h('div', { class: 'auto-ctl' + (on ? ' running' : '') }, btn, secs, h('label', { class: 'inline', title: 'Start again from the first slide at the end' }, loop, 'Loop'));
   }
 
@@ -325,9 +356,9 @@ export function mount(el, c) {
     const preview = ctx.live.preview?.kind === 'scripture' && ctx.live.preview.ref ? ctx.live.preview.ref : null;
     wrap.append(h('div', { class: 'vs-edit' },
       h('label', { class: 'inline', style: { margin: 0 } }, 'Name'), name, refIn,
-      preview ? h('button', { class: 'small', title: 'Add the verse in Preview to this list', onclick: () => add(preview) }, '＋ Add Preview verse') : null,
+      preview ? h('button', { class: 'small', title: 'Add the verse in Preview to this list', onclick: () => add(preview) }, I('plus'), 'Add Preview verse') : null,
       h('span', { class: 'sp' }),
-      h('button', { class: 'small primary', onclick: () => { const l = ctx.verseSetItems(set); if (l.items.length) { ctx.goLive(l.items[0], l); } else ctx.toast('Add a verse to this list first', true); } }, '▶ Show from first')));
+      h('button', { class: 'small primary', onclick: () => { const l = ctx.verseSetItems(set); if (l.items.length) { ctx.goLive(l.items[0], l); } else ctx.toast('Add a verse to this list first', true); } }, I('play'), 'Show from first')));
     wrap.append(h('div', { class: 'dsub' }, `${set.items.length} verse${set.items.length === 1 ? '' : 's'} · click a verse to show it · Prev / Next move through the list`));
     if (!set.items.length) wrap.append(h('div', { class: 'empty' }, 'This list is empty. Type a reference above and press Enter.'));
     set.items.forEach((row, i) => {
@@ -339,10 +370,10 @@ export function mount(el, c) {
         h('span', { class: 'dim', style: { width: '22px', textAlign: 'right' } }, i + 1),
         h('div', { class: 'grow vs-pick', onclick: () => ctx.goLive(list.items[i], list) },
           h('b', { class: 'ml' }, label), h('div', { class: 'muted small ml' }, text)),
-        h('button', { class: 'small primary', onclick: () => ctx.goLive(list.items[i], list) }, '▶ Show'),
-        h('button', { class: 'small ghost', title: 'Move up', onclick: () => commit(moveVerse(set, row.id, -1)) }, '↑'),
-        h('button', { class: 'small ghost', title: 'Move down', onclick: () => commit(moveVerse(set, row.id, 1)) }, '↓'),
-        h('button', { class: 'small ghost', title: 'Remove from list', onclick: () => commit(removeVerse(set, row.id)) }, '✕')));
+        h('button', { class: 'small primary', onclick: () => ctx.goLive(list.items[i], list) }, I('play'), 'Show'),
+        h('button', { class: 'small ghost', title: 'Move up', 'aria-label': 'Move up', onclick: () => commit(moveVerse(set, row.id, -1)) }, I('up')),
+        h('button', { class: 'small ghost', title: 'Move down', 'aria-label': 'Move down', onclick: () => commit(moveVerse(set, row.id, 1)) }, I('down')),
+        h('button', { class: 'small ghost', title: 'Remove from list', 'aria-label': 'Remove from list', onclick: () => commit(removeVerse(set, row.id)) }, I('x'))));
     });
     return wrap;
   }
@@ -377,9 +408,9 @@ export function mount(el, c) {
   function mediaPanel(name) {
     const k = mediaKind(name);
     const prev = k === 'video' ? h('video', { src: mediaUrl(name), muted: true, autoplay: true, loop: true, class: 'media-big' })
-      : k === 'audio' ? h('div', { class: 'media-big audio' }, '♪') : h('img', { src: mediaUrl(name), class: 'media-big' });
+      : k === 'audio' ? h('div', { class: 'media-big audio', html: ico('volume') }) : h('img', { src: mediaUrl(name), class: 'media-big' });
     return h('div', { class: 'pad' }, prev, h('div', { class: 'row', style: { marginTop: '10px' } },
-      h('button', { class: 'primary', onclick: () => showMedia(name) }, k === 'audio' ? '▶ Play' : 'Show as background'),
+      h('button', { class: 'primary', onclick: () => showMedia(name) }, k === 'audio' ? [I('play'), 'Play'] : 'Show as background'),
       k !== 'audio' ? h('span', { class: 'dim' }, 'The background stays under every slide until you clear it (F1).') : null));
   }
 
@@ -398,7 +429,7 @@ export function mount(el, c) {
 
   function drawTabs() {
     rail.innerHTML = '';
-    for (const [id, ic, label] of TABS) rail.append(h('button', { class: state.tab === id ? 'on' : '', 'data-tab': id, title: label, onclick: () => { state.tab = id; persist(); drawTabs(); drawTab(); } }, h('span', { class: 'ic' }, ic), h('span', { class: 'lb' }, label)));
+    for (const [id, ic, label] of TABS) rail.append(h('button', { class: state.tab === id ? 'on' : '', 'data-tab': id, title: label, 'aria-label': label, onclick: () => { state.tab = id; persist(); drawTabs(); drawTab(); } }, h('span', { class: 'ic', 'aria-hidden': 'true', html: ico(ic) }), h('span', { class: 'lb' }, label)));
     libTitle.textContent = TABS.find((x) => x[0] === state.tab)?.[2] || '';
     search.placeholder = { online: 'Song name or link, then Enter', scripture: 'John 3:16, യോഹന്നാൻ 3:16, or words…', versesets: 'Search your verse lists…' }[state.tab] || 'Search… (Ctrl+F)';
   }
@@ -443,7 +474,7 @@ export function mount(el, c) {
     const list = h('div', { class: 'dlist' });
     songs.forEach((s, i) => list.append(dragItem(h('div', { class: 'drow', 'data-first': i === 0 ? '' : null, onclick: () => openItem({ id: `song:${s.id}`, type: 'song', songId: s.id }), ondblclick: () => openItem({ id: `song:${s.id}`, type: 'song', songId: s.id }, true) },
       s.number ? h('span', { class: 'song-no' }, s.number) : null, h('span', { class: 'tx ml' }, s.title), s.language === 'ml' ? h('span', { class: 'badge ml' }, 'മല') : null, h('span', { class: 'dim small' }, s.author || ''),
-      h('button', { class: 'small ghost', title: 'Add to project', onclick: (e) => { e.stopPropagation(); addToProject({ type: 'song', songId: s.id }); } }, '+')), { type: 'song', songId: s.id })));
+      h('button', { class: 'small ghost', title: 'Add to project', 'aria-label': 'Add to project', onclick: (e) => { e.stopPropagation(); addToProject({ type: 'song', songId: s.id }); } }, I('plus'))), { type: 'song', songId: s.id })));
     if (!songs.length) list.append(h('div', { class: 'empty' }, q() ? 'None of your own songs match. Built-in hymns are listed below; for Malayalam try Manglish, e.g. “yahova idayan”.' : 'No songs yet. Import them in the Songs tab.'));
     // built-in hymns: picking one adds it to your songs, then opens it like any other song
     const hymnRows = h('div');
@@ -462,12 +493,12 @@ export function mount(el, c) {
         hymnRows.append(h('div', { class: 'dim small', style: { padding: '8px 8px 2px' } }, 'Hymn library'),
           ...hs.map((x) => h('div', { class: 'drow', title: [x.first, x.author, x.year].filter(Boolean).join(' · '), onclick: () => useHymn(x), ondblclick: () => useHymn(x, true) },
             h('span', { class: 'tx' }, x.title), h('span', { class: 'badge' }, 'Hymn'), h('span', { class: 'dim small' }, x.author || ''),
-            h('button', { class: 'small ghost', title: 'Add to project', onclick: (e) => { e.stopPropagation(); useHymn(x, false, true); } }, '+'))));
+            h('button', { class: 'small ghost', title: 'Add to project', 'aria-label': 'Add to project', onclick: (e) => { e.stopPropagation(); useHymn(x, false, true); } }, I('plus')))));
       }).catch(() => {});
     }
     list.append(hymnRows);
-    if (q()) list.append(h('div', { class: 'drow web', onclick: () => { state.tab = 'online'; persist(); drawTabs(); drawTab(); ctx.emit('online-search', search.value); } }, h('span', {}, '🌐'), h('span', { class: 'tx' }, `Search the internet for “${q()}”`)));
-    content.append(h('div', { class: 'dtools' }, h('label', { class: 'inline' }, h('input', { type: 'checkbox', checked: !!state.manglish, onchange: (e) => (state.manglish = e.target.checked) }), 'Type Manglish → മലയാളം'), h('span', { class: 'sp' }), h('button', { class: 'small', onclick: () => ctx.show('songs') }, 'Library…')), list);
+    if (q()) list.append(h('div', { class: 'drow web', onclick: () => { state.tab = 'online'; persist(); drawTabs(); drawTab(); ctx.emit('online-search', search.value); } }, I('globe'), h('span', { class: 'tx' }, `Search the internet for “${q()}”`)));
+    content.append(h('div', { class: 'dtools' }, h('label', { class: 'inline' }, h('input', { type: 'checkbox', checked: !!state.manglish, onchange: (e) => (state.manglish = e.target.checked) }), 'Type Manglish → മലയാളം'), h('span', { class: 'sp' }), h('button', { class: 'small', onclick: () => ctx.show('songs') }, I('songs'), 'Library')), list);
   }
 
   function tabScripture() {
@@ -481,7 +512,7 @@ export function mount(el, c) {
         const ref = { book: r.book, chapter: r.chapter, verse: r.verse, verseEnd: r.verseEnd };
         out.append(dragItem(h('div', { class: 'drow ref', 'data-first': i === 0 ? '' : null, onclick: () => openItem({ id: `ref:${JSON.stringify(ref)}`, type: 'scripture', ref }), ondblclick: () => openItem({ id: `ref:${JSON.stringify(ref)}`, type: 'scripture', ref }, true) },
           h('b', {}, formatRef(ref, bible.lang)), h('span', { class: 'tx ml dim' }, (bible.verse(ref.book, ref.chapter, ref.verse || 1) || '').slice(0, 120)),
-          h('button', { class: 'small ghost', title: 'Add to project', onclick: (e) => { e.stopPropagation(); addToProject({ type: 'scripture', ref }); } }, '+')), { type: 'scripture', ref }));
+          h('button', { class: 'small ghost', title: 'Add to project', 'aria-label': 'Add to project', onclick: (e) => { e.stopPropagation(); addToProject({ type: 'scripture', ref }); } }, I('plus'))), { type: 'scripture', ref }));
       });
       const idx = ctx.verseIndex(/[ഀ-ൿ]/.test(text) ? 'ml' : 'en');
       const hits = idx ? idx.search(text, 12, 1) : [];
@@ -491,7 +522,7 @@ export function mount(el, c) {
         const b = ctx.bibleForLang(/[ഀ-ൿ]/.test(text) ? 'ml' : 'en') || bible;
         out.append(dragItem(h('div', { class: 'drow ref', 'data-first': !refs.length && i === 0 ? '' : null, onclick: () => openItem({ id: `ref:${JSON.stringify(ref)}`, type: 'scripture', ref }) },
           h('b', {}, formatRef(ref, b.lang)), h('span', { class: 'tx ml dim' }, (b.verse(ref.book, ref.chapter, ref.verse) || '').slice(0, 140)),
-          h('button', { class: 'small ghost', onclick: (e) => { e.stopPropagation(); addToProject({ type: 'scripture', ref }); } }, '+')), { type: 'scripture', ref }));
+          h('button', { class: 'small ghost', title: 'Add to project', 'aria-label': 'Add to project', onclick: (e) => { e.stopPropagation(); addToProject({ type: 'scripture', ref }); } }, I('plus'))), { type: 'scripture', ref }));
       });
       if (!refs.length && !hits.length) out.append(h('div', { class: 'empty' }, 'Nothing found.'));
     }
@@ -515,12 +546,12 @@ export function mount(el, c) {
     sets.forEach((s, i) => {
       const it = { id: `vset:${s.id}`, type: 'verseset', setId: s.id };
       list.append(h('div', { class: 'drow' + (state.open?.type === 'verseset' && state.open.setId === s.id ? ' on' : ''), 'data-first': i === 0 ? '' : null, onclick: () => openItem(it), ondblclick: () => openItem(it, true) },
-        h('span', {}, '📑'), h('span', { class: 'tx ml' }, s.name), h('span', { class: 'badge' }, `${s.items?.length || 0} verses`),
-        h('button', { class: 'small primary', title: 'Show the first verse, then Next moves through the list', onclick: (e) => { e.stopPropagation(); openItem(it, true); } }, '▶'),
-        h('button', { class: 'small ghost', title: 'Delete this verse list', onclick: async (e) => { e.stopPropagation(); if (!confirm(`Delete the verse list “${s.name}”?`)) return; await ctx.deleteVerseSet?.(s.id); if (state.open?.setId === s.id) { state.open = null; state.list = null; drawStage(); } await refreshVerseSets(); drawTab(); } }, '🗑')));
+        I('verseList'), h('span', { class: 'tx ml' }, s.name), h('span', { class: 'badge' }, `${s.items?.length || 0} verses`),
+        h('button', { class: 'small primary', title: 'Show the first verse, then Next moves through the list', 'aria-label': 'Show', onclick: (e) => { e.stopPropagation(); openItem(it, true); } }, I('play')),
+        h('button', { class: 'small ghost', title: 'Delete this verse list', 'aria-label': 'Delete this verse list', onclick: async (e) => { e.stopPropagation(); if (!confirm(`Delete the verse list “${s.name}”?`)) return; await ctx.deleteVerseSet?.(s.id); if (state.open?.setId === s.id) { state.open = null; state.list = null; drawStage(); } await refreshVerseSets(); drawTab(); } }, I('trash'))));
     });
     if (!sets.length) list.append(h('div', { class: 'empty' }, q() ? 'No verse list matches.' : 'No verse lists yet. Make one above, give it a name (e.g. “Sunday sermon”), then add the verses you will read. Click a verse to show it and use Next to move through the list.'));
-    content.append(h('div', { class: 'dtools' }, nameIn, h('button', { class: 'small primary', onclick: make }, '＋ New verse list')), list);
+    content.append(h('div', { class: 'dtools' }, nameIn, h('button', { class: 'small primary', onclick: make }, I('plus'), 'New verse list')), list);
   }
 
   async function mediaFiles() { return (await ctx.api.media.list()).sort().reverse(); }
@@ -540,10 +571,10 @@ export function mount(el, c) {
       const k = mediaKind(n);
       const thumb = k === 'video' ? h('video', { src: mediaUrl(n) + '#t=1', muted: true, preload: 'metadata' }) : h('img', { src: mediaUrl(n), loading: 'lazy' });
       const card = dragItem(h('div', { class: 'mcard' + (cur?.src === n ? ' live' : ''), 'data-first': i === 0 ? '' : null, title: `${mediaTitle(n)} — click to use as background`, onclick: () => showMedia(n) },
-        thumb, k === 'video' ? h('span', { class: 'mbadge' }, '▶ video') : null,
+        thumb, k === 'video' ? h('span', { class: 'mbadge' }, 'Video') : null,
         h('div', { class: 'mcap' }, h('span', { class: 'tx' }, mediaTitle(n)),
-          h('button', { class: 'small ghost', title: 'Add to project', onclick: (e) => { e.stopPropagation(); addToProject({ type: 'media', name: n }); } }, '+'),
-          h('button', { class: 'small ghost', title: 'Delete from library', onclick: async (e) => { e.stopPropagation(); if (confirm(`Delete ${mediaTitle(n)}?`)) { await ctx.api.media.delete(n); drawTab(); } } }, '🗑'))), { type: 'media', name: n });
+          h('button', { class: 'small ghost', title: 'Add to project', 'aria-label': 'Add to project', onclick: (e) => { e.stopPropagation(); addToProject({ type: 'media', name: n }); } }, I('plus')),
+          h('button', { class: 'small ghost', title: 'Delete from library', 'aria-label': 'Delete from library', onclick: async (e) => { e.stopPropagation(); if (confirm(`Delete ${mediaTitle(n)}?`)) { await ctx.api.media.delete(n); drawTab(); } } }, I('trash')))), { type: 'media', name: n });
       if (k === 'video') { card.onmouseenter = () => thumb.play().catch(() => {}); card.onmouseleave = () => thumb.pause(); }
       grid.append(card);
     });
@@ -564,22 +595,22 @@ export function mount(el, c) {
     const sink = h('select', { title: 'Sound output', onchange: () => A.setSink(sink.value) }, h('option', { value: '' }, 'Default speakers'));
     navigator.mediaDevices?.enumerateDevices?.().then((ds) => ds.filter((d) => d.kind === 'audiooutput' && d.deviceId !== 'default').forEach((d) => sink.append(h('option', { value: d.deviceId, selected: d.deviceId === A.sinkId }, d.label || 'Output device'))));
     const player = h('div', { class: 'player' },
-      h('button', { onclick: () => A.prevTrack(), title: 'Previous' }, '⏮'),
-      h('button', { class: 'primary', onclick: () => (np ? A.pause() : shown[0] && A.play(shown[0], { playlist: files })), title: 'Play / pause' }, np?.playing ? '⏸' : '▶'),
-      h('button', { onclick: () => A.nextTrack(), title: 'Next' }, '⏭'),
-      h('button', { onclick: () => A.stopAll(), title: 'Fade out and stop (F4)' }, '■'),
+      h('button', { onclick: () => A.prevTrack(), title: 'Previous', 'aria-label': 'Previous track' }, I('prev')),
+      h('button', { class: 'primary', onclick: () => (np ? A.pause() : shown[0] && A.play(shown[0], { playlist: files })), title: 'Play / pause', 'aria-label': 'Play or pause' }, I(np?.playing ? 'pause' : 'play')),
+      h('button', { onclick: () => A.nextTrack(), title: 'Next', 'aria-label': 'Next track' }, I('next')),
+      h('button', { onclick: () => A.stopAll(), title: 'Fade out and stop (F4)', 'aria-label': 'Stop' }, I('stop')),
       h('div', { class: 'grow' }, h('div', { class: 'tx ml' }, np ? mediaTitle(np.name) : 'Nothing playing'), h('div', { class: 'row' }, seek, timeEl)),
       h('label', { class: 'inline' }, h('input', { type: 'checkbox', checked: A.loop, onchange: (e) => A.setLoop(e.target.checked) }), 'Loop'),
-      h('span', { class: 'dim' }, '🔊'), vol, sink);
+      I('volume'), vol, sink);
     content.append(h('div', { class: 'audio-wrap' }, h('div', { class: 'audio-main' }, player,
-      h('div', { class: 'dtools' }, h('button', { class: 'small primary', onclick: async () => { const n = await ctx.api.media.add('audio'); if (n.length) drawTab(); } }, '+ Add audio'),
+      h('div', { class: 'dtools' }, h('button', { class: 'small primary', onclick: async () => { const n = await ctx.api.media.add('audio'); if (n.length) drawTab(); } }, I('plus'), 'Add audio'),
         h('span', { class: 'dim' }, 'Clips under 30 seconds play as sound effects on top of the music.')),
       (() => {
         const l = h('div', { class: 'dlist' });
         shown.forEach((n, i) => l.append(h('div', { class: 'drow' + (np?.name === n ? ' playing' : ''), 'data-first': i === 0 ? '' : null, onclick: () => A.play(n, { playlist: files }) },
-          h('span', {}, np?.name === n && np.playing ? '🔊' : '♪'), h('span', { class: 'tx ml' }, mediaTitle(n)),
-          h('button', { class: 'small ghost', title: 'Add to project', onclick: (e) => { e.stopPropagation(); addToProject({ type: 'media', name: n }); } }, '+'),
-          h('button', { class: 'small ghost', title: 'Delete', onclick: async (e) => { e.stopPropagation(); if (confirm(`Delete ${mediaTitle(n)}?`)) { await ctx.api.media.delete(n); drawTab(); } } }, '🗑'))));
+          I(np?.name === n && np.playing ? 'volume' : 'songs'), h('span', { class: 'tx ml' }, mediaTitle(n)),
+          h('button', { class: 'small ghost', title: 'Add to project', 'aria-label': 'Add to project', onclick: (e) => { e.stopPropagation(); addToProject({ type: 'media', name: n }); } }, I('plus')),
+          h('button', { class: 'small ghost', title: 'Delete', 'aria-label': 'Delete', onclick: async (e) => { e.stopPropagation(); if (confirm(`Delete ${mediaTitle(n)}?`)) { await ctx.api.media.delete(n); drawTab(); } } }, I('trash')))));
         if (!shown.length) l.append(h('div', { class: 'empty' }, 'No audio yet. Add songs, backing tracks or sound effects (MP3, WAV, M4A, OGG, FLAC).'));
         return l;
       })()), metronomePanel()));
@@ -593,7 +624,7 @@ export function mount(el, c) {
     return h('div', { class: 'metro card' }, h('h3', { style: { marginTop: 0 } }, 'Metronome'),
       h('div', { class: 'row' }, bpm, h('span', { class: 'dim' }, 'BPM'), beats),
       h('div', { class: 'row', style: { marginTop: '8px' } },
-        h('button', { class: M.on ? 'toggle on' : 'primary', onclick: () => ctx.audio.metronome(!M.on, { bpm: +bpm.value, beats: +beats.value }) }, M.on ? '■ Stop' : '▶ Start'),
+        h('button', { class: M.on ? 'toggle on' : 'primary', onclick: () => ctx.audio.metronome(!M.on, { bpm: +bpm.value, beats: +beats.value }) }, I(M.on ? 'stop' : 'play'), M.on ? 'Stop' : 'Start'),
         h('button', { onclick: () => { const b = ctx.audio.tap(); if (b) { bpm.value = b; ctx.audio.metronome(M.on, { bpm: b, restart: M.on }); } } }, 'Tap tempo')),
       h('div', { class: 'dim', style: { marginTop: '6px', fontSize: '12px' } }, 'Plays on this computer only (for the band’s in-ear mix, route this output to them).'));
   }
@@ -607,14 +638,14 @@ export function mount(el, c) {
       list.append(h('div', { class: 'drow' + (on ? ' on' : ''), 'data-first': i === 0 ? '' : null, onclick: () => ctx.toggleOverlay(o.id) },
         h('span', { class: 'switch' + (on ? ' on' : '') }), h('b', { class: 'ml' }, o.name || o.text || o.type),
         h('span', { class: 'badge' }, o.type), h('span', { class: 'dim' }, OVERLAY_POSITIONS[o.position] || ''), h('span', { class: 'tx ml dim' }, o.type === 'text' ? `${o.text || ''}${o.sub ? ' · ' + o.sub : ''}` : o.type === 'ticker' ? o.text : ''),
-        h('button', { class: 'small ghost', title: 'Change it and place it on the screen', onclick: (e) => { e.stopPropagation(); ctx.show('design', { ov: o.id }); } }, '✎'),
-        h('button', { class: 'small ghost', onclick: async (e) => { e.stopPropagation(); if (confirm(`Delete overlay “${o.name}”?`)) { const copy = structuredClone(o); await ctx.api.overlays.delete(o.id); await ctx.refreshOverlays(); ctx.sendLive(); drawTab(); ctx.undoable(copy.name || 'overlay', async () => { await ctx.api.overlays.save(copy); await ctx.refreshOverlays(); if (state.tab === 'overlays') drawTab(); }); } } }, '🗑')));
+        h('button', { class: 'small ghost', title: 'Change it and place it on the screen', 'aria-label': 'Edit overlay', onclick: (e) => { e.stopPropagation(); ctx.show('design', { ov: o.id }); } }, I('edit')),
+        h('button', { class: 'small ghost', onclick: async (e) => { e.stopPropagation(); if (confirm(`Delete overlay “${o.name}”?`)) { const copy = structuredClone(o); await ctx.api.overlays.delete(o.id); await ctx.refreshOverlays(); ctx.sendLive(); drawTab(); ctx.undoable(copy.name || 'overlay', async () => { await ctx.api.overlays.save(copy); await ctx.refreshOverlays(); if (state.tab === 'overlays') drawTab(); }); } } }, I('trash'))));
     });
     if (!shown.length) list.append(h('div', { class: 'empty' }, 'Overlays sit on top of everything: a speaker’s name, your logo in the corner, a scrolling announcement, a clock or a countdown. Create one with the buttons above.'));
     const tplSel = h('select', { class: 'small', onchange: async () => { const tpl = OVERLAY_TEMPLATES[+tplSel.value]; tplSel.value = ''; if (!tpl) return; const { label, category, ...o } = tpl; if (o.type === 'image' && !o.src) { overlayForm(o); return; } o.id = uid('ov'); if (o.type === 'qr') o.svg = await ctx.api.qr(o.qrText || 'https://example.org'); await ctx.api.overlays.save(o); await ctx.refreshOverlays(); drawTab(); ctx.toast(`Added “${o.name}” — click it to show, ✎ to change it`); } },
       h('option', { value: '' }, '+ Add from a template…'), ...OVERLAY_CATEGORIES.map((cat) => h('optgroup', { label: cat }, ...OVERLAY_TEMPLATES.map((x, i) => [x, i]).filter(([x]) => x.category === cat).map(([x, i]) => h('option', { value: i }, x.label)))));
     tplSel.value = '';
-    content.append(h('div', { class: 'dtools' }, tplSel, h('button', { class: 'small', onclick: () => overlayForm({ type: 'text', name: '', text: '', position: 'lower' }) }, '+ Blank'), h('button', { class: 'small', title: 'Drag overlays to any place on the screen', onclick: () => ctx.show('design') }, '✦ Arrange on screen'), h('span', { class: 'sp' }), h('button', { class: 'small', onclick: () => ctx.clearOverlays() }, 'Turn all off (F3)')), list);
+    content.append(h('div', { class: 'dtools' }, tplSel, h('button', { class: 'small', onclick: () => overlayForm({ type: 'text', name: '', text: '', position: 'lower' }) }, '+ Blank'), h('button', { class: 'small', title: 'Drag overlays to any place on the screen', onclick: () => ctx.show('design') }, I('sparkle'), 'Arrange on screen'), h('span', { class: 'sp' }), h('button', { class: 'small', onclick: () => ctx.clearOverlays() }, 'Turn all off (F3)')), list);
   }
 
   async function overlayForm(o) {
@@ -668,15 +699,15 @@ export function mount(el, c) {
         h('span', { class: 'tval mono', 'data-timer-id': t.id }, T.display(t.id)),
         h('b', { class: 'ml' }, t.name), h('span', { class: 'dim' }, t.type === 'until' ? `until ${t.until}` : t.type === 'up' ? 'stopwatch' : `${t.minutes} min`),
         h('span', { class: 'sp' }),
-        t.type !== 'until' ? h('button', { class: 'small ' + (T.isRunning(t.id) ? '' : 'primary'), onclick: () => { T.toggle(t.id); drawTab(); } }, T.isRunning(t.id) ? '⏸ Pause' : '▶ Start') : null,
-        t.type !== 'until' ? h('button', { class: 'small', onclick: () => { T.reset(t.id); drawTab(); } }, '↺ Reset') : null,
+        t.type !== 'until' ? h('button', { class: 'small ' + (T.isRunning(t.id) ? '' : 'primary'), onclick: () => { T.toggle(t.id); drawTab(); } }, I(T.isRunning(t.id) ? 'pause' : 'play'), T.isRunning(t.id) ? 'Pause' : 'Start') : null,
+        t.type !== 'until' ? h('button', { class: 'small', onclick: () => { T.reset(t.id); drawTab(); } }, I('refresh'), 'Reset') : null,
         h('button', { class: 'small' + (onScreen ? ' toggle on' : ''), title: 'Show this timer on the projector', onclick: async () => {
           let o = ov;
           if (!o) { o = { id: uid('ov'), type: 'timer', name: t.name, text: t.label || '', timerId: t.id, position: 'center', size: 160, color: '#ffffff', bg: 'transparent' }; await ctx.api.overlays.save(o); await ctx.refreshOverlays(); }
           ctx.toggleOverlay(o.id); drawTab();
-        } }, onScreen ? '● On screen' : 'Show on screen'),
+        } }, onScreen ? 'On screen' : 'Show on screen'),
         h('label', { class: 'inline', title: 'Show on the stage display' }, h('input', { type: 'checkbox', checked: !!t.stage, onchange: async (e) => { await T.save({ ...t, stage: e.target.checked }); } }), 'Stage'),
-        h('button', { class: 'small ghost', onclick: async () => { if (confirm(`Delete timer “${t.name}”?`)) { await T.remove(t.id); drawTab(); } } }, '🗑')));
+        h('button', { class: 'small ghost', 'aria-label': 'Delete timer', onclick: async () => { if (confirm(`Delete timer “${t.name}”?`)) { await T.remove(t.id); drawTab(); } } }, I('trash'))));
     });
     if (!T.list.length) list.append(h('div', { class: 'empty' }, 'Make a countdown for the start of the service, a timer for the sermon, or a stopwatch.'));
     const name = h('input', { type: 'text', class: 'ml', placeholder: 'Name (e.g. Service starts)', style: { width: '200px' } });
@@ -700,7 +731,7 @@ export function mount(el, c) {
       const mon = h('div', { class: 'monitor' });
       grid.append(h('div', { class: 'thumb' + (cur === p.name ? ' sel' : ''), title: 'Click to use this look · double-click to change it in the designer', onclick: async () => {
         await ctx.api.settings.set({ theme: { ...p } }); await ctx.reloadSettings(); ctx.sendLive(); drawTab();
-      }, ondblclick: () => ctx.show('design') } , mon, h('div', { class: 'cap' }, h('span', {}, p.name), h('span', {}, cur === p.name ? '✓ in use' : ''))));
+      }, ondblclick: () => ctx.show('design') } , mon, h('div', { class: 'cap' }, h('span', {}, p.name), h('span', {}, cur === p.name ? 'In use' : ''))));
       ctx.lazyMonitor(mon, () => ({ kind: 'song', theme: fullTheme(p), content: { lines: ['യേശു എന്റെ ഇടയൻ', 'The Lord is my shepherd'] } }));
     });
     if (state.lookCat === 'Mine') ctx.api.looks.list().then((l) => { if (!l.length) grid.append(h('div', { class: 'empty' }, 'Save looks from the designer to see them here.')); render(l); });
@@ -716,14 +747,14 @@ export function mount(el, c) {
     const trCtl = h('div', { class: 'tr-ctl' }, h('b', {}, 'Transition'), trSel, trMs, trVal, trQuick);
     const catSel = h('select', { onchange: () => { state.lookCat = catSel.value; persist(); drawTab(); } }, ...cats.map((c) => h('option', { value: c }, c === 'Mine' ? 'My looks' : c)));
     catSel.value = state.lookCat;
-    content.append(h('div', { class: 'dtools' }, catSel, trCtl, h('span', { class: 'sp' }), h('button', { class: 'small primary', onclick: () => ctx.show('design') }, '✦ Open designer')), grid);
+    content.append(h('div', { class: 'dtools' }, catSel, trCtl, h('span', { class: 'sp' }), h('button', { class: 'small primary', onclick: () => ctx.show('design') }, I('sparkle'), 'Open designer')), grid);
   }
 
   // ---- live beam (detections)
   function tabBeam() {
     const L = ctx.listening;
     content.append(h('div', { class: 'dtools' },
-      h('button', { class: L.running ? 'toggle on' : 'primary', onclick: async () => { if (L.running) await L.stop(); else await L.start(localStorage.getItem('deepam-mic') || undefined); drawTab(); } }, L.running ? '■ Stop listening' : '🎙 Start listening'),
+      h('button', { class: L.running ? 'toggle on' : 'primary', onclick: async () => { if (L.running) await L.stop(); else await L.start(localStorage.getItem('deepam-mic') || undefined); drawTab(); } }, I(L.running ? 'stop' : 'mic'), L.running ? 'Stop listening' : 'Start listening'),
       h('span', { class: 'dim' }, L.running ? `Listening · ${L.device === 'webgpu' ? 'GPU' : 'CPU'}` : 'Detected verses appear here while you listen.'),
       h('span', { class: 'sp' }), h('button', { class: 'small', onclick: () => ctx.show('live') }, 'Open Live Beam')));
     const list = h('div', { class: 'dlist' });
@@ -741,6 +772,7 @@ export function mount(el, c) {
   offs.push(ctx.on('live', () => { if (state.list) { stage.querySelectorAll('.cue.live').forEach((x) => x.classList.remove('live')); if (isLiveList() && ctx.live.program) { const el = stage.querySelectorAll('.cue')[ctx.live.list.index]; el?.classList.add('live'); el?.scrollIntoView({ block: 'nearest' }); } } if (state.open?.type === 'verseset' && isLiveList()) stage.querySelectorAll('.vs-row-main').forEach((x, i) => x.classList.toggle('live', i === ctx.live.list.index && !!ctx.live.program)); }));
   offs.push(ctx.on('songs', () => { if (state.tab === 'songs') drawTab(); if (state.open?.type === 'song') openItem(state.open); else drawRunSheet(); }));
   offs.push(ctx.on('overlays', () => { if (state.tab === 'overlays') drawTab(); }));
+  offs.push(ctx.on('recent', () => { if (!state.open) drawStage(); }));
   offs.push(ctx.on('auto', () => { const old = document.querySelector('.cue-head .auto-ctl'); if (old && state.list) old.replaceWith(autoControl(state.list)); }));
   offs.push(ctx.on('output', () => {
     const sig = `${JSON.stringify(ctx.live.background)}|${ctx.live.overlayIds.join(',')}`;

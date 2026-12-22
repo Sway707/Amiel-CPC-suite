@@ -576,7 +576,7 @@ body.light .layer-clear button{opacity:.7}
 body.light .seg button.on{color:var(--accent)}
 body.light ::selection{background:color-mix(in srgb,var(--accent) 30%,transparent)}
 
-/* theme and layout pickers (Settings → Appearance) */
+/* theme and layout pickers (Settings → Look & feel) */
 .th-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px}
 .th-card{display:flex;flex-direction:column;align-items:stretch;gap:6px;padding:8px;text-align:left;white-space:normal;border:1px solid var(--line);background:var(--card2,var(--panel2));border-radius:var(--r,10px)}
 .th-card:hover{border-color:var(--line2,var(--line))}

@@ -6,14 +6,16 @@
 import { formatLyrics, cleanLyricsText, guessTitle, titleFromText } from '../../../shared/lyricsformat.js';
 import { sectionLabel } from '../../../shared/songs.js';
 import { debounce } from './util.js';
+import { ico } from '../icons.js';
 
-const PROVIDERS = [['web', '🌐 Web (Google)'], ['lrclib', 'LRCLIB'], ['wsml', 'മലയാളം Wikisource'], ['wsen', 'English Wikisource']];
+const PROVIDERS = [['web', 'Web (Google)'], ['lrclib', 'LRCLIB'], ['wsml', 'മലയാളം Wikisource'], ['wsen', 'English Wikisource']];
 const BADGE = { lrclib: 'LRCLIB', wsml: 'Wikisource മല', wsen: 'Wikisource', url: 'web page', web: 'web' };
 let offSearch = null, offLyrics = null, pending = null, openEditor = null, current = null, liveRoot = null, busy = '';
 let last = { query: '', results: [], errors: [] };
 
 export function onlinePanel(ctx, hooks) {
   const { h } = ctx;
+  const I = (name) => h('span', { class: 'ic', 'aria-hidden': 'true', html: ico(name) });
   const root = h('div', { class: 'online' });
   const enabled = new Set(JSON.parse(localStorage.getItem('deepam-online') || '["web","lrclib","wsml","wsen"]'));
   if (!localStorage.getItem('deepam-online-web')) { enabled.add('web'); localStorage.setItem('deepam-online-web', '1'); localStorage.setItem('deepam-online', JSON.stringify([...enabled])); }
@@ -44,16 +46,16 @@ export function onlinePanel(ctx, hooks) {
     const { results: rs, errors } = last;
     status.textContent = last.query ? `${rs.length} result${rs.length === 1 ? '' : 's'} for “${last.query}”` : '';
     if (errors.length) status.append(rs.length ? h('div', { class: 'dim' }, 'Some sources did not answer: ', errors.map((e) => e.split(':')[0]).join(', '))
-      : h('div', { class: 'on-err' }, '⚠ ', errors.join(' · '), ' — check the internet connection.'));
+      : h('div', { class: 'on-err' }, I('alert'), ' ', errors.join(' · '), ' — check the internet connection.'));
     rs.forEach((r, i) => results.append(h('div', { class: 'drow on-res', 'data-first': i === 0 ? '' : null, onclick: () => pick(r) },
       h('div', { class: 'grow' },
         h('div', { class: 'row' }, h('b', { class: 'ml tx' }, r.title),
-          r.provider === 'web' && r.text ? h('span', { class: 'badge ok', title: 'The words were found on this page' }, '✓ words') : null,
+          r.provider === 'web' && r.text ? h('span', { class: 'badge ok', title: 'The words were found on this page' }, I('check'), ' words') : null,
           h('span', { class: 'badge', title: r.engine ? `found with ${r.engine}` : '' }, BADGE[r.provider] || r.provider)),
         h('div', { class: 'dim ml tx' }, [r.artist, r.album].filter(Boolean).join(' · ')),
         r.snippet ? h('div', { class: 'ml tx snip' }, r.snippet) : null))));
     if (last.query && !rs.length && !errors.length) results.append(h('div', { class: 'empty' }, 'Nothing found. Try fewer words, the first line of the song, Malayalam script, or paste a link to a lyrics page.'));
-    if (last.query) results.append(h('div', { class: 'drow web', onclick: () => browse(last.query) }, h('span', {}, '🌐'), h('span', { class: 'tx' }, `Look for “${last.query}” myself in the browser`)));
+    if (last.query) results.append(h('div', { class: 'drow web', onclick: () => browse(last.query) }, I('globe'), h('span', { class: 'tx' }, `Look for “${last.query}” myself in the browser`)));
   }
 
   async function pick(r) {
@@ -61,7 +63,7 @@ export function onlinePanel(ctx, hooks) {
     try {
       const page = await ctx.api.online.fetch(r);
       editor({ title: page.title || r.title, author: page.author || r.artist || '', text: page.text, source: page.source || r.url || r.provider });
-    } catch (e) { status.textContent = ''; status.append(h('div', { class: 'on-err' }, `⚠ ${e.message}`)); }
+    } catch (e) { status.textContent = ''; status.append(h('div', { class: 'on-err' }, I('alert'), ` ${e.message}`)); }
   }
 
   function editor({ title = '', author = '', text = '', source = '' }) {
@@ -103,10 +105,10 @@ export function onlinePanel(ctx, hooks) {
       h('label', {}, 'Words — check them before saving (song lyrics are usually copyrighted; make sure your church has a licence such as CCLI)'), ta,
       preview,
       h('div', { class: 'row wrap', style: { marginTop: '8px' } },
-        h('button', { class: 'primary', onclick: () => save(false) }, '✓ Save & open as slides'),
+        h('button', { class: 'primary', onclick: () => save(false) }, I('check'), ' Save & open as slides'),
         h('button', { onclick: () => save(true) }, '+ Save & add to run sheet'),
-        h('button', { class: 'ghost', title: 'Tidy the text: labels, chord lines and clutter', onclick: () => { ta.value = cleanLyricsText(ta.value); refresh(); } }, '✨ Tidy'),
-        h('button', { class: 'ghost', title: 'Still has things that are not the song? Let the AI service from Settings → AI keep only the sung words (it does not change or translate them)', onclick: (e) => aiTidy(e.currentTarget) }, '🤖 Tidy with AI'))));
+        h('button', { class: 'ghost', title: 'Tidy the text: labels, chord lines and clutter', onclick: () => { ta.value = cleanLyricsText(ta.value); refresh(); } }, I('sparkle'), ' Tidy'),
+        h('button', { class: 'ghost', title: 'Still has things that are not the song? Let the AI service from Settings → Speech & AI keep only the sung words (it does not change or translate them)', onclick: (e) => aiTidy(e.currentTarget) }, I('sparkle'), ' Tidy with AI'))));
     async function aiTidy(btn) {
       const before = ta.value;
       btn.disabled = true; btn.textContent = 'Tidying…';
@@ -117,8 +119,8 @@ export function onlinePanel(ctx, hooks) {
         if (r.title && !tIn.value.trim()) tIn.value = r.title;
         refresh();
         ctx.toast('Tidied. Check the words, then save.', false, { label: 'Undo', run: () => { ta.value = before; refresh(); } });
-      } catch (e) { ctx.toast(/key|provider|set up/i.test(e.message) ? 'Add an AI key in Settings → AI to use this.' : e.message, true); }
-      btn.disabled = false; btn.textContent = '🤖 Tidy with AI';
+      } catch (e) { ctx.toast(/key|provider|set up/i.test(e.message) ? 'Add an AI key in Settings → Speech & AI to use this.' : e.message, true); }
+      btn.disabled = false; btn.replaceChildren(I('sparkle'), ' Tidy with AI');
     }
     refresh();
     ta.focus();
@@ -132,7 +134,7 @@ export function onlinePanel(ctx, hooks) {
 
   function build() {
     root.append(
-      h('div', { class: 'dtools' }, h('button', { class: 'small primary', onclick: () => go() }, '🔍 Search online'), h('button', { class: 'small', title: 'Open a browser window to look for lyrics yourself', onclick: () => browse() }, '🌐 Open browser'), h('button', { class: 'small', onclick: () => editor({}) }, '📋 Paste lyrics'), h('span', { class: 'sp' })),
+      h('div', { class: 'dtools' }, h('button', { class: 'small primary', onclick: () => go() }, I('search'), ' Search online'), h('button', { class: 'small', title: 'Open a browser window to look for lyrics yourself', onclick: () => browse() }, I('globe'), ' Open browser'), h('button', { class: 'small', onclick: () => editor({}) }, I('copy'), ' Paste lyrics'), h('span', { class: 'sp' })),
       h('div', { class: 'on-help dim' }, 'Type a song name in the search box — English, മലയാളം or Manglish (e.g. “yeshu ente idayan”) — and press Enter. The web search uses Google and opens the best lyrics pages for you. Or paste a link to any lyrics page.'),
       chips, status, results);
   }

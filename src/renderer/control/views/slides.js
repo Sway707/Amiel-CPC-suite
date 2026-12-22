@@ -5,6 +5,7 @@ import { uid } from '../../../shared/songs.js';
 import { findReferences, formatRef } from '../../../shared/bible.js';
 import { THEME_PRESETS } from '../../../shared/render.js';
 import { attachManglish, thumbGrid, debounce } from './util.js';
+import { ico } from '../icons.js';
 
 export const id = 'slides';
 export const icon = '🖼';
@@ -30,11 +31,12 @@ let myLooks = [];
 export function mount(el, c) {
   c.api.looks.list().then((l) => { myLooks = l; });
   ctx = c; h = c.h; t = c.t;
+  const I = (name) => h('span', { class: 'ic', 'aria-hidden': 'true', html: ico(name) });
   const list = h('div', { class: 'list scroll' });
   const body = h('div', { class: 'scroll' });
   el.append(
     h('div', { class: 'view-head' }, h('h2', {}, t('slides')), h('span', { class: 'sp' }),
-      h('button', { onclick: () => ctx.show('design', 'templates'), title: 'Welcome, offering, communion, Christmas, Easter, Malayalam slides…' }, '✦ From a template'),
+      h('button', { onclick: () => ctx.show('design', 'templates'), title: 'Welcome, offering, communion, Christmas, Easter, Malayalam slides…' }, I('sparkle'), 'From a template'),
       h('button', { onclick: () => open({ id: uid('pres'), title: 'New sermon', notes: SAMPLE, slides: [], created: Date.now() }) }, '+ New presentation')),
     h('div', { class: 'view-body' },
       h('div', { class: 'pane', style: { width: '240px', flex: 'none' } }, list),
@@ -94,19 +96,19 @@ export function mount(el, c) {
           return base;
         });
         sel = 0; await save(); draw();
-      } catch (e) { ctx.toast(e.message, true); btn.disabled = false; btn.textContent = '✨ ' + t('generateAI'); }
+      } catch (e) { ctx.toast(e.message, true); btn.disabled = false; btn.replaceChildren(I('sparkle'), document.createTextNode(t('generateAI'))); }
     };
     const presentAll = (fromSel = false) => { const l = ctx.presentationItems(pres); if (!l.items.length) return; ctx.goLive(l.items[fromSel ? sel : 0], l); };
 
     body.append(h('div', { class: 'pad' },
       h('div', { class: 'row' }, h('div', { class: 'grow' }, title), themeSel,
-        h('button', { class: 'primary', onclick: () => presentAll(false) }, '▶ ' + t('present')),
+        h('button', { class: 'primary', onclick: () => presentAll(false) }, I('play'), t('present')),
         h('button', { class: 'danger', onclick: async () => { if (!confirm('Delete this presentation?')) return; const copy = structuredClone(pres); await ctx.api.presentations.delete(pres.id); pres = null; draw(); loadList(); ctx.undoable(copy.title || 'presentation', async () => { await ctx.api.presentations.save(copy); loadList(); }); } }, t('delete'))),
       h('label', {}, 'Sermon notes —  # title  ·  ## point  ·  - bullet  ·  > quote  ·  a reference on its own line (John 3:16 / യോഹന്നാൻ 3:16) becomes a verse slide'),
       notes,
       h('div', { class: 'row wrap', style: { marginTop: '8px' } },
-        h('button', { onclick: genOffline }, '⚙ ' + t('generate')),
-        h('button', { onclick: (e) => genAI(e.currentTarget), title: 'Uses the AI service set up in Settings → AI' }, '✨ ' + t('generateAI')), aiLang,
+        h('button', { onclick: genOffline }, I('slides'), t('generate')),
+        h('button', { onclick: (e) => genAI(e.currentTarget), title: 'Uses the AI service set up in Settings → Speech & AI' }, I('sparkle'), t('generateAI')), aiLang,
         h('span', { class: 'sp' }), h('label', { class: 'inline' }, mang, t('manglish')),
         h('button', { onclick: () => addSlide('title') }, '+ Title'), h('button', { onclick: () => addSlide('bullets') }, '+ Points'),
         h('button', { onclick: () => addSlide('verse') }, '+ Verse'), h('button', { onclick: () => addSlide('quote') }, '+ Quote'), h('button', { onclick: () => addSlide('text') }, '+ Text'),
@@ -149,7 +151,7 @@ export function mount(el, c) {
     const type = h('select', { onchange: () => { s.type = type.value; if (s.type === 'verse' && !s.ref) s.ref = { book: 42, chapter: 3, verse: 16 }; save(); draw(); } }, ...['title', 'bullets', 'verse', 'quote', 'text', 'image'].map((x) => h('option', { value: x }, x)));
     type.value = s.type;
     box.append(h('div', { class: 'row' }, h('div', { style: { width: '160px' } }, h('label', {}, 'Type'), type), h('span', { class: 'sp' }),
-      h('button', { onclick: () => move(-1) }, '↑'), h('button', { onclick: () => move(1) }, '↓'),
+      h('button', { title: 'Move up', 'aria-label': 'Move up', onclick: () => move(-1) }, I('up')), h('button', { title: 'Move down', 'aria-label': 'Move down', onclick: () => move(1) }, I('down')),
       h('button', { onclick: () => { pres.slides.splice(sel + 1, 0, { ...JSON.parse(JSON.stringify(s)), id: uid('sl') }); sel++; save(); draw(); } }, 'Duplicate'),
       h('button', { class: 'danger', onclick: () => { pres.slides.splice(sel, 1); sel = Math.max(0, sel - 1); save(); draw(); } }, t('delete'))));
     if (s.type === 'title') box.append(field('Title', 'title'), field('Subtitle', 'subtitle'));

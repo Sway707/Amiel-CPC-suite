@@ -11,6 +11,8 @@ import { Timers } from './timers.js';
 import { AudioEngine } from './audio.js';
 import { serveRemote } from './remoteapi.js';
 import { applyUi } from './appearance.js';
+import { ico, hydrateIcons } from './icons.js';
+import { addRecent, cleanRecent, recentFromItem } from '../../shared/recent.js';
 import { setupResize } from './resize.js';
 import { initQol } from './qol.js';
 import { initTools } from './tools.js';
@@ -323,6 +325,7 @@ export function goLive(item, list = undefined) {
   }
   if (L.program !== item) { L.annotation = { strokes: [] }; ctx.emit('annotation', L.annotation); }
   L.program = item;
+  remember(item);
   L.special = null;
   L.cleared = false;
   if (L.list?.source?.type === 'song') {
@@ -384,7 +387,9 @@ export function sendLive() {
   if (!L.black && !L.special) state.feedItem = feedItemFor(L.program);
   api.live.set(state);
   renderMonitor(lvMon, state);
-  document.getElementById('lvLabel').textContent = L.black ? 'BLACK' : (item?.label || '');
+  document.getElementById('lvLabel').textContent = L.black ? 'Black screen' : (item?.label || '');
+  const cnt = document.getElementById('lvCount');
+  if (cnt) cnt.textContent = !L.black && L.list?.items?.length > 1 && typeof L.list.index === 'number' && L.list.index >= 0 ? `${L.list.index + 1} / ${L.list.items.length}` : '';
   renderLiveList();
   updateLayerButtons();
   ctx.emit('output', state);
@@ -415,11 +420,20 @@ export function clearOverlays() { ctx.live.overlayIds = []; ctx.hideAlert?.(); s
 export function clearAudio() { ctx.audio.stopAll(); }
 export function clearAll() {
   const L = ctx.live;
+  // keep a copy for a few seconds so an accidental "Clear all" during the service can be taken back
+  const snap = { black: L.black, special: L.special, program: L.program, list: L.list, index: L.list?.index, cleared: L.cleared, background: L.background, overlayIds: [...L.overlayIds], annotation: { strokes: [...(L.annotation?.strokes || [])] } };
+  const hadSomething = L.program || L.special || L.background || L.overlayIds.length;
   Object.assign(L, { black: false, special: null, program: null, list: null, background: null, overlayIds: [], annotation: { strokes: [] } });
   ctx.emit('annotation', L.annotation);
   ctx.stopAuto?.(); ctx.hideAlert?.();
   ctx.audio.stopAll();
   sendLive(); updateToggles(); ctx.emit('live', L);
+  if (hadSomething) toast('Cleared everything on the screen', false, { label: 'Undo', run: () => {
+    Object.assign(L, { black: snap.black, special: snap.special, program: snap.program, list: snap.list, cleared: snap.cleared, background: snap.background, overlayIds: snap.overlayIds, annotation: snap.annotation });
+    if (snap.list && typeof snap.index === 'number') snap.list.index = snap.index;
+    ctx.emit('annotation', L.annotation);
+    sendLive(); updateToggles(); ctx.emit('live', L);
+  } });
 }
 function updateLayerButtons() {
   const L = ctx.live;
@@ -689,6 +703,22 @@ let remoteTimer = null;
 function sendRemoteInfoSoon() { clearTimeout(remoteTimer); remoteTimer = setTimeout(sendLive, 50); }
 
 // ---------------------------------------------------------------------------
+// Recently shown (jump back in) — kept on this computer, offered on the welcome screen and in quick search
+// ---------------------------------------------------------------------------
+let recentList = (() => { try { return cleanRecent(JSON.parse(localStorage.getItem('deepam-recent') || '[]')); } catch { return []; } })();
+export function recentItems() { return recentList; }
+export function forgetRecent() { recentList = []; try { localStorage.removeItem('deepam-recent'); } catch { /* ignore */ } ctx.emit('recent', recentList); }
+function remember(item) {
+  const L = ctx.live;
+  const song = item.kind === 'song' && L.list?.source?.type === 'song' ? ctx.songs.find((s) => s.id === L.list.source.id) : null;
+  const r = recentFromItem(item, song);
+  if (!r || recentList[0]?.key === r.key) return;
+  recentList = addRecent(recentList, r);
+  try { localStorage.setItem('deepam-recent', JSON.stringify(recentList)); } catch { /* ignore */ }
+  ctx.emit('recent', recentList);
+}
+
+// ---------------------------------------------------------------------------
 // Navigation & boot
 // ---------------------------------------------------------------------------
 const VIEWS = [showView, liveView, songsView, slidesView, designView, bibleView, lexiconView, serviceView, notesView, settingsView];
@@ -714,7 +744,7 @@ export function show(id, arg) {
 }
 ctx.show = show;
 ctx.songKeys = songKeys;
-Object.assign(ctx, { jumpSection, lazyMonitor, themeFor, setBackground, toggleOverlay, clearBackground, clearOverlays, clearAudio, clearAll, setPreview, goLive, next, prev, black, clear, logo, showSpecial, sendLive, renderMonitor, itemState, scriptureItem, scriptureList, verseSetItems, songItems, presentationItems, slideItem, addDetection, listening, primaryBible, secondaryBible, parallelBible, bibleForLang, verseIndex, loadBible, refreshBibles, importBible, deleteBible, follower });
+Object.assign(ctx, { jumpSection, lazyMonitor, themeFor, ico, setBackground, toggleOverlay, clearBackground, clearOverlays, clearAudio, clearAll, setPreview, goLive, next, prev, black, clear, logo, showSpecial, sendLive, renderMonitor, itemState, scriptureItem, scriptureList, verseSetItems, songItems, presentationItems, slideItem, addDetection, listening, primaryBible, secondaryBible, parallelBible, bibleForLang, verseIndex, loadBible, refreshBibles, importBible, deleteBible, follower, recentItems, forgetRecent });
 initTools(ctx);
 
 // Screens grouped by what the operator is doing, in the order of a service week (numbers stay 1–9).
@@ -745,13 +775,13 @@ function buildNav() {
   const item = (v) => {
     const n = VIEWS.indexOf(v) + 1;
     return h('button', { 'data-view': v.id, onclick: () => show(v.id), title: `${t(v.id)} — ${NAV_ABOUT[v.id] || ''}${n <= 9 ? `  (key ${n})` : ''}`, 'aria-label': `${t(v.id)}${NAV_ABOUT[v.id] ? ` — ${NAV_ABOUT[v.id]}` : ''}` },
-      h('span', { class: 'ic', 'aria-hidden': 'true' }, v.icon),
-      h('span', { class: 'lb' }, h('span', { class: 'nm' }, t(v.id)), ml ? null : h('span', { class: 'ab' }, NAV_ABOUT[v.id] || '')),
+      h('span', { class: 'ic', 'aria-hidden': 'true', html: ico(v.id) }),
+      h('span', { class: 'lb' }, h('span', { class: 'nm' }, t(v.id)), h('span', { class: 'lk', 'aria-hidden': 'true' }, '')),
       n <= 9 ? h('kbd', { class: 'nk', 'aria-hidden': 'true' }, String(n)) : null);
   };
   nav.append(
-    h('div', { class: 'brand', title: 'Deepam Suite' }, h('span', { class: 'bm', 'aria-hidden': 'true' }, 'ദീ'), h('span', { class: 'bn' }, 'Deepam Suite')),
-    h('button', { class: 'nav-search', onclick: () => ctx.openPalette?.(), title: 'Find any song, verse, screen or setting', 'aria-label': ml ? 'തിരയുക' : 'Search everything' }, h('span', { class: 'ic', 'aria-hidden': 'true' }, '🔍'), h('span', { class: 'lb' }, ml ? 'തിരയുക' : 'Search everything'), h('kbd', { 'aria-hidden': 'true' }, mac ? '⌘K' : 'Ctrl K')));
+    h('div', { class: 'brand', title: 'Deepam Suite' }, h('span', { class: 'bm', 'aria-hidden': 'true', html: ico('flame') }), h('span', { class: 'bn' }, 'Deepam Suite')),
+    h('button', { class: 'nav-search', onclick: () => ctx.openPalette?.(), title: 'Find any song, verse, screen or action (Ctrl/⌘ K)', 'aria-label': ml ? 'തിരയുക' : 'Search everything' }, h('span', { class: 'ic', 'aria-hidden': 'true', html: ico('search') }), h('span', { class: 'nm' }, ml ? 'തിരയുക' : 'Search…'), h('kbd', { 'aria-hidden': 'true' }, mac ? '⌘K' : 'Ctrl K')));
   const byId = Object.fromEntries(VIEWS.map((v) => [v.id, v]));
   for (const g of NAV_GROUPS) {
     nav.append(h('div', { class: 'nav-group' }, ml ? g.ml : g.en));
@@ -832,9 +862,9 @@ async function statusBar() {
     const u = ctx.info.urls;
     el.innerHTML = '';
     el.append(
-      h('div', {}, '📱 Remote: ', h('a', { onclick: () => show('settings', 'remote') }, u.remote), ` · PIN ${ctx.settings.remotePin}`),
-      h('div', {}, `👥 Notes: ${u.notes}${c ? ` · ${c.notes} connected` : ''}`),
-      h('div', { class: 'dim' }, `OBS browser source: ${u.output.replace(u.ips[0] || '127.0.0.1', '127.0.0.1')}`),
+      h('div', { class: 'st-row', title: 'Phone remote — click for the QR code' }, h('span', { class: 'ic', 'aria-hidden': 'true', html: ico('show') }), h('b', {}, 'Remote'), h('a', { onclick: () => show('settings', 'remote') }, u.remote.replace(/^https?:\/\//, '')), h('span', { class: 'st-pin' }, `PIN ${ctx.settings.remotePin}`)),
+      h('div', { class: 'st-row', title: 'Notes on phones' }, h('span', { class: 'ic', 'aria-hidden': 'true', html: ico('notes') }), h('b', {}, 'Notes'), h('a', { onclick: () => show('notes') }, u.notes.replace(/^https?:\/\//, '')), c?.notes ? h('span', { class: 'st-pin' }, `${c.notes} on`) : null),
+      h('div', { class: 'st-obs', title: 'OBS browser source (full screen)' }, `OBS · ${u.output.replace(u.ips[0] || '127.0.0.1', '127.0.0.1')}`),
     );
   };
   draw(ctx.info.clients);
@@ -974,6 +1004,7 @@ async function boot() {
   ctx.info = await api.app.info();
   ctx.mediaBase = `${ctx.info.urls.local}/media/`;
   buildNav();
+  hydrateIcons();
   setupResize(ctx);
   // load remaining data in the background
   Promise.all([loadBible('KJV'), loadBible('MAL1910')]).then(() => { verseIndex('en'); verseIndex('ml'); });
@@ -998,7 +1029,7 @@ async function boot() {
   document.getElementById('clrOv').onclick = clearOverlays;
   document.getElementById('clrAudio').onclick = clearAudio;
   document.getElementById('clrAll').onclick = clearAll;
-  document.getElementById('btnCaption').onclick = () => { ctx.live.captionOn = !ctx.live.captionOn; if (ctx.live.captionOn && ctx.settings.captions === 'off') toast('Choose a caption mode in Settings → Speech.'); sendLive(); updateToggles(); };
+  document.getElementById('btnCaption').onclick = () => { ctx.live.captionOn = !ctx.live.captionOn; if (ctx.live.captionOn && ctx.settings.captions === 'off') toast('Choose a caption mode in Settings → Speech & AI.'); sendLive(); updateToggles(); };
   setPreview(null);
   sendLive();
   keyboard();

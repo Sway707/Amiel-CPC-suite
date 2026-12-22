@@ -53,7 +53,7 @@ function draw() {
     h('span', { class: 'sp' }),
     h('label', { class: 'muted', style: { fontSize: '12px' } }, 'Look for'), tsel,
     S.target !== 'theme' && ctx.settings[S.target] ? h('button', { class: 'small ghost', title: 'Use the main look for this content again', onclick: async () => { await save(null); S.th = fullTheme(ctx.settings.theme); draw(); } }, 'Use main look') : null,
-    h('button', { class: 'primary' + (S.dirty ? ' pulse' : ''), onclick: () => save(S.th) }, S.dirty ? 'Apply look ●' : 'Apply look')));
+    h('button', { class: 'primary' + (S.dirty ? ' pulse' : ''), onclick: () => save(S.th) }, S.dirty ? 'Apply look (unsaved)' : 'Apply look')));
   const body = h('div', { class: 'design-body' });
   r.append(body);
   if (S.mode === 'templates') drawTemplates(body);
@@ -155,7 +155,7 @@ async function drawMine(body) {
   const grid = h('div', { class: 'thumbs look-grid' });
   for (const l of looks) {
     grid.append(lookCard(fullTheme(l), (th) => { S.th = fullTheme(th); S.dirty = true; S.mode = 'design'; draw(); },
-      h('span', {}, h('button', { class: 'small ghost', title: 'Delete', onclick: async (e) => { e.stopPropagation(); if (confirm(`Delete look “${l.name}”?`)) { await ctx.api.looks.delete(l.id); draw(); } } }, '🗑'))));
+      h('span', {}, h('button', { class: 'small ghost', title: 'Delete', onclick: async (e) => { e.stopPropagation(); if (confirm(`Delete look “${l.name}”?`)) { await ctx.api.looks.delete(l.id); draw(); } } }, 'Delete'))));
   }
   wrap.append(grid);
 }
@@ -378,7 +378,7 @@ function lookInspector() {
   insp.append(section('Background', true,
     segBtns({ color: 'Colour', gradient: 'Gradient', radial: 'Glow', image: 'Picture', video: 'Video' }, bgType, (v) => { setBg({ type: v }); drawInspector(); }),
     bgType === 'image' || bgType === 'video' ? media : h('div', { class: 'row' }, field('Colour 1', color(th.bg.color, (v) => setBg({ color: v }))), bgType !== 'color' ? field('Colour 2', color(th.bg.color2, (v) => setBg({ color2: v }))) : null,
-      bgType !== 'color' ? field('Colour 3', h('div', { class: 'row tight' }, color(th.bg.color3 || '#000000', (v) => setBg({ color3: v })), th.bg.color3 ? h('button', { class: 'small ghost', title: 'No third colour', onclick: () => { setBg({ color3: '' }); drawInspector(); } }, '✕') : null)) : null),
+      bgType !== 'color' ? field('Colour 3', h('div', { class: 'row tight' }, color(th.bg.color3 || '#000000', (v) => setBg({ color3: v })), th.bg.color3 ? h('button', { class: 'small ghost', title: 'No third colour', onclick: () => { setBg({ color3: '' }); drawInspector(); } }, 'Remove') : null)) : null),
     bgType === 'gradient' ? field('Direction', range(0, 360, 5, th.bg.angle, (v) => setBg({ angle: v }), (v) => `${v}°`)) : null,
     bgType !== 'image' && bgType !== 'video' ? h('div', {},
       field('Motion graphics', segBtns(MOTION_STYLES, motionStyleOf(th.bg), (v) => { setBg({ motion: v !== 'none', motionStyle: v }); drawInspector(); }), 'Moving light effects drawn by the projector itself. Keep the background dark and the words bright for a big screen.'),
@@ -447,7 +447,7 @@ function overlayInspector(o) {
   insp.append(h('div', { class: 'insp-head' },
     h('button', { class: 'small ghost', onclick: () => { S.sel = null; draw(); } }, '← Look'),
     h('b', { class: 'grow ml' }, o.name || o.type),
-    h('button', { class: 'small' + (on ? ' toggle on' : ' primary'), onclick: () => { ctx.toggleOverlay(o.id); drawInspector(); } }, on ? '● On screen' : 'Show on screen')));
+    h('button', { class: 'small' + (on ? ' toggle on' : ' primary'), onclick: () => { ctx.toggleOverlay(o.id); drawInspector(); } }, on ? 'On screen' : 'Show on screen')));
   const text = ['text', 'ticker', 'timer', 'qr'].includes(o.type);
   insp.append(section('Content', true,
     field('Name in the list', h('input', { type: 'text', class: 'ml', value: o.name || '', oninput: (e) => set({ name: e.target.value }) })),

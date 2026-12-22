@@ -95,7 +95,7 @@ async function fail(r, label = 'Speech service') {
 }
 
 export async function cloudTranscribe({ kind = 'openai', url, key, model, translateModel, fallbackModel, label, audio, sampleRate = 16000, language, prompt, task = 'transcribe', timeout = 15000 }) {
-  if (!key && /groq\.com/.test(url || CLOUD_DEFAULTS.url)) throw new Error('Add your free Groq API key in Settings → Speech');
+  if (!key && /groq\.com/.test(url || CLOUD_DEFAULTS.url)) throw new Error('Add your free Groq API key in Settings → Speech & AI');
   const base = (url || CLOUD_DEFAULTS.url).replace(/\/+$/, '');
   const samples = compactSilence(audio instanceof Float32Array ? audio : new Float32Array(audio), sampleRate);
   const wav = encodeWav(samples, sampleRate);

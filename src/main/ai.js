@@ -38,15 +38,15 @@ function resolve(cfg = {}) {
   const provider = AI_PROVIDERS[cfg.provider] ? cfg.provider : detectProvider(cfg.key) || 'anthropic';
   const p = AI_PROVIDERS[provider];
   const base = String(cfg.baseUrl || p.base || '').trim().replace(/\/+$/, '');
-  if (!cfg.key && provider !== 'ollama' && provider !== 'custom') throw new Error('Add an AI API key in Settings → AI to use this feature.');
-  if (!p.native && !base) throw new Error('Enter the server address in Settings → AI.');
+  if (!cfg.key && provider !== 'ollama' && provider !== 'custom') throw new Error('Add an AI API key in Settings → Speech & AI to use this feature.');
+  if (!p.native && !base) throw new Error('Enter the server address in Settings → Speech & AI.');
   return { provider, p, base, key: String(cfg.key || '').trim(), model: String(cfg.model || '').trim() };
 }
 
 const friendly = (status, msg) => {
-  if (status === 401 || status === 403) return new Error('The AI API key was rejected. Check it in Settings → AI.');
+  if (status === 401 || status === 403) return new Error('The AI API key was rejected. Check it in Settings → Speech & AI.');
   if (status === 429) return new Error('The AI service is busy or the free limit was reached. Try again in a minute.');
-  if (status === 404) return new Error(`The AI model was not found (${msg}). Choose another model in Settings → AI.`);
+  if (status === 404) return new Error(`The AI model was not found (${msg}). Choose another model in Settings → Speech & AI.`);
   return new Error(`AI service error ${status || ''}: ${msg}`.trim());
 };
 
@@ -77,7 +77,7 @@ async function pickModel(r) {
     const ids = await listModels({ provider: r.provider, key: r.key, baseUrl: r.base });
     chosen = r.p.prefer.find((m) => ids.includes(m)) || ids[0] || chosen;
   } catch { /* use the first preference */ }
-  if (!chosen) throw new Error('Choose a model in Settings → AI.');
+  if (!chosen) throw new Error('Choose a model in Settings → Speech & AI.');
   modelCache.set(key, chosen);
   return chosen;
 }
@@ -121,7 +121,7 @@ async function chatCompat(r, { system, user, schema, maxTokens }) {
 
 // ---------------------------------------------------------------------------------- Anthropic
 function describeAnthropic(e) {
-  if (e instanceof Anthropic.AuthenticationError) return new Error('The Anthropic API key was rejected. Check it in Settings → AI.');
+  if (e instanceof Anthropic.AuthenticationError) return new Error('The Anthropic API key was rejected. Check it in Settings → Speech & AI.');
   if (e instanceof Anthropic.RateLimitError) return new Error('The AI service is busy (rate limited). Try again in a minute.');
   if (e instanceof Anthropic.APIConnectionError) return new Error('Could not reach the AI service. Check the internet connection.');
   if (e instanceof Anthropic.APIError) return new Error(`AI service error ${e.status}: ${e.message}`);

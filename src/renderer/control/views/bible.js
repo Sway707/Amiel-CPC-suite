@@ -2,6 +2,7 @@
 import { BOOKS, findReferences, formatRef } from '../../../shared/bible.js';
 import { mozhi, hasMalayalam } from '../../../shared/malayalam.js';
 import { debounce } from './util.js';
+import { ico } from '../icons.js';
 
 export const id = 'bible';
 export const icon = '📖';
@@ -11,6 +12,7 @@ let book = 42, chapter = 3, selVerse = 0, selEnd = 0; // selEnd > 0: a range of 
 
 export function mount(el, c) {
   ctx = c; h = c.h; t = c.t;
+  const I = (name) => h('span', { class: 'ic', 'aria-hidden': 'true', html: ico(name) });
   const s = ctx.settings;
   const prim = h('select', { style: { width: '200px' } });
   const sec = h('select', { style: { width: '200px' } });
@@ -25,21 +27,21 @@ export function mount(el, c) {
     prim.value = ctx.settings.primaryBible; sec.value = ctx.settings.secondaryBible || '';
     if (rmBtn) rmBtn.hidden = !list.some((b) => b.custom || !['MAL1910', 'KJV'].includes(b.id));
   };
-  const vsBtn = h('button', { title: 'Add the chosen verse (or the open chapter) to a verse list for the sermon' }, '📑 Verse list');
+  const vsBtn = h('button', { title: 'Add the chosen verse (or the open chapter) to a verse list for the sermon' }, I('verseList'), 'Verse list');
   vsBtn.onclick = () => {
     const lo = Math.min(selVerse, selEnd || selVerse), hi = Math.max(selVerse, selEnd || selVerse);
     const ref = selVerse ? { book, chapter, verse: lo, ...(hi > lo ? { verseEnd: hi } : {}) } : { book, chapter };
     ctx.chooseVerseSet?.(ref);
   };
   fillVersions();
-  const impBtn = h('button', { title: 'Import another Bible version (JSON, Zefania XML, OSIS XML, or a text/CSV/TSV table)' }, '⤓ Import Bible');
+  const impBtn = h('button', { title: 'Import another Bible version (JSON, Zefania XML, OSIS XML, or a text/CSV/TSV table)' }, I('download'), 'Import Bible');
   impBtn.onclick = async () => {
     try {
       const r = await ctx.importBible();
       if (r) { fillVersions(); drawBooks(); drawChapter(); ctx.toast(`Added “${r.name}” — choose it in the version menu`); }
     } catch (e) { ctx.toast(String(e?.message || e).replace(/^Error invoking remote method '[^']+': (Error: )?/, ''), true); }
   };
-  rmBtn = h('button', { title: 'Remove an imported Bible version' }, '🗑 Remove imported');
+  rmBtn = h('button', { title: 'Remove an imported Bible version' }, I('trash'), 'Remove imported');
   rmBtn.onclick = () => {
     const custom = (ctx.bibleInfo || []).filter((b) => b.custom || !['MAL1910', 'KJV'].includes(b.id));
     const langName = (code) => ({ ml: 'Malayalam', en: 'English', ta: 'Tamil', hi: 'Hindi' }[code] || String(code || '').toUpperCase() || 'Other');
@@ -113,7 +115,7 @@ export function mount(el, c) {
     const n = p.verseCount(book, chapter);
     verses.append(h('div', { class: 'pane-head' }, h('h2', { class: 'ml' }, formatRef({ book, chapter }, p.lang)), h('span', { class: 'sp' }),
       h('span', { class: 'muted', style: { fontSize: '12px' } }, 'Click: preview · Shift-click: pick a range (e.g. 16–17) · Double-click or Enter: show'),
-      h('button', { class: 'small primary', title: 'Show the selected verse, or the selected range, on the projector', onclick: () => showSel(true) }, '▶ Show')));
+      h('button', { class: 'small primary', title: 'Show the selected verse, or the selected range, on the projector', onclick: () => showSel(true) }, I('play'), 'Show')));
     for (let v = 1; v <= n; v++) {
       const tp = p.verse(book, chapter, v) || (s2 ? s2.verse(book, chapter, v) : '');
       const ts = s2 && ctx.settings.showParallel ? s2.verse(book, chapter, v) : '';

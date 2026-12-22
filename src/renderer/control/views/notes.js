@@ -1,5 +1,7 @@
 // Notes: the congregation companion. Members scan the QR code and follow along on their phones;
 // scriptures, slides and quotes appear as they are shown, and the sermon summary is published afterwards.
+import { ico } from '../icons.js';
+
 export const id = 'notes';
 export const icon = '👥';
 
@@ -7,6 +9,7 @@ let ctx, h, t, offs = [];
 
 export function mount(el, c) {
   ctx = c; h = c.h; t = c.t;
+  const I = (name) => h('span', { class: 'ic', 'aria-hidden': 'true', html: ico(name) });
   const body = h('div', { class: 'scroll pad' });
   el.append(h('div', { class: 'view-head' }, h('h2', {}, 'Congregation notes'), h('span', { class: 'sp' }),
     h('button', { onclick: newSession }, '+ New service session')), h('div', { class: 'view-body' }, body));
@@ -38,7 +41,7 @@ export function mount(el, c) {
         summary.value = await ctx.api.ai.notes({ transcript, title: title.value, language: lang.value, scriptures });
         ctx.toast('Draft ready: review it, then Publish.');
       } catch (e) { ctx.toast(e.message, true); }
-      btn.disabled = false; btn.textContent = '✨ Draft summary from transcript';
+      btn.disabled = false; btn.replaceChildren(I('sparkle'), document.createTextNode('Draft summary from transcript'));
     };
     const excerpt = h('input', { type: 'text', class: 'ml', placeholder: 'Send a key line to phones without showing it on screen ⏎' });
     excerpt.onkeydown = async (e) => { if (e.key === 'Enter' && excerpt.value.trim()) { e.stopPropagation(); await ctx.api.feed.push({ kind: 'excerpt', key: `q:${excerpt.value}`, text: excerpt.value.trim() }); excerpt.value = ''; draw(); } };
@@ -56,7 +59,7 @@ export function mount(el, c) {
       h('h3', {}, 'This service'), h('label', {}, 'Title'), title, h('label', {}, 'Outline'), outline,
       h('label', {}, 'Quick excerpt'), excerpt,
       h('h3', {}, 'After the sermon'),
-      h('div', { class: 'row' }, h('button', { onclick: (e) => gen(e.currentTarget), title: 'Uses the AI service set up in Settings → AI' }, '✨ Draft summary from transcript'), lang, h('span', { class: 'sp' }), h('button', { class: 'primary', onclick: save }, 'Publish to phones')),
+      h('div', { class: 'row' }, h('button', { onclick: (e) => gen(e.currentTarget), title: 'Uses the AI service set up in Settings → Speech & AI' }, I('sparkle'), 'Draft summary from transcript'), lang, h('span', { class: 'sp' }), h('button', { class: 'primary', onclick: save }, 'Publish to phones')),
       summary,
       h('h3', {}, 'Live feed'),
       ...(feed.items || []).slice().reverse().map((it) => h('div', { class: 'card', style: { padding: '8px 12px', marginBottom: '6px' } },

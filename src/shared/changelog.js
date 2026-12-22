@@ -9,6 +9,21 @@
 
 export const CHANGELOG = [
   {
+    version: '21.0.0',
+    date: '2026-12-21',
+    title: 'New look from scratch: the calm Deepam theme, a compact layout, one icon family and quality-of-life features',
+    tag: 'v21.0.0',
+    notes: [
+      'The whole interface is redrawn with the new Deepam look: warm charcoal and lamp amber, quiet lines instead of boxes in boxes, red kept for live, off-air and deletes, green only for ready and OK. Amber marks the one thing to press on each screen, so the eye knows where to go. The earlier themes (Lumen, Stillwater, Daylight and the rest) stay under Settings → Look & feel → More looks.',
+      'One icon family of hand-drawn line icons replaces the emoji across the window: navigation, toolbar buttons, library rail, live controls, annotate bar, dialogs, online search, run sheet and the right panel. Each icon has one meaning everywhere in the app (play is always “go live”, x is always “remove”).',
+      'Compact by default: tighter spacing, smaller text, an 8 px corner and a narrower preview / live panel, so the run sheet and the words on screen get the room. Comfortable spacing is one click away in Settings → Look & feel.',
+      'The welcome screen is rebuilt around the first minute: one question (“What are we showing?”), three short steps, a “Try a sample service” button that loads a welcome, a song and John 3:16, and “Jump back in” with the songs and readings you showed last.',
+      'Settings is split into six short pages with a list on the left — Look & feel, Screens & streaming, Speech & AI, Bible & songs, Church & remote, Data & about — with plain questions in place of technical labels. Appearance starts with four curated looks; the sliders moved under Details.',
+      'Quality-of-life: “Recently shown” in Show and at the top of Quick search (Ctrl+K), grouped results in Quick search, Undo for “Clear all”, a live slide counter (3 / 12) next to the Live label, a one-line hint strip under the live buttons, and a keyboard hint on Go live.',
+      'The Show library is slimmer and the rail uses icons, so songs and verses show more at once. The phone remote and the download website share the Deepam look: warm ink, lamp amber, line icons, one clear download button, short steps to start, a calmer guide that opens one screen at a time, and common questions answered before you need to ask.',
+    ],
+  },
+  {
     version: '20.2.0',
     kind: 'minor',
     date: '2026-12-20',
@@ -53,7 +68,7 @@ export const CHANGELOG = [
       'New default theme, Lumen: the whole window is redrawn from top to bottom in the style of modern Mac apps. One system font (SF Pro on Mac, Segoe UI on Windows), graphite surfaces, system blue, a quiet sidebar with rounded selected items, pill-like segmented controls, soft rounded cards and thinner scrollbars.',
       'New shape language for Lumen: buttons and fields share one rounded shape, the main action is a solid blue button, live rows and the open run-sheet card use a soft blue tint, and the library, cue list, preview and live panels all follow the same spacing.',
       'Accessibility carries over: blue focus glow on every control, larger live buttons, reduced-motion and high-contrast support, and screen-reader labels. It also respects your own accent colour if you pick another one.',
-      'It is a choice: pick Lumen in Settings → Appearance (look for the new card). Stillwater, Sanctuary, Daylight, Kasavu, High contrast, Midnight blue, Evergreen and the looks of versions 1 to 10 are all still there. Your saved theme is kept; only new installs start with Lumen.',
+      'It is a choice: pick Lumen in Settings → Look & feel (look for the new card). Stillwater, Sanctuary, Daylight, Kasavu, High contrast, Midnight blue, Evergreen and the looks of versions 1 to 10 are all still there. Your saved theme is kept; only new installs start with Lumen.',
     ],
   },
   {
@@ -65,7 +80,7 @@ export const CHANGELOG = [
       'New default theme, Stillwater: deep backwater green with a warm marigold lamp. Quiet panels, sentence-case headings, one type family, softer cards and a clear accent colour, so the live slide stays the brightest thing on screen. It keeps the Guided menu and comes with the new Clear design.',
       'Easier to see and use: a visible keyboard focus ring on every button, field, link and menu item in all themes; bigger targets on the live controls (Go live, Prev / Next, Black, Logo, Projector, Stage, Alert and the layer buttons); lighter text has stronger contrast; headings use plain sentence case instead of small capitals.',
       'Respects your computer’s settings: when “reduce motion” is on, animations and fades in this window stop; when “increase contrast” is on, borders and fields get thicker. Screen readers now hear the screen names, the current screen, the Preview and Live screens, and every message shown in the bottom bar.',
-      'Every earlier look is still there under Settings → Appearance: Sanctuary, Daylight, Kasavu, High contrast, Midnight blue, Evergreen and the looks of versions 1 to 10. Your saved theme is kept; only new installs start with Stillwater.',
+      'Every earlier look is still there under Settings → Look & feel: Sanctuary, Daylight, Kasavu, High contrast, Midnight blue, Evergreen and the looks of versions 1 to 10. Your saved theme is kept; only new installs start with Stillwater.',
     ],
   },
   {
@@ -139,7 +154,7 @@ export const CHANGELOG = [
     tag: 'v17.3.0',
     notes: [
       'New “AI Manglish” button in the song editor: your AI service writes each Malayalam line in Manglish (Malayalam in English letters, the way Malayalam Christians write songs) under it as second lyrics, for the projector, cue list and stage display.',
-      'It does not translate the meaning into English and does not use Malayalam script. It uses the AI service set up in Settings → AI (any supported service, or Ollama on this computer).',
+      'It does not translate the meaning into English and does not use Malayalam script. It uses the AI service set up in Settings → Speech & AI (any supported service, or Ollama on this computer).',
       'Check the lines after it runs, then press Save. “Remove translation” removes the Manglish too.',
     ],
   },
@@ -271,11 +286,11 @@ export const CHANGELOG = [
       'New Guided menu: every screen has its name and a short line saying what it is for, grouped by what you are doing (Present · Prepare · Scripture · Plan & share), with “Search everything” at the top and Settings at the bottom.',
       'New Sanctuary theme: calm dark grey with one warm lamp colour, so the slides and your next step stand out instead of the app.',
       'Each theme is its own design, not just new colours: Daylight has light floating panels with soft shadows and tabs along the top; Kasavu is cream and gold with a book-like serif font; High contrast has bold borders and large text for small screens and older eyes; Midnight has rounded floating panels with the screens on the left; Evergreen is flat and compact with an icon-only menu.',
-      'Choose from 9 themes in Settings → Appearance: 6 new ones (Sanctuary, Daylight, Kasavu, High contrast, Midnight, Evergreen) plus the looks of earlier versions: Glass (v6–v10), Workspace (v3–v5) and Original (v1–v2).',
+      'Choose from 9 themes in Settings → Look & feel: 6 new ones (Sanctuary, Daylight, Kasavu, High contrast, Midnight, Evergreen) plus the looks of earlier versions: Glass (v6–v10), Workspace (v3–v5) and Original (v1–v2).',
       'Want only the colours? Every theme has a “Colours only” button that changes the colours and keeps your current layout and design.',
       'Choose the menu layout yourself too: Guided, Top bar (tabs like a website), Icons only (the most room) or Classic (as in versions 1 to 10).',
       'Resize anything by dragging: the edge of the menu, the preview and live column, and the dividers between lists and editors on every screen. Your sizes are remembered; double-click a divider to put it back.',
-      'Liked the old look? Settings → Appearance → Glass brings back version 10 as it was.',
+      'Liked the old look? Settings → Look & feel → Glass brings back version 10 as it was.',
     ],
   },
   {
@@ -322,7 +337,7 @@ export const CHANGELOG = [
     notes: [
       'Much faster on Mac and Windows: thumbnails no longer play videos or animations (a video background was being played up to 13 times at once), moving backgrounds are drawn by the graphics card instead of being repainted 60 times a second, and slides off the screen are not drawn until you scroll to them.',
       'Starts about a third quicker, and Go live and Settings open more than twice as fast.',
-      'Smooth mode for slower computers (Settings → Appearance).',
+      'Smooth mode for slower computers (Settings → Look & feel).',
       'Warns you if a Mac or Windows PC is running the wrong download for its chip, which makes everything slow.',
       'Quick search (Ctrl/⌘ K): jump to any song, Bible verse, screen or action by typing.',
       'Tells you when a new version is out, and shows what changed after you update.',

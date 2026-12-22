@@ -1,8 +1,10 @@
 // Annotate: draw on the live verse or slide (pen, highlighter, text notes, erase).
 // The marks go to the projector together with the slide. They clear when the next slide goes live.
 import { annotationSvg } from '../../shared/render.js';
+import { ico } from './icons.js';
 
 let ctx, h;
+const ic = (name) => h('span', { class: 'ic', 'aria-hidden': 'true', html: ico(name) });
 const COLORS = ['#ff4d4d', '#ffd43b', '#4dff88', '#4dd2ff', '#ffffff'];
 const S = { on: false, tool: 'pen', color: '#ff4d4d', hlColor: '#ffd43b', size: 6, drawing: null };
 
@@ -37,7 +39,7 @@ function toggle(force) {
   const bar = document.getElementById('annotBar');
   const btn = document.getElementById('annotToggle');
   bar?.classList.toggle('on', S.on);
-  if (btn) { btn.classList.toggle('primary', S.on); btn.textContent = S.on ? '✎ Annotating — draw on Live' : '✎ Annotate'; }
+  if (btn) { btn.classList.toggle('primary', S.on); btn.replaceChildren(ic('edit'), S.on ? ' Annotating — draw on Live' : ' Annotate'); }
   if (S.on && !toggle.hinted) { toggle.hinted = true; ctx.toast('Draw on the Live screen. Marks go to the projector and clear when the next slide goes live.'); }
 }
 
@@ -46,25 +48,25 @@ async function initAnnotation(c) {
   const bar = document.getElementById('annotBar');
   const lvMon = document.getElementById('lvMon');
   if (!bar || !lvMon) return;
-  const toggleBtn = h('button', { id: 'annotToggle', title: 'Draw on the verse or slide (A)', onclick: () => toggle() }, '✎ Annotate');
+  const toggleBtn = h('button', { id: 'annotToggle', title: 'Draw on the verse or slide (A)', onclick: () => toggle() }, ic('edit'), ' Annotate');
   let tools, colorRow, sizeIn;
   const setTool = (tool) => {
     S.tool = tool;
     tools?.querySelectorAll('[data-tool]').forEach((b) => b.classList.toggle('on', b.dataset.tool === tool));
   };
   tools = h('div', { class: 'annot-tools' },
-    h('button', { 'data-tool': 'pen', class: 'on', title: 'Pen: draw free lines', onclick: () => setTool('pen') }, '✏️ Pen'),
-    h('button', { 'data-tool': 'hl', title: 'Highlighter: wide see-through stroke', onclick: () => { S.hlColor = S.color === '#ffffff' ? '#ffd43b' : S.color; setTool('hl'); } }, '🖍 Highlighter'),
-    h('button', { 'data-tool': 'note', title: 'Text note: click a spot on the screen, then type', onclick: () => setTool('note') }, '📝 Note'),
-    h('button', { 'data-tool': 'erase', title: 'Erase: click a mark to remove it', onclick: () => setTool('erase') }, '🧽 Erase'));
+    h('button', { 'data-tool': 'pen', class: 'on', title: 'Pen: draw free lines', onclick: () => setTool('pen') }, ic('edit'), ' Pen'),
+    h('button', { 'data-tool': 'hl', title: 'Highlighter: wide see-through stroke', onclick: () => { S.hlColor = S.color === '#ffffff' ? '#ffd43b' : S.color; setTool('hl'); } }, ic('annotate'), ' Highlighter'),
+    h('button', { 'data-tool': 'note', title: 'Text note: click a spot on the screen, then type', onclick: () => setTool('note') }, ic('caption'), ' Note'),
+    h('button', { 'data-tool': 'erase', title: 'Erase: click a mark to remove it', onclick: () => setTool('erase') }, ic('x'), ' Erase'));
   colorRow = h('span', { class: 'annot-colors' }, ...COLORS.map((col) => h('button', { class: 'swatch small-sw' + (col === S.color ? ' on' : ''), style: { background: col }, title: `Colour ${col}`, onclick: (e) => {
     S.color = col; if (S.tool === 'hl') S.hlColor = col === '#ffffff' ? '#ffd43b' : col;
     colorRow.querySelectorAll('.swatch').forEach((x) => x.classList.toggle('on', x === e.currentTarget));
   } })));
   sizeIn = h('input', { type: 'range', min: 2, max: 36, step: 1, value: S.size, title: 'Pen size', oninput: (e) => { S.size = +e.target.value; } });
   tools.append(colorRow, sizeIn,
-    h('button', { title: 'Undo the last mark', onclick: undoOne }, '↩ Undo'),
-    h('button', { title: 'Remove all marks', onclick: clearMarks }, '🗑 Clear'),
+    h('button', { title: 'Undo the last mark', onclick: undoOne }, ic('undo'), ' Undo'),
+    h('button', { title: 'Remove all marks', onclick: clearMarks }, ic('trash'), ' Clear'),
     h('span', { class: 'dim small annot-hint' }, 'Draw on the Live screen'));
   bar.append(toggleBtn, tools);
 

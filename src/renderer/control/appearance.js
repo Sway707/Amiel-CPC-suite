@@ -2,6 +2,7 @@
 // Stored in settings.ui and applied as CSS variables and body classes.
 
 export const ACCENTS = {
+  Amber: '#f2a93b',
   Blue: '#0a84ff',
   Marigold: '#f5a94f',
   Lamp: '#f2b544',
@@ -30,6 +31,12 @@ export const WALLPAPERS = {
 // The looks of earlier versions are kept as they were, so nobody has to give up a look they know.
 const dark = (o) => ({ light: false, ...o });
 export const THEMES = {
+  deepam: dark({
+    style: 'deepam', layout: 'guided', radius: 8, density: 'compact', monitorsSide: 'right',
+    label: 'Deepam', since: '21', about: 'The house look, made from scratch around a warm oil-lamp amber on soft charcoal. One icon family, quieter surfaces and a compact layout: more room for the words, fewer things to scan, one clear main action.',
+    accent: '#f2a93b', glass: false, wallpaper: 'theme',
+    vars: { bg: '#121110', panel: '#171614', panel2: '#211f1c', line: '#2c2a26', line2: '#3e3b35', ink: '#f3efe7', muted: '#a59f95', dim: '#948d83', field: '#191816', 'nav-bg': '#161513', hover: '#252320', sel: 'color-mix(in srgb,var(--accent) 16%,#211f1c)', card: '#1d1c19', card2: '#1a1917', 'card-line': '#2f2c28', 'rs-bg': '#161513', 'badge-bg': '#2a2825', 'badge-ink': '#c9c3b8', 'toast-bg': '#262421', 'lib-bg': '#151412', 'lib-rail-bg': '#131210', 'btn-hover': '#2d2a26', wall: '#121110' },
+  }),
   lumen: dark({
     style: 'lumen', layout: 'guided', radius: 10, density: 'cosy', monitorsSide: 'right',
     label: 'Lumen', since: '20', about: 'A clean, calm look in the style of modern Mac apps: graphite surfaces, system blue, rounded controls, a quiet sidebar and generous spacing. The whole window is redrawn, from the menu to the live buttons.',
@@ -98,18 +105,18 @@ export const LAYOUTS = {
 };
 
 export const UI_DEFAULTS = {
-  theme: 'lumen',
+  theme: 'deepam',
   colors: '', // another theme whose colours are used instead ("Colours only")
   layout: 'guided',
-  accent: '#0a84ff',
+  accent: '#f2a93b',
   glass: false,
   glassStrength: 0.6, // 0 = solid panels, 1 = very see-through
   wallpaper: 'theme',
   zoom: 1,
-  density: 'cosy', // cosy | compact
+  density: 'compact', // cosy | compact
   rail: 'left', // left | right
-  radius: 10,
-  monitorsWidth: 400,
+  radius: 8,
+  monitorsWidth: 336,
   navWidth: 0,
   monitorsSide: 'right', // right | left
   lite: false, // smooth mode for slower computers: no moving monitors, no glass, no UI animation
@@ -125,13 +132,13 @@ export const uiOf = (s) => {
 
 /** Only the colours of a theme (its accent, wallpaper and glass), keeping the current design and layout. */
 export function colorsPatch(id) {
-  const t = THEMES[id] || THEMES.lumen;
+  const t = THEMES[id] || THEMES.deepam;
   return { colors: id, accent: t.accent, glass: t.glass, wallpaper: t.wallpaper };
 }
 
 /** The settings for choosing a theme: its colours, glass, wallpaper and the layout it was made with. */
 export function themePatch(id, withLayout = true) {
-  const t = THEMES[id] || THEMES.lumen;
+  const t = THEMES[id] || THEMES.deepam;
   return { theme: id, colors: '', accent: t.accent, glass: t.glass, wallpaper: t.wallpaper, ...(withLayout ? { layout: t.layout, radius: t.radius, density: t.density, monitorsSide: t.monitorsSide } : {}) };
 }
 
@@ -145,7 +152,7 @@ const lum = (hex) => { const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice
 export function applyUi(settings, api) {
   const ui = uiOf(settings);
   const root = document.documentElement.style;
-  const theme = THEMES[ui.theme] || THEMES.lumen;
+  const theme = THEMES[ui.theme] || THEMES.deepam;
   // "Colours only": another theme's colours on this theme's design and layout
   const pal = THEMES[ui.colors] || theme;
   for (const k of VAR_KEYS) { if (pal.vars[k] != null) root.setProperty(`--${k}`, pal.vars[k]); else root.removeProperty(`--${k}`); }
@@ -168,7 +175,7 @@ export function applyUi(settings, api) {
   b.toggle('glass', !!ui.glass && !ui.lite && !pal.light);
   b.toggle('light', !!pal.light);
   b.toggle('nav-v1', theme.nav === 'v1');
-  for (const st of ['lumen', 'clear', 'soft', 'elevated', 'heritage', 'bold', 'floating', 'flat', 'classic']) b.toggle(`style-${st}`, (theme.style || 'soft') === st);
+  for (const st of ['deepam', 'lumen', 'clear', 'soft', 'elevated', 'heritage', 'bold', 'floating', 'flat', 'classic']) b.toggle(`style-${st}`, (theme.style || 'soft') === st);
   for (const id of Object.keys(LAYOUTS)) b.toggle(`layout-${id}`, (LAYOUTS[ui.layout] ? ui.layout : 'guided') === id);
   document.documentElement.style.colorScheme = pal.light ? 'light' : 'dark';
   b.toggle('lite', !!ui.lite);

@@ -56,7 +56,7 @@ async function openVerseSetsDialog() {
   const body = h('div', {});
   const sets = await loadSets();
   let cur = sets[0] || null;
-  const close = ctx.modal({ title: '📑 Verse list — verses for the sermon', body, buttons: [h('span', { class: 'sp' }), h('button', { onclick: () => close() }, 'Close')] });
+  const close = ctx.modal({ title: 'Verse list — verses for the sermon', body, buttons: [h('span', { class: 'sp' }), h('button', { onclick: () => close() }, 'Close')] });
   const draw = () => {
     body.innerHTML = '';
     body.append(h('p', { class: 'muted', style: { margin: '0 0 8px' } }, 'Pick a list, then click a verse to put it on the screen. After that, Previous and Next move through the list in order.'));
@@ -109,7 +109,7 @@ async function openVerseSetsDialog() {
     body.append(input);
     if (!(cur.items || []).length) { body.append(h('div', { class: 'empty' }, 'This list is empty. Type a reference above and press Enter.')); return; }
     body.append(h('div', { class: 'row', style: { margin: '10px 0 4px' } },
-      h('button', { class: 'primary', onclick: () => { playVerseSet(ctx, cur, 0); close(); } }, '▶ Show from the first verse'),
+      h('button', { class: 'primary', onclick: () => { playVerseSet(ctx, cur, 0); close(); } }, 'Show from the first verse'),
       h('span', { class: 'dim small' }, `${cur.items.length} verse${cur.items.length === 1 ? '' : 's'} · Prev / Next move through them`)));
     const rows = h('div', { style: { maxHeight: '46vh', overflow: 'auto' } });
     cur.items.forEach((it, i) => {
@@ -119,7 +119,7 @@ async function openVerseSetsDialog() {
           h('b', { class: 'ml' }, refLabel(it.ref)), h('div', { class: 'muted small ml' }, refPreview(it.ref))),
         h('button', { class: 'small ghost', title: 'Move up', onclick: async () => { cur = await saveSet(moveVerse(cur, it.id, -1)); sets.splice(0, sets.length, ...ctx.verseSets); draw(); } }, '↑'),
         h('button', { class: 'small ghost', title: 'Move down', onclick: async () => { cur = await saveSet(moveVerse(cur, it.id, 1)); sets.splice(0, sets.length, ...ctx.verseSets); draw(); } }, '↓'),
-        h('button', { class: 'small ghost', title: 'Remove from list', onclick: async () => { cur = await saveSet(removeVerse(cur, it.id)); sets.splice(0, sets.length, ...ctx.verseSets); draw(); } }, '✕'),
+        h('button', { class: 'small ghost', title: 'Remove from list', onclick: async () => { cur = await saveSet(removeVerse(cur, it.id)); sets.splice(0, sets.length, ...ctx.verseSets); draw(); } }, 'Remove'),
         h('button', { class: 'small primary', onclick: () => { playVerseSet(ctx, cur, i); close(); } }, 'Show')));
     });
     body.append(rows);
@@ -134,7 +134,7 @@ async function chooseVerseSet(ref) {
   const label = refLabel(c);
   const sets = await loadSets();
   const body = h('div', {});
-  const close = ctx.modal({ title: `📑 Add ${label} to a verse list`, body, buttons: [h('span', { class: 'sp' }), h('button', { onclick: () => close() }, 'Close')] });
+  const close = ctx.modal({ title: `Add ${label} to a verse list`, body, buttons: [h('span', { class: 'sp' }), h('button', { onclick: () => close() }, 'Close')] });
   for (const s of sets) {
     body.append(h('div', { class: 'row', style: { margin: '6px 0', gap: '10px' } },
       h('span', { class: 'grow' }, h('b', { class: 'ml' }, s.name), h('span', { class: 'muted' }, ` · ${s.items?.length || 0} verses`)),
