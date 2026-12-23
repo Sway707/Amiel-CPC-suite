@@ -118,7 +118,10 @@ jobs:
         include:
           - os: windows-latest
             cmd: npx electron-builder --win
-          - os: macos-latest
+          # macOS 15 Arm64. GitHub's newest Mac pool (macos-latest) often gives no
+          # machine and cancels the job after about 15 minutes; see retry-build.yml,
+          # which starts the failed jobs again when that happens.
+          - os: macos-15
             cmd: npx electron-builder --mac
     runs-on: ${{ matrix.os }}
     steps:

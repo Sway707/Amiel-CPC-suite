@@ -1,0 +1,50 @@
+name: Retry a build that waited for a runner
+
+# GitHub sometimes has no Mac machine free. It then cancels the job after about
+# 15 minutes, before any step runs (runner_id 0, no steps). The download page is
+# not updated when that happens. This workflow starts the failed jobs again a
+# few minutes later, up to 12 tries, so the release goes out by itself.
+on:
+  workflow_run:
+    workflows: ["Build installers"]
+    types: [completed]
+
+permissions:
+  actions: write
+  contents: read
+
+jobs:
+  retry:
+    if: github.event.workflow_run.conclusion != 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Start the failed jobs again if a machine was missing
+        env:
+          TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+        run: |
+          set -euo pipefail
+          get() { curl -fsSL -H "Authorization: Bearer $TOKEN" -H "Accept: application/vnd.github+json" "https://api.github.com/repos/${REPO}/actions/$1"; }
+          get "runs/${RUN_ID}" > run.json
+          get "runs/${RUN_ID}/jobs?per_page=50" > jobs.json
+          node - <<'NODE'
+          const fs = require('fs');
+          const run = JSON.parse(fs.readFileSync('run.json', 'utf8'));
+          const jobs = JSON.parse(fs.readFileSync('jobs.json', 'utf8')).jobs || [];
+          // A job that never got a machine has no runner and no steps.
+          const missing = jobs.filter((j) => j.conclusion === 'cancelled' && (!j.runner_id || !j.steps || j.steps.length === 0));
+          if (!missing.length) { console.log('No job was waiting for a machine; nothing to retry.'); process.exit(0); }
+          const attempt = Number(run.run_attempt) || 1;
+          console.log(`Waiting for a machine: ${missing.map((j) => j.name).join(', ')} (attempt ${attempt})`);
+          if (attempt >= 12) { console.log('Gave up after 12 attempts.'); process.exit(0); }
+          fs.writeFileSync('retry', String(attempt));
+          NODE
+          if [ ! -f retry ]; then exit 0; fi
+          # Wait before asking again, so the Mac queue has time to free up.
+          sleep 180
+          echo "Starting the failed jobs again (was attempt $(cat retry))"
+          curl -fsSL -X POST -H "Authorization: Bearer $TOKEN" -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/${REPO}/actions/runs/${RUN_ID}/rerun-failed-jobs" > /dev/null
+          echo "Done."
