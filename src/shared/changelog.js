@@ -9,6 +9,17 @@
 
 export const CHANGELOG = [
   {
+    version: '23.1.1',
+    kind: 'minor',
+    date: '2026-12-23',
+    title: 'Website: maker\u2019s details corrected to England',
+    tag: 'v23.1.1',
+    notes: [
+      'The download page and the legal page now say that Amiel Sam is an independent developer in England, not Kerala, India.',
+      'The legal page now uses the law of England and Wales instead of Indian law: the UK GDPR and the Data Protection Act 2018, the Privacy and Electronic Communications Regulations (PECR) for cookies, the Consumer Rights Act 2015, and the Information Commissioner\u2019s Office for data complaints.',
+    ],
+  },
+  {
     version: '23.1.0',
     kind: 'minor',
     date: '2026-12-23',
