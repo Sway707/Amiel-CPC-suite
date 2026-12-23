@@ -1,6 +1,7 @@
 // Slides: turn sermon notes into slides (offline rules or AI), edit them, present them.
 import { generateSlides } from '../../../shared/slidegen.js';
 import { LOOK_TEMPLATES } from '../../../shared/templates.js';
+import { SLIDE_PACK } from '../../../shared/slidepack.js';
 import { uid } from '../../../shared/songs.js';
 import { findReferences, formatRef } from '../../../shared/bible.js';
 import { THEME_PRESETS } from '../../../shared/render.js';
@@ -68,11 +69,15 @@ export function mount(el, c) {
     attachManglish(notes, () => mang.checked);
     const aiLang = h('select', { style: { width: '150px' } }, h('option', { value: 'en' }, 'English'), h('option', { value: 'ml' }, 'മലയാളം'), h('option', { value: 'both' }, 'English + മലയാളം'));
     aiLang.value = ctx.settings.aiLanguage || 'en';
-    const looks = [...LOOK_TEMPLATES, ...myLooks];
-    const themeSel = h('select', { style: { width: '190px' }, onchange: () => { if (themeSel.value === 'keep') return; pres.theme = themeSel.value === '' ? null : looks[+themeSel.value]; autosave(); draw(); } },
+    const packLooks = SLIDE_PACK.map((x) => x.theme);
+    const looks = [...LOOK_TEMPLATES, ...packLooks, ...myLooks];
+    const packGroup = (kind, label) => h('optgroup', { label }, ...SLIDE_PACK.filter((x) => x.kind === kind).map((x) => h('option', { value: looks.indexOf(x.theme) }, `${String(x.no).padStart(2, '0')} · ${x.name}`)));
+    const themeSel = h('select', { style: { width: '220px' }, title: 'Look for this presentation', onchange: () => { if (themeSel.value === 'keep') return; pres.theme = themeSel.value === '' ? null : looks[+themeSel.value]; autosave(); draw(); } },
       h('option', { value: '' }, 'Look: same as the main look'),
       myLooks.length ? h('optgroup', { label: 'My looks' }, ...myLooks.map((th) => h('option', { value: looks.indexOf(th) }, th.name))) : null,
-      ...[...new Set(LOOK_TEMPLATES.map((x) => x.category))].map((cat) => h('optgroup', { label: cat }, ...LOOK_TEMPLATES.filter((x) => x.category === cat).map((th) => h('option', { value: looks.indexOf(th) }, th.name)))));
+      ...[...new Set(LOOK_TEMPLATES.map((x) => x.category))].map((cat) => h('optgroup', { label: cat }, ...LOOK_TEMPLATES.filter((x) => x.category === cat).map((th) => h('option', { value: looks.indexOf(th) }, th.name)))),
+      packGroup('static', `Slide pack · Still (${SLIDE_PACK.filter((x) => x.kind === 'static').length})`),
+      packGroup('motion', `Slide pack · Moving (${SLIDE_PACK.filter((x) => x.kind === 'motion').length})`));
     themeSel.value = pres.theme ? String(looks.findIndex((x) => x.name === pres.theme.name)) : '';
     if (pres.theme && themeSel.value === '-1') { themeSel.append(h('option', { value: 'keep' }, pres.theme.name)); themeSel.value = 'keep'; }
 
@@ -154,7 +159,12 @@ export function mount(el, c) {
       h('button', { title: 'Move up', 'aria-label': 'Move up', onclick: () => move(-1) }, I('up')), h('button', { title: 'Move down', 'aria-label': 'Move down', onclick: () => move(1) }, I('down')),
       h('button', { onclick: () => { pres.slides.splice(sel + 1, 0, { ...JSON.parse(JSON.stringify(s)), id: uid('sl') }); sel++; save(); draw(); } }, 'Duplicate'),
       h('button', { class: 'danger', onclick: () => { pres.slides.splice(sel, 1); sel = Math.max(0, sel - 1); save(); draw(); } }, t('delete'))));
-    if (s.type === 'title') box.append(field('Title', 'title'), field('Subtitle', 'subtitle'));
+    if (s.type === 'title') {
+      box.append(field('Title', 'title'), field('Subtitle', 'subtitle'), field('Small line above the title (church name)', 'eyebrow'), field('Small line below the title (vision, year)', 'footer'));
+      const sz = h('input', { type: 'number', min: 24, max: 260, step: 2, value: s.titleSize || '', placeholder: 'The look’s size', style: { width: '130px' } });
+      sz.addEventListener('input', () => { const v = +sz.value; if (v > 0) s.titleSize = Math.max(24, Math.min(260, Math.round(v))); else delete s.titleSize; upd(); });
+      box.append(h('div', {}, h('label', {}, 'Title size in px (empty = the look’s size)'), sz));
+    }
     if (s.type === 'bullets') {
       box.append(field('Heading', 'title'));
       const items = h('textarea', { class: 'ml', rows: 4, value: (s.items || []).join('\n') });

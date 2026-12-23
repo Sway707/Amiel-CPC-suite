@@ -7,6 +7,7 @@ import { uid, searchSongs, SECTION_TYPES } from '../../../shared/songs.js';
 import { findReferences, formatRef } from '../../../shared/bible.js';
 import { GROUP_COLORS, TRANSITIONS, TRANSITION_PRESETS, cleanTransition, OVERLAY_POSITIONS, fullTheme } from '../../../shared/render.js';
 import { LOOK_TEMPLATES, LOOK_CATEGORIES, OVERLAY_TEMPLATES, OVERLAY_CATEGORIES } from '../../../shared/templates.js';
+import { SLIDE_PACK } from '../../../shared/slidepack.js';
 import { mediaKind, mediaTitle } from '../audio.js';
 import { TIMER_TYPES } from '../timers.js';
 import { attachManglish, debounce } from './util.js';
@@ -724,7 +725,8 @@ export function mount(el, c) {
   // ---- themes & transitions
   function tabThemes() {
     const cur = ctx.settings.theme?.name;
-    const cats = ['Mine', ...LOOK_CATEGORIES];
+    const PACK_STILL = 'Slide pack · Still', PACK_MOVING = 'Slide pack · Moving';
+    const cats = ['Mine', ...LOOK_CATEGORIES, PACK_STILL, PACK_MOVING];
     state.lookCat ||= 'Worship';
     const grid = h('div', { class: 'thumbs theme-grid' });
     const render = (list) => list.forEach((p) => {
@@ -735,6 +737,8 @@ export function mount(el, c) {
       ctx.lazyMonitor(mon, () => ({ kind: 'song', theme: fullTheme(p), content: { lines: ['യേശു എന്റെ ഇടയൻ', 'The Lord is my shepherd'] } }));
     });
     if (state.lookCat === 'Mine') ctx.api.looks.list().then((l) => { if (!l.length) grid.append(h('div', { class: 'empty' }, 'Save looks from the designer to see them here.')); render(l); });
+    else if (state.lookCat === PACK_STILL) render(SLIDE_PACK.filter((x) => x.kind === 'static').map((x) => x.theme));
+    else if (state.lookCat === PACK_MOVING) render(SLIDE_PACK.filter((x) => x.kind === 'motion').map((x) => x.theme));
     else render(LOOK_TEMPLATES.filter((x) => x.category === state.lookCat));
     const tr = cleanTransition(ctx.settings.transition);
     const trSel = h('select', { title: 'How the next slide comes in' }, ...Object.entries(TRANSITIONS).map(([v, l]) => h('option', { value: v, selected: tr.type === v }, l)));

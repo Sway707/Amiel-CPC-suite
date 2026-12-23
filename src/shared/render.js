@@ -1,5 +1,6 @@
 // One renderer for every surface: projector, stage display, OBS/vMix browser source, lower third and
 // the operator's preview thumbnails. Frames are laid out at 1920x1080 and scaled to fit.
+import { packArtHtml, PACK_CSS } from './packart.js';
 
 const ML = "'Noto Sans Malayalam'";
 export const FONT_STACKS = {
@@ -25,7 +26,7 @@ export const FONT_STACKS = {
 export const ML_FONTS = ['Manjari', 'Noto Sans Malayalam', 'Noto Serif Malayalam', 'Baloo Chettan 2', 'Gayathri', 'Anek Malayalam', 'Chilanka'];
 export const EN_FONTS = ['Inter', 'Montserrat', 'Poppins', 'Oswald', 'Playfair Display', 'Lora', 'Merriweather', 'Cinzel', 'Great Vibes', 'Georgia'];
 
-export const DEFAULT_BG = { type: 'gradient', color: '#0b1020', color2: '#1d2b55', color3: '', angle: 135, src: '', dim: 0.35, blur: 0, brightness: 1, saturate: 1, vignette: 0, pattern: 'none', patternOpacity: 0.12, tint: '', tintOpacity: 0, motion: false, motionStyle: 'drift', motionSpeed: 1, motionIntensity: 0.6, motionColor: '' };
+export const DEFAULT_BG = { type: 'gradient', color: '#0b1020', color2: '#1d2b55', color3: '', angle: 135, src: '', dim: 0.35, blur: 0, brightness: 1, saturate: 1, vignette: 0, pattern: 'none', patternOpacity: 0.12, tint: '', tintOpacity: 0, motion: false, motionStyle: 'drift', motionSpeed: 1, motionIntensity: 0.6, motionColor: '', pack: null };
 
 /** Animated background effects (motion graphics) that work on the projector with CSS only. */
 export const MOTION_STYLES = { none: 'None (still)', drift: 'Drift', aurora: 'Aurora', rays: 'Turning light rays', bokeh: 'Bokeh lights', particles: 'Floating dust', waves: 'Slow waves', sweep: 'Light sweep' };
@@ -248,6 +249,8 @@ function bgHtml(theme, mediaBase = '', override = null, still = false) {
   // still (thumbnails): one frame of the video, nothing playing
   else if (media) inner = still ? `<video class="bg-media" src="${esc(mediaBase + bg.src)}#t=0.5" preload="auto" muted playsinline style="${filter}"></video>`
     : `<video class="bg-media" src="${esc(mediaBase + bg.src)}" autoplay muted loop playsinline style="${filter}"></video>`;
+  // A slide pack look draws its own art over the base colours (pictures and videos from Media still win).
+  if (!media && bg.pack) inner = packArtHtml(bg, theme, still);
   const stops = [bg.color, bg.color2, bg.color3].filter(Boolean).map(esc).join(', ');
   const base = bg.type === 'gradient' ? `linear-gradient(${num(bg.angle, 135)}deg, ${stops})`
     : bg.type === 'radial' ? `radial-gradient(ellipse at 50% 38%, ${[bg.color2, bg.color, bg.color3].filter(Boolean).map(esc).join(', ')})`
@@ -335,11 +338,32 @@ export function contentHtml(kind, c, theme, opts = {}) {
   }
 }
 
+/** Title slides: pack looks place the small lines above and below the title; plain looks keep the old layout. */
+function titleHtml(s, theme, fit) {
+  const wanted = +s.titleSize;
+  const size = Number.isFinite(wanted) && wanted > 0 ? Math.max(24, Math.min(260, Math.round(wanted))) : 0;
+  const min = Math.max(18, Math.min(+theme.minFontSize || 30, size || 999));
+  const fitAttr = size ? `data-fit="${size}" data-minfit="${min}"` : fit;
+  const subSpacing = isMl(s.subtitle || '') ? '' : 'letter-spacing:.14em;';
+  if (!theme.pack?.layout) {
+    return `<div class="fit-box" ${fitAttr}>` +
+      (s.eyebrow ? `<div class="txt pk-eyebrow" style="${textStyle(theme, s.eyebrow, 'font-size:.26em;letter-spacing:.24em;opacity:.95')}">${esc(s.eyebrow)}</div>` : '') +
+      `<div class="txt title" style="${textStyle(theme, s.title, 'font-weight:700')}">${esc(s.title)}</div>` +
+      (s.subtitle ? `<div class="txt" style="${textStyle(theme, s.subtitle, `font-size:.55em;opacity:.85;margin-top:.5em;${subSpacing}`)}">${esc(s.subtitle)}</div>` : '') +
+      (s.footer ? `<div class="txt pk-foot" style="${textStyle(theme, s.footer, 'font-size:.24em;letter-spacing:.22em;opacity:.8;margin-top:.8em')}">${esc(s.footer)}</div>` : '') + `</div>`;
+  }
+  const mlc = (t) => (isMl(t || '') ? ' pk-ml' : '');
+  const script = theme.fontFamily === 'Great Vibes' ? ' pk-script' : '';
+  return `<div class="pk-layout pk-${esc(theme.pack.layout)}${script}">` +
+    (s.eyebrow ? `<div class="pk-eyebrow${mlc(s.eyebrow)}" style="${textStyle(theme, s.eyebrow)}">${esc(s.eyebrow)}</div>` : '') +
+    `<div class="fit-box pk-t" ${fitAttr}><div class="txt title pk-title" style="${textStyle(theme, s.title, 'font-weight:700')}">${esc(s.title)}</div>` +
+    (s.subtitle ? `<div class="txt pk-sub${mlc(s.subtitle)}" style="${textStyle(theme, s.subtitle, `font-size:.36em;opacity:.92;margin-top:.42em;${subSpacing}`)}">${esc(s.subtitle)}</div>` : '') + `</div>` +
+    (s.footer ? `<div class="pk-foot${mlc(s.footer)}" style="${textStyle(theme, s.footer)}">${esc(s.footer)}</div>` : '') + `</div>`;
+}
+
 function slideHtml(s, theme, fit, opts = {}) {
   switch (s.type) {
-    case 'title':
-      return `<div class="fit-box" ${fit}><div class="txt title" style="${textStyle(theme, s.title, 'font-weight:700')}">${esc(s.title)}</div>` +
-        (s.subtitle ? `<div class="txt" style="${textStyle(theme, s.subtitle, 'font-size:.55em;opacity:.85;margin-top:.5em')}">${esc(s.subtitle)}</div>` : '') + `</div>`;
+    case 'title': return titleHtml(s, theme, fit);
     case 'bullets':
       return (s.title ? `<div class="slide-title" style="${textStyle(theme, s.title, `color:${theme.accent};text-align:left`)}">${esc(s.title)}</div>` : '') +
         `<div class="fit-box" ${fit}><ul class="bul" style="${textStyle(theme, (s.items || []).join(' '), 'text-align:left')}">${(s.items || []).map((i) => `<li>${esc(i)}</li>`).join('')}</ul></div>`;
@@ -531,7 +555,8 @@ export function fitText(root) {
     if (panel && typeof getComputedStyle === 'function') { const cs = getComputedStyle(panel); padH = parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom); padW = parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight); }
     let lo = min, hi = max, best = min;
     // measure once, outside the loop: reading offsetHeight on every step forced extra layouts
-    const maxH = parent.clientHeight - padH - (parent.querySelector('.ref, .footer, .slide-title')?.offsetHeight || 0) - 8;
+    const extra = (parent.querySelector('.ref, .footer, .slide-title')?.offsetHeight || 0) + (parent.querySelector('.pk-eyebrow')?.offsetHeight || 0) + (parent.querySelector('.pk-foot')?.offsetHeight || 0);
+    const maxH = parent.clientHeight - padH - extra - 8;
     const maxW = parent.clientWidth - padW + 1;
     const fits = () => box.scrollHeight <= maxH && box.scrollWidth <= maxW;
     while (lo <= hi) {
@@ -656,4 +681,29 @@ export const FRAME_CSS = `
 .frame .ov-ticker{overflow:hidden;white-space:nowrap;font-size:44px;padding:14px 0;font-weight:500;width:1920px}
 .frame .ov-ticker span{display:inline-block;padding-left:100%;animation:deepam-ticker linear infinite}
 @keyframes deepam-ticker{from{transform:translateX(0)}to{transform:translateX(-100%)}}
+/* ---- slide pack title layouts: small lines above/below the title, placed around the art ---- */
+.frame .pk-layout{position:relative;width:100%;height:100%;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center}
+.frame .pk-eyebrow{font-size:30px;line-height:1.3;letter-spacing:.3em;text-transform:uppercase;opacity:.96;max-width:100%}
+.frame .pk-foot{font-size:26px;line-height:1.3;letter-spacing:.26em;text-transform:uppercase;opacity:.84;max-width:100%}
+.frame .pk-ml{letter-spacing:0!important;text-transform:none!important}
+.frame .pk-t{display:flex;flex-direction:column;align-items:center;max-width:100%}
+.frame .pk-title{width:100%}
+.frame .pk-sub{max-width:100%}
+.frame .pk-script{gap:30px}
+.frame .pk-script.pk-upper,.frame .pk-script.pk-frame{gap:24px}
+.frame .pk-script .pk-t{padding-top:.16em;padding-bottom:.08em}
+.frame .pk-lower{justify-content:flex-end;padding-bottom:6px}
+.frame .pk-upper{justify-content:flex-start;padding-top:6px;gap:10px}
+.frame .pk-left{align-items:flex-start;text-align:left}
+.frame .pk-left .pk-t{align-items:flex-start}
+.frame .pk-right{align-items:flex-end;text-align:right}
+.frame .pk-right .pk-t{align-items:flex-end}
+.frame .pk-frame{padding:0 7%;gap:10px}
+.frame .pk-banner{justify-content:space-between;padding:6px 0}
+.frame .pk-banner .pk-t{flex:1;justify-content:center}
+.frame .pk-split{justify-content:space-between;align-items:stretch;padding:4px 0}
+.frame .pk-split .pk-eyebrow{align-self:flex-start;text-align:left}
+.frame .pk-split .pk-foot{align-self:flex-end;text-align:right}
+.frame .pk-split .pk-t{flex:1;justify-content:center;align-items:center}
+${PACK_CSS}
 `;
