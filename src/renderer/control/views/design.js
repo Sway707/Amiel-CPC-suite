@@ -3,7 +3,7 @@
 import { fullTheme, FONT_STACKS, ML_FONTS, EN_FONTS, BG_PATTERNS, OVERLAY_POSITIONS, OVERLAY_STYLES, POSITION_XY, MOTION_STYLES, motionStyleOf } from '../../../shared/render.js';
 import { LOOK_TEMPLATES, LOOK_CATEGORIES, OVERLAY_TEMPLATES, OVERLAY_CATEGORIES, SLIDE_TEMPLATES, SLIDE_CATEGORIES } from '../../../shared/templates.js';
 import { uid } from '../../../shared/songs.js';
-import { SLIDE_PACK, STATIC_PACK, MOTION_PACK, PACK_FAMILIES, PACK_FONTS, PACK_TEXT_DEFAULT, PACK_DEFAULT_ID, packById, applyPackTheme, packTitleSlide, packState } from '../../../shared/slidepack.js';
+import { SLIDE_PACK, STATIC_PACK, MOTION_PACK, PACK_FAMILIES, PACK_FONTS, PACK_LAYOUT_OPTIONS, PACK_TEXT_DEFAULT, PACK_DEFAULT_ID, packById, applyPackTheme, packTitleSlide, packState } from '../../../shared/slidepack.js';
 import { mediaKind, mediaTitle } from '../audio.js';
 import { debounce } from './util.js';
 
@@ -25,7 +25,7 @@ let ctx, h, offs = [];
 const PACK_TEXT_KEY = 'deepam-pack-text';
 const loadPackText = () => { try { return { ...PACK_TEXT_DEFAULT, ...(JSON.parse(localStorage.getItem(PACK_TEXT_KEY) || '{}') || {}) }; } catch { return { ...PACK_TEXT_DEFAULT }; } };
 const savePackText = debounce(() => { try { localStorage.setItem(PACK_TEXT_KEY, JSON.stringify(S.packText)); } catch { /* private mode */ } }, 300);
-const defaultPackCustom = (item) => ({ font: item.theme.fontFamily, titleSize: item.theme.maxFontSize, color: item.theme.color, speed: item.theme.bg.motionSpeed || 1 });
+const defaultPackCustom = (item) => ({ font: item.theme.fontFamily, titleSize: item.theme.maxFontSize, color: item.theme.color, speed: item.theme.bg.motionSpeed || 1, layout: item.theme.pack.layout });
 const packCustomFor = (item) => ({ ...defaultPackCustom(item), ...(S.packEdits[item.id] || {}) });
 const S = { mode: 'design', target: 'theme', sample: 'song', th: null, dirty: false, sel: null, cat: 'Worship', ovCat: 'Names', slCat: 'Sunday', showOv: new Set(), liveEdit: false,
   packKind: 'static', packFamily: 'All', packSel: PACK_DEFAULT_ID, packPreview: 'title', packText: loadPackText(), packCustom: null, packEdits: {}, packCtl: null };
@@ -90,7 +90,7 @@ function sampleState(theme, kind = S.sample) {
   if (kind === 'slide' && theme?.pack) {
     const id = theme.pack.id;
     const item = id && SLIDE_PACK.some((x) => x.id === id) ? packById(id) : null;
-    if (item) return packState(item, S.packText, { ...packCustomFor(item), font: theme.fontFamily, titleSize: theme.maxFontSize, color: theme.color, speed: theme.bg?.motionSpeed || 1 }, 'title');
+    if (item) return packState(item, S.packText, { ...packCustomFor(item), font: theme.fontFamily, titleSize: theme.maxFontSize, color: theme.color, speed: theme.bg?.motionSpeed || 1, layout: theme.pack?.layout || item.layout }, 'title');
     const slide = packTitleSlide({ theme }, S.packText, { font: theme.fontFamily, titleSize: theme.maxFontSize, color: theme.color });
     return { kind: 'slide', theme, content: { ...slide, theme } };
   }
@@ -162,7 +162,7 @@ async function addSlideSet(tpl) {
 }
 const QR_PREVIEW = `data:image/svg+xml;utf8,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 7 7"><path d="M0 0h3v3H0zM4 0h3v3H4zM0 4h3v3H0zM4 4h1v1H4zM6 4h1v3H5V6h1zM4 6h1v1H4z" fill="#000"/></svg>')}`;
 
-// ------------------------------------------------------------------ slide pack (100 looks)
+// ------------------------------------------------------------------ slide pack (116 looks)
 function packCardState(item) {
   return packState(item, S.packText, packCustomFor(item), 'title');
 }
@@ -201,6 +201,7 @@ function drawPack(body) {
   const speedWrap = field('Motion speed', speedR.el);
   const colIn = h('input', { type: 'color', value: /^#[0-9a-f]{6}$/i.test(S.packCustom.color || '') ? S.packCustom.color : '#ffffff' });
   colIn.addEventListener('input', () => { S.packCustom.color = colIn.value; saveEdit(); packChanged(); });
+  const layoutSel = h('select', { onchange: () => { S.packCustom.layout = layoutSel.value; saveEdit(); packChanged(); } }, ...PACK_LAYOUT_OPTIONS.map((l) => h('option', { value: l.id }, l.label)));
   const actions = h('div', { class: 'pack-actions' },
     h('button', { class: 'primary', type: 'button', title: 'Make a presentation with this title slide, ready to edit and present', onclick: addPackTitle }, 'Add title slide to Slides'),
     h('button', { type: 'button', title: 'Use this look behind songs, Bible verses and slides on the projector', onclick: usePackLook }, 'Use for lyrics & verses'),
@@ -209,7 +210,7 @@ function drawPack(body) {
   const fields = h('div', { class: 'pack-fields' },
     textInput('eyebrow', 'Church name (small line above)'), textInput('title', 'Series title'),
     textInput('subtitle', 'Subtitle'), textInput('footer', 'Small line below (vision, year)'),
-    field('Font', fontSel), field('Title size', sizeR.el), field('Text colour', colIn), speedWrap, actions);
+    field('Font', fontSel), field('Title size', sizeR.el), field('Text colour', colIn), field('Title layout', layoutSel, 'Where the title and words sit. Each layout has its own safe box, so words stay clear of the main drawing.'), speedWrap, actions);
   custom.append(pvWrap, fields);
 
   const renderPv = () => {
@@ -228,6 +229,7 @@ function drawPack(body) {
   const syncCustom = () => {
     fontSel.value = S.packCustom.font; sizeR.input.value = S.packCustom.titleSize; sizeR.out.textContent = `${S.packCustom.titleSize}px`;
     colIn.value = S.packCustom.color; speedR.input.value = S.packCustom.speed; speedR.out.textContent = `${(+S.packCustom.speed).toFixed(1)}×`;
+    layoutSel.value = PACK_LAYOUT_OPTIONS.some((l) => l.id === S.packCustom.layout) ? S.packCustom.layout : (item.layout || 'center');
     speedWrap.style.display = item.kind === 'motion' ? '' : 'none';
   };
   const selectPack = (id) => {
@@ -237,7 +239,7 @@ function drawPack(body) {
     syncCustom(); renderPv();
   };
 
-  // ---- filters and the 100 look cards
+  // ---- filters and the 116 look cards
   const kinds = [['static', `Still (${STATIC_PACK.length})`], ['motion', `Moving (${MOTION_PACK.length})`], ['all', `All (${SLIDE_PACK.length})`]];
   const fams = ['All', ...PACK_FAMILIES];
   const list = SLIDE_PACK.filter((x) => (S.packKind === 'all' || x.kind === S.packKind) && (S.packFamily === 'All' || x.family === S.packFamily));
@@ -256,7 +258,7 @@ function drawPack(body) {
     grid.append(card);
   });
   scroller.append(bar, famBar,
-    h('p', { class: 'muted pack-lead' }, 'A pack of 100 drawn slide looks: 50 still and 50 moving. Click a card to preview it here. Change the church name, series title, font, size and colour, then add a title slide or use the look behind lyrics and Bible verses.'), grid);
+    h('p', { class: 'muted pack-lead' }, 'A pack of 116 looks: 58 still and 58 moving across nine families — drawn curtains, emblems, halos, florals, brushwork, light, gothic ornament, skies, and the Atelier family of public-domain paintings and works on paper from The Met Open Access. Click a card to preview it here. Change the church name, series title, font, size, colour and title layout, then add a title slide or use the look behind lyrics and Bible verses.'), grid);
   syncCustom();
   renderPv();
 }
@@ -507,9 +509,9 @@ function lookInspector() {
   // slide pack look: jump back to the pack studio, change speed, or remove the pack drawing
   if (th.pack?.id) {
     insp.append(section('Slide pack', true,
-      h('div', { class: 'dim small' }, `${th.pack.family || ''} · ${th.pack.kind === 'motion' ? 'Moving' : 'Still'} look. Change the words, font and title size in Slide pack.`),
+      h('div', { class: 'dim small' }, `${th.pack.family || ''} · ${th.pack.kind === 'motion' ? 'Moving' : 'Still'} look. Change the words, font, title size and title layout in Slide pack.`),
       h('div', { class: 'row wrap' },
-        h('button', { class: 'small', onclick: () => { S.packSel = th.pack.id; S.packCustom = { font: th.fontFamily, titleSize: th.maxFontSize, color: th.color, speed: th.bg.motionSpeed || 1 }; S.packEdits[S.packSel] = { ...S.packCustom }; S.mode = 'pack'; S.dirty = false; draw(); } }, 'Open Slide pack'),
+        h('button', { class: 'small', onclick: () => { S.packSel = th.pack.id; S.packCustom = { font: th.fontFamily, titleSize: th.maxFontSize, color: th.color, speed: th.bg.motionSpeed || 1, layout: th.pack.layout || 'center' }; S.packEdits[S.packSel] = { ...S.packCustom }; S.mode = 'pack'; S.dirty = false; draw(); } }, 'Open Slide pack'),
         h('button', { class: 'small ghost', onclick: () => { th.pack = null; th.bg.pack = null; changed(); drawInspector(); } }, 'Remove pack style')),
       th.pack.kind === 'motion' ? field('Motion speed', range(0.4, 2, 0.1, th.bg.motionSpeed ?? 1, (v) => { th.bg.motionSpeed = v; changed(); }, (v) => `${(+v).toFixed(1)}×`)) : null));
   }

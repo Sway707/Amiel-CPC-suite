@@ -1,5 +1,7 @@
-// Deepam Slide Pack: 100 ready slide looks for titles, lyrics and Bible verses — 50 still and 50 moving.
-// Each look is drawn by packart.js and can be changed (words, font, size, colours) in Design → Slide pack.
+// Deepam Slide Pack: 116 ready slide looks for titles, lyrics and Bible verses — 58 still and 58 moving.
+// Most looks are drawn by packart.js. The 16 Atelier looks use public-domain paintings and works on paper
+// from The Met Open Access (see pack-assets/CREDITS.md). Every look can be changed (words, font, size,
+// colour, motion speed, title layout) in Design → Slide pack.
 import { DEFAULT_THEME, DEFAULT_BG, fullTheme } from './render.js';
 import { packMotion } from './packart.js';
 
@@ -16,6 +18,20 @@ const ZONES = {
   right: { box: { x: 38, y: 12, w: 56, h: 76 }, align: 'right', valign: 'center', layout: 'right' },
   narrow: { box: { x: 20, y: 15, w: 60, h: 70 }, align: 'center', valign: 'center', layout: 'frame' },
 };
+
+/** Title layouts offered by the Slide pack studio, in menu order. */
+export const PACK_LAYOUT_OPTIONS = [
+  { id: 'center', label: 'Centre' },
+  { id: 'lower', label: 'Lower third' },
+  { id: 'upper', label: 'Upper third' },
+  { id: 'left', label: 'Left side' },
+  { id: 'right', label: 'Right side' },
+  { id: 'frame', label: 'Inside the frame' },
+  { id: 'banner', label: 'Top and bottom' },
+  { id: 'split', label: 'Split corners' },
+];
+export const PACK_LAYOUTS = PACK_LAYOUT_OPTIONS.map((l) => l.id);
+const LAYOUT_ZONE = { center: 'center', lower: 'lower', upper: 'upper', left: 'left', right: 'right', frame: 'narrow', banner: 'wide', split: 'center' };
 
 export const PACK_TEXT_DEFAULT = {
   eyebrow: 'Your Church Name',
@@ -86,7 +102,7 @@ export const PACK_FAMILY_DEFS = [
       { name: 'Wheat & Harvest', zone: 'center', bg: ['#1e1005', '#3c240a', '#5a3810'], accent: '#f3c84a', text: '#fff1c8', font: 'Cinzel', upper: true, spacing: 5, size: 132 },
       { name: 'Fern Cathedral', zone: 'center', bg: ['#06140d', '#0e2a1c', '#16402a'], accent: '#9fd8a8', text: '#e8f5e4', font: 'Lora', italic: true, spacing: 0, size: 146, layout: 'frame' },
       { name: 'Swaying Vines', zone: 'center', bg: ['#260810', '#48101c', '#34101c'], accent: '#d9a877', text: '#f6e6d0', font: 'Playfair Display', spacing: 2, size: 138 },
-      { name: 'Olive Wind', zone: 'center', bg: ['#12180f', '#24301c', '#303e24'], accent: '#b7c48e', text: '#f2f0e2', font: 'Lora', spacing: 1, size: 142, layout: 'wide' },
+      { name: 'Olive Wind', zone: 'center', bg: ['#12180f', '#24301c', '#303e24'], accent: '#b7c48e', text: '#f2f0e2', font: 'Lora', spacing: 1, size: 142, layout: 'center' },
       { name: 'Lily Breeze', zone: 'center', bg: ['#090908', '#17150f', '#201c12'], accent: '#e0c07a', text: '#f7ecd4', font: 'Cinzel', weight: 400, upper: true, spacing: 8, size: 126 },
       { name: 'Blooming Roses', zone: 'center', bg: ['#3a0e1a', '#5e1828', '#7a2434'], accent: '#ffc2c8', text: '#fff0ef', font: 'Great Vibes', weight: 400, spacing: 0, size: 198, lh: 1.0 },
       { name: 'Palm Wave', zone: 'upper', bg: ['#2a1030', '#8a3a2a', '#d9783a'], accent: '#ffb36b', text: '#fff3da', font: 'Oswald', weight: 600, upper: true, spacing: 8, size: 142 },
@@ -113,13 +129,13 @@ export const PACK_FAMILY_DEFS = [
   {
     family: 'Glow', art: 'glow', firstMotion: 6, items: [
       { name: 'Ember Bloom', zone: 'center', bg: ['#120704', '#2e1006', '#4a1a08'], accent: '#ffb35a', text: '#fff3da', font: 'Cinzel', upper: true, spacing: 8, size: 130, angle: 180 },
-      { name: 'Golden Bokeh', zone: 'center', bg: ['#0e0804', '#1e1208', '#2e1c0c'], accent: '#ffcf7a', text: '#fff0cc', font: 'Playfair Display', spacing: 1, size: 144, layout: 'wide' },
+      { name: 'Golden Bokeh', zone: 'center', bg: ['#0e0804', '#1e1208', '#2e1c0c'], accent: '#ffcf7a', text: '#fff0cc', font: 'Playfair Display', spacing: 1, size: 144, layout: 'center' },
       { name: 'Sunflare', zone: 'left', bg: ['#160b05', '#32180a', '#4a2410'], accent: '#ffd89a', text: '#fff7e8', font: 'Montserrat', upper: true, spacing: 10, size: 128 },
       { name: 'Sacred Heart', zone: 'center', bg: ['#1c0508', '#3e0c14', '#5a1420'], accent: '#ffb36b', text: '#ffe6c8', font: 'Lora', italic: true, spacing: 0, size: 150 },
       { name: 'Candle Vigil', zone: 'upper', bg: ['#0a0604', '#160d08', '#22140c'], accent: '#ffb35a', text: '#f6e3c4', font: 'Cinzel', upper: true, spacing: 7, size: 132 },
       { name: 'Lightfall', zone: 'right', bg: ['#030914', '#07162e', '#0c2448'], accent: '#9fc6ff', text: '#eaf3ff', font: 'Oswald', weight: 600, upper: true, spacing: 8, size: 132 },
       { name: 'Breathing Ember', zone: 'center', bg: ['#140805', '#321206', '#501c08'], accent: '#ffb35a', text: '#fff3da', font: 'Cinzel', upper: true, spacing: 8, size: 130 },
-      { name: 'Golden Dust', zone: 'center', bg: ['#0e0804', '#1e1208', '#2e1c0c'], accent: '#ffcf7a', text: '#fff2cf', font: 'Playfair Display', spacing: 1, size: 144, layout: 'wide' },
+      { name: 'Golden Dust', zone: 'center', bg: ['#0e0804', '#1e1208', '#2e1c0c'], accent: '#ffcf7a', text: '#fff2cf', font: 'Playfair Display', spacing: 1, size: 144, layout: 'center' },
       { name: 'Radiant Beams', zone: 'lower', bg: ['#120c08', '#261a10', '#3a2818'], accent: '#ffe3a8', text: '#fff7e6', font: 'Montserrat', upper: true, spacing: 12, size: 140, layout: 'banner' },
       { name: 'Pentecost Spark', zone: 'upper', bg: ['#160504', '#340c08', '#52140a'], accent: '#ffb347', text: '#fff0d0', font: 'Oswald', weight: 700, upper: true, spacing: 10, size: 138 },
       { name: 'Candle Dance', zone: 'upper', bg: ['#0a0604', '#170e08', '#24160c'], accent: '#ffb35a', text: '#f6e3c4', font: 'Cinzel', upper: true, spacing: 7, size: 132 },
@@ -158,9 +174,32 @@ export const PACK_FAMILY_DEFS = [
       { name: 'Aurora Dusk', zone: 'upper', bg: ['#050a24', '#0e2a4a', '#2a1a4a'], accent: '#7fe8c0', text: '#eaf6ff', font: 'Cinzel', weight: 400, upper: true, spacing: 9, size: 130, angle: 180, vignette: 0.32, layout: 'banner' },
     ],
   },
+  {
+    // 16 public-domain artworks from The Met Open Access, each graded once at build time so the art keeps
+    // its paper, brush marks and quiet light. Every look leaves one side calm for the words.
+    family: 'Atelier', art: 'atelier', firstMotion: 8,
+    items: [
+      { name: 'Matterhorn Dawn', asset: 'matterhorn-dawn.jpg', zone: 'right', bg: ['#2a1620', '#4a2836', '#1a0e14'], accent: '#ffc09a', text: '#fff2e6', font: 'Playfair Display', weight: 500, spacing: 0, size: 144, vignette: 0.34 },
+      { name: 'Twilight Sound', asset: 'twilight-sound.jpg', zone: 'right', bg: ['#1a1117', '#2e1c20', '#0e0b10'], accent: '#ffbe88', text: '#fff0df', font: 'Lora', weight: 500, italic: true, spacing: 0, size: 148, vignette: 0.3 },
+      { name: 'Amber Tide', asset: 'amber-tide.jpg', zone: 'left', bg: ['#1c1307', '#3a260e', '#0c0803'], accent: '#ffd08a', text: '#fff5de', font: 'Cinzel', weight: 600, upper: true, spacing: 8, size: 134, vignette: 0.32 },
+      { name: 'Lilac Shore', asset: 'lilac-shore.jpg', zone: 'left', bg: ['#b6b2c4', '#d6d2dc', '#8a86a2'], accent: '#5e4d7a', text: '#2d2338', font: 'Playfair Display', weight: 500, italic: true, spacing: 0, size: 144, shadow: false, vignette: 0.22 },
+      { name: 'Rose Horizon', asset: 'rose-horizon.jpg', zone: 'right', bg: ['#c9ad9c', '#e2c9b3', '#8a6a64'], accent: '#6b3f3d', text: '#3a2024', font: 'Lora', weight: 500, spacing: 0, size: 146, shadow: false, vignette: 0.2 },
+      { name: 'Golden Pastorale', asset: 'golden-pastorale.jpg', zone: 'left', bg: ['#17130b', '#2a2416', '#0b0905'], accent: '#f0cc88', text: '#fff2d6', font: 'Cinzel', weight: 600, upper: true, spacing: 5, size: 132, vignette: 0.34 },
+      { name: 'Silver Grove', asset: 'silver-grove.jpg', zone: 'right', bg: ['#14161a', '#262a30', '#0a0b0e'], accent: '#cdd6e0', text: '#eef2f5', font: 'Lora', weight: 500, italic: true, spacing: 0, size: 146, vignette: 0.3 },
+      { name: 'Botanical Study', asset: 'botanical-study.jpg', zone: 'left', bg: ['#baa388', '#c8b297', '#988064'], accent: '#5b2130', text: '#42202b', font: 'Playfair Display', weight: 500, spacing: 0, size: 144, shadow: false, vignette: 0.16 },
+      { name: 'Evening Clouds', asset: 'evening-clouds.jpg', zone: 'left', bg: ['#1a2233', '#343e50', '#0c1018'], accent: '#f2d0ac', text: '#fff4e3', font: 'Lora', weight: 500, spacing: 0, size: 146, vignette: 0.32 },
+      { name: 'Clouds in Oil', asset: 'clouds-in-oil.jpg', zone: 'left', bg: ['#332a32', '#57484a', '#161114'], accent: '#f6d4b4', text: '#fff4e6', font: 'Playfair Display', weight: 500, spacing: 0, size: 148, vignette: 0.32 },
+      { name: 'Autumn Mist', asset: 'autumn-mist.jpg', zone: 'left', bg: ['#b8ae9a', '#d0c7b4', '#8f8674'], accent: '#3d2e20', text: '#2b2118', font: 'Cinzel', weight: 600, upper: true, spacing: 7, size: 130, shadow: false, vignette: 0.18 },
+      { name: 'Clearing Mist', asset: 'clearing-mist.jpg', zone: 'right', bg: ['#b1a58f', '#c7bca6', '#847a6c'], accent: '#3c3024', text: '#2b2017', font: 'Lora', weight: 500, spacing: 0, size: 146, shadow: false, vignette: 0.18 },
+      { name: 'Ink Mountain', asset: 'ink-mountain.jpg', zone: 'left', bg: ['#2a1f15', '#4a3928', '#140f0a'], accent: '#f0d6a8', text: '#fff3dc', font: 'Cinzel', weight: 600, upper: true, spacing: 5, size: 134, vignette: 0.34 },
+      { name: 'Water Lilies', asset: 'water-lilies.jpg', zone: 'left', bg: ['#0f140f', '#1c281e', '#070a08'], accent: '#f2dfb2', text: '#fff5e4', font: 'Playfair Display', weight: 500, italic: true, spacing: 0, size: 148, vignette: 0.32 },
+      { name: 'Clouds in Wash', asset: 'clouds-in-wash.jpg', zone: 'right', bg: ['#c4c5c0', '#deddd3', '#969995'], accent: '#46586b', text: '#24303c', font: 'Lora', weight: 500, italic: true, spacing: 0, size: 146, shadow: false, vignette: 0.18 },
+      { name: 'Golden Grasses', asset: 'golden-grasses.jpg', zone: 'left', bg: ['#d8c496', '#e2d0a4', '#a89060'], accent: '#5a451c', text: '#2b2010', font: 'Playfair Display', weight: 500, spacing: 0, size: 142, shadow: false, vignette: 0.2 },
+    ],
+  },
 ];
 
-// ------------------------------------------------------------------ build the 100 look themes
+// ------------------------------------------------------------------ build the 116 look themes
 export const SLIDE_PACK = [];
 let staticNo = 0, motionNo = 0;
 for (const fam of PACK_FAMILY_DEFS) {
@@ -183,14 +222,14 @@ for (const fam of PACK_FAMILY_DEFS) {
       outline: 0, padding: 0, box: { ...z.box }, panel: { on: false },
       refSize: serif ? 44 : 42, refStyle: ['Montserrat', 'Poppins', 'Oswald', 'Inter'].includes(font) ? 'bar' : 'underline', refPosition: 'bottom',
       secondaryScale: 74, secondaryOpacity: 0.9, secondaryGap: 0.4, showParallel: true,
-      pack: { id, name: it.name, family: fam.family, art: fam.art, v, kind, motion, layout: it.layout || z.layout },
+      pack: { id, name: it.name, family: fam.family, art: fam.art, v, kind, motion, layout: it.layout || z.layout, asset: it.asset || '' },
       bg: {
         ...DEFAULT_BG, type: 'gradient', angle: it.angle ?? 180, color: it.bg[0], color2: it.bg[1], color3: it.bg[2] || '',
         vignette: it.vignette ?? 0.42, tint: it.tint || '', tintOpacity: it.tintOp ?? 0, pattern: 'none',
-        motion: false, motionStyle: 'none', motionSpeed: 1, motionIntensity: 0.8, motionColor: '', pack: { art: fam.art, v },
+        motion: false, motionStyle: 'none', motionSpeed: 1, motionIntensity: 0.8, motionColor: '', pack: { art: fam.art, v, asset: it.asset || '', layout: it.layout || z.layout },
       },
     });
-    SLIDE_PACK.push({ id, no, kind, name: it.name, family: fam.family, art: fam.art, v, motion, layout: theme.pack.layout, theme });
+    SLIDE_PACK.push({ id, no, kind, name: it.name, family: fam.family, art: fam.art, v, motion, layout: theme.pack.layout, asset: it.asset || '', theme });
   });
 }
 export const STATIC_PACK = SLIDE_PACK.filter((x) => x.kind === 'static');
@@ -203,6 +242,18 @@ export const packById = (id) => SLIDE_PACK.find((x) => x.id === id) || SLIDE_PAC
 export function applyPackTheme(item, custom = {}) {
   const src = typeof item === 'string' ? packById(item) : item;
   const th = fullTheme(src.theme);
+  th.pack = { ...th.pack };
+  if (th.bg.pack) th.bg.pack = { ...th.bg.pack };
+  // A title layout from the studio can differ from the look's own layout. The words then move to
+  // that layout's safe box and alignment, so they stay clear of the main drawing.
+  if (PACK_LAYOUTS.includes(custom.layout) && custom.layout !== th.pack.layout) {
+    const lz = ZONES[LAYOUT_ZONE[custom.layout]] || ZONES.center;
+    th.pack.layout = custom.layout;
+    th.bg.pack.layout = custom.layout;
+    th.box = { ...lz.box };
+    th.align = lz.align;
+    th.valign = lz.valign;
+  }
   if (custom.font && PACK_FONTS.includes(custom.font)) { th.fontFamily = custom.font; th.mlFontFamily = mlFont(custom.font); }
   const size = +custom.titleSize;
   if (Number.isFinite(size) && size > 0) th.maxFontSize = Math.max(48, Math.min(240, Math.round(size)));

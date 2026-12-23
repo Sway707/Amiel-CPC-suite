@@ -1,13 +1,23 @@
-// Slide pack art: 100 drawn slide looks (50 still, 50 moving) for Deepam Suite.
-// Everything is drawn with SVG and CSS, so the pack works offline and on every output (projector,
-// OBS, lower third and previews). Text is added by the normal slide renderer, never by this file.
+// Slide pack art for Deepam Suite: 100 drawn looks (50 still, 50 moving) plus 16 Atelier looks made
+// from public-domain artworks (see pack-assets/CREDITS.md). Drawn looks use SVG and CSS only; Atelier
+// looks use packaged JPEGs. The pack works offline and on every output (projector, OBS, lower third,
+// previews). Text is added by the normal slide renderer, never by this file.
 
-export const PACK_FAMILIES = ['Curtain', 'Emblem', 'Halo', 'Floral', 'Brush', 'Glow', 'Gothic', 'Sky'];
+export const PACK_FAMILIES = ['Curtain', 'Emblem', 'Halo', 'Floral', 'Brush', 'Glow', 'Gothic', 'Sky', 'Atelier'];
 
 const H = (v, d) => (/^#[0-9a-f]{6}$/i.test(v || '') ? v : d);
 const A = (hex, a) => {
   const h = H(hex, '#ffffff').slice(1);
   return `rgba(${parseInt(h.slice(0, 2), 16)},${parseInt(h.slice(2, 4), 16)},${parseInt(h.slice(4, 6), 16)},${Math.max(0, Math.min(1, a)).toFixed(3)})`;
+};
+const lumOf = (hex) => { const x = H(hex, '#ffffff').slice(1); return (0.2126 * parseInt(x.slice(0, 2), 16) + 0.7152 * parseInt(x.slice(2, 4), 16) + 0.0722 * parseInt(x.slice(4, 6), 16)) / 255; };
+/** Veil colour for a look: its own base colour when that already suits the text, or a dark/light fallback. */
+const veilBase = (ink, base) => {
+  const lightText = lumOf(ink) > 0.6;
+  let col = H(base, '#0b1020');
+  if (lightText && lumOf(col) > 0.42) col = '#0b0906';
+  if (!lightText && lumOf(col) < 0.5) col = '#f2e8d4';
+  return { lightText, col };
 };
 function rnd(i, salt = 1) { const x = Math.sin((i + 1) * 12.9898 * salt + 78.233) * 43758.5453; return x - Math.floor(x); }
 const n = (v) => (Math.round(v * 10) / 10).toString();
@@ -734,8 +744,50 @@ function skyArt(v, p) {
   }
 }
 
+// ------------------------------------------------------------------ Atelier (public-domain artworks)
+// The files live beside this module in pack-assets/. The URL stays relative to this file, so the
+// same path works in Electron (app://), the web server (/shared/) and the Node tests (file://).
+const ASSET_BASE = new URL('./pack-assets/', import.meta.url).href;
+export const ATELIER_BASE = ASSET_BASE;
+export function atelier(v, p) {
+  const file = /^[a-z0-9-]+\.jpg$/.test(p.asset || '') ? p.asset : '';
+  if (!file) return `<i class="pk-wash" style="background:linear-gradient(160deg,${A(p.c2, 0.6)},${A(p.c1, 0.9)})"></i>`;
+  const moving = v >= 8;
+  const d = 25 + (v % 4) * 3;
+  const side = p.layout === 'left' ? 'left' : p.layout === 'right' ? 'right' : '';
+  const { lightText, col } = veilBase(H(p.ink, '#ffffff'), p.c1);
+  // A quiet wash on the text side keeps lyrics and verses readable on the busiest paintings (for
+  // example the gold folding screen). It uses the look's own base colour, so the art still shows.
+  const sideWash = side ? `<i class="pk-art-side" style="background:linear-gradient(${side === 'left' ? 'to right' : 'to left'},${A(col, lightText ? 0.5 : 0.72)} 0%,${A(col, lightText ? 0.3 : 0.5)} 28%,${A(col, lightText ? 0.1 : 0.2)} 48%,transparent 64%)"></i>` : '';
+  return `<div class="pk-art-frame${moving ? ' mp-a' : ''}" style="--d:${d}s"><img class="pk-art-img" src="${ASSET_BASE}${file}" alt="" draggable="false"></div>` +
+    `<i class="pk-art-glow${moving ? ' mp-glow' : ''}" style="--d:${14 + (v % 3) * 2}s"></i>` +
+    `<i class="pk-art-wash" style="background:radial-gradient(125% 95% at 50% 46%,transparent 48%,${A(p.c1, 0.44)} 100%)"></i>` + sideWash;
+}
+
+/** A soft veil behind the words of a Slide pack title, shaped by the title layout. Keeps small lines
+ *  readable where the drawing is bright or busy, and leaves the rest of the artwork clear. */
+export function packTitleVeil(theme) {
+  const pk = theme?.pack;
+  if (!pk) return '';
+  const layout = ['center', 'lower', 'upper', 'left', 'right', 'frame', 'banner', 'split'].includes(pk.layout) ? pk.layout : 'center';
+  const { lightText, col } = veilBase(H(theme.color, '#ffffff'), theme.bg?.color);
+  const c = (a) => A(col, a);
+  const sideDeep = lightText ? 0.78 : 0.86;
+  const veils = {
+    center: `radial-gradient(ellipse 72% 64% at 50% 50%,${c(0.52)} 0%,${c(0.34)} 46%,transparent 78%)`,
+    lower: `linear-gradient(to top,${c(0.72)} 0%,${c(0.52)} 24%,${c(0.24)} 46%,transparent 64%)`,
+    upper: `linear-gradient(to bottom,${c(0.72)} 0%,${c(0.52)} 24%,${c(0.24)} 46%,transparent 64%)`,
+    left: `linear-gradient(to right,${c(sideDeep)} 0%,${c(sideDeep * 0.76)} 28%,${c(sideDeep * 0.38)} 48%,transparent 64%)`,
+    right: `linear-gradient(to left,${c(sideDeep)} 0%,${c(sideDeep * 0.76)} 28%,${c(sideDeep * 0.38)} 48%,transparent 64%)`,
+    frame: `radial-gradient(ellipse 76% 70% at 50% 50%,${c(0.5)} 0%,${c(0.36)} 52%,transparent 80%)`,
+    banner: `radial-gradient(ellipse 66% 50% at 50% 50%,${c(0.3)} 0%,transparent 76%),linear-gradient(to bottom,${c(0.68)} 0%,${c(0.32)} 12%,transparent 30%,transparent 70%,${c(0.32)} 88%,${c(0.68)} 100%)`,
+    split: `radial-gradient(ellipse 68% 60% at 50% 52%,${c(0.36)} 0%,transparent 74%),linear-gradient(135deg,${c(0.6)} 0%,transparent 28%,transparent 72%,${c(0.6)} 100%)`,
+  };
+  return `<div class="pk-title-veil" style="background:${veils[layout]}"></div>`;
+}
+
 // ------------------------------------------------------------------ dispatcher
-export const PACK_ART = { curtain, emblem, halo, floral, brush, glow: glowArt, gothic, sky: skyArt };
+export const PACK_ART = { curtain, emblem, halo, floral, brush, glow: glowArt, gothic, sky: skyArt, atelier };
 const MOTION_OF = {
   curtain: { 6: 'fold', 7: 'sweep', 8: 'drift', 9: 'tide', 10: 'shimmer', 11: 'rise' },
   emblem: { 7: 'shimmer', 8: 'twinkle', 9: 'spin', 10: 'sweep', 11: 'orbit', 12: 'shimmer', 13: 'twinkle' },
@@ -745,6 +797,7 @@ const MOTION_OF = {
   glow: { 6: 'breathe', 7: 'rise', 8: 'spin', 9: 'rise', 10: 'flicker', 11: 'sweep' },
   gothic: { 6: 'flutter', 7: 'orbit', 8: 'sway', 9: 'rise', 10: 'spin', 11: 'drift' },
   sky: { 6: 'drift', 7: 'rise', 8: 'drift', 9: 'flow', 10: 'sweep', 11: 'flow' },
+  atelier: { 8: 'drift', 9: 'tide', 10: 'sweep', 11: 'breathe', 12: 'flow', 13: 'tide', 14: 'breathe', 15: 'sway' },
 };
 export const packMotion = (art, v) => MOTION_OF[art]?.[v] || '';
 
@@ -755,6 +808,7 @@ export function packArtHtml(bg, theme, still = false) {
   if (!fn) return '';
   const p = {
     c1: H(bg.color, '#0b1020'), c2: H(bg.color2, '#1d2b55'), c3: H(bg.color3, ''), accent: H(bg.motionColor, H(theme?.accent, '#ffcf6b')), ink: H(theme?.color, '#ffffff'), hi: H(theme?.color, '#ffffff'),
+    asset: typeof pk.asset === 'string' ? pk.asset : '', layout: typeof pk.layout === 'string' ? pk.layout : '',
   };
   const made = fn(Math.max(0, Math.min(20, pk.v | 0)), p);
   const inner = typeof made === 'string' ? made : made.html;
@@ -773,7 +827,25 @@ export const PACK_CSS = `
 .bg-pack .pk-vo{transform-box:view-box!important}
 .bg-pack .pk-sb{transform-origin:50% 100%!important}
 .bg-pack .pk-st{transform-origin:50% 0%!important}
-.pk-grain{position:absolute;inset:0;opacity:.22;mix-blend-mode:overlay;background-image:repeating-linear-gradient(0deg,rgba(255,255,255,.07) 0 1px,transparent 1px 3px),repeating-linear-gradient(90deg,rgba(0,0,0,.12) 0 1px,transparent 1px 4px);background-size:3px 3px,4px 4px}
+.pk-grain{position:absolute;inset:0;opacity:.15;mix-blend-mode:overlay;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='.55'/%3E%3C/svg%3E");background-size:160px 160px}
+.bg-pack.pk-atelier .pk-grain{opacity:.19;mix-blend-mode:soft-light}
+.bg-pack.pk-atelier .pk-art-frame{position:absolute;inset:-5%;overflow:hidden}
+.bg-pack.pk-atelier .pk-art-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;filter:saturate(.96) contrast(.985)}
+.bg-pack.pk-atelier .pk-art-glow{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse 58% 58% at 72% 26%,rgba(255,246,224,.2),transparent 68%);mix-blend-mode:screen}
+.bg-pack.pk-atelier .pk-art-wash,.bg-pack.pk-atelier .pk-art-side{position:absolute;inset:0;pointer-events:none}
+.bg-pack.pk-atelier.pk-m .pk-art-frame{animation-duration:calc(var(--d,30s) * var(--pk-sp,1));animation-delay:var(--dl,0s);animation-iteration-count:infinite;animation-timing-function:ease-in-out;animation-direction:alternate;animation-fill-mode:both;will-change:transform}
+.bg-pack.pk-atelier.pk-m[data-m=drift] .pk-art-frame{animation-name:pk-artPan}
+.bg-pack.pk-atelier.pk-m[data-m=tide] .pk-art-frame{animation-name:pk-artTide}
+.bg-pack.pk-atelier.pk-m[data-m=sweep] .pk-art-frame{animation-name:pk-artSweep}
+.bg-pack.pk-atelier.pk-m[data-m=breathe] .pk-art-frame{animation-name:pk-artBreathe}
+.bg-pack.pk-atelier.pk-m[data-m=flow] .pk-art-frame{animation-name:pk-artFlow}
+.bg-pack.pk-atelier.pk-m[data-m=sway] .pk-art-frame{animation-name:pk-artSway}
+@keyframes pk-artPan{0%{transform:scale(1.1) translate3d(-1.8%,-.8%,0)}100%{transform:scale(1.1) translate3d(1.8%,.8%,0)}}
+@keyframes pk-artTide{0%{transform:scale(1.1) translate3d(1.6%,.6%,0)}100%{transform:scale(1.1) translate3d(-1.6%,-.6%,0)}}
+@keyframes pk-artSweep{0%{transform:scale(1.11) translate3d(-2.2%,0,0)}100%{transform:scale(1.11) translate3d(2.2%,0,0)}}
+@keyframes pk-artBreathe{0%{transform:scale(1.05)}100%{transform:scale(1.11)}}
+@keyframes pk-artFlow{0%{transform:scale(1.08) translate3d(-1.8%,1.1%,0)}100%{transform:scale(1.12) translate3d(1.8%,-1.1%,0)}}
+@keyframes pk-artSway{0%{transform:scale(1.1) rotate(-.45deg)}100%{transform:scale(1.1) rotate(.45deg)}}
 .pk-soft,.pk-dot,.pk-cloud{position:absolute;border-radius:50%;pointer-events:none;translate:-50% -50%}
 .pk-dot{background:radial-gradient(circle,var(--dc,#fff) 0%,transparent 72%)}
 .pk-beam{position:absolute;pointer-events:none;rotate:var(--rot,0deg)}

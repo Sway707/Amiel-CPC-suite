@@ -995,7 +995,7 @@ body.style-lumen ::-webkit-scrollbar-track{background:transparent}
 body.style-lumen.simple-mode #simpleExit{background:var(--panel2);color:var(--ink);border-color:var(--line2);opacity:1}
 body.style-lumen.simple-mode .simple-extra button{border-radius:11px}
 
-/* ================================================================ 22.0: Slide pack studio (100 drawn looks) */
+/* ================================================================ 23.0: Slide pack studio (116 looks, title layout picker) */
 .pack-studio{flex:1;min-height:0;display:flex;flex-direction:column}
 .pack-custom{margin:8px 12px 0;padding:10px 12px;border:1px solid var(--line);border-radius:var(--r,10px);background:var(--card,var(--panel));display:grid;grid-template-columns:minmax(220px,320px) minmax(0,1fr);gap:12px;align-items:start}
 .pack-pv-wrap{min-width:0;display:flex;flex-direction:column;gap:5px}

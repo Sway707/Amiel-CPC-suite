@@ -9,6 +9,18 @@
 
 export const CHANGELOG = [
   {
+    version: '23.0.0',
+    date: '2026-12-23',
+    title: 'Slide pack polish, a title layout picker, and the Atelier family: 16 public-domain artworks from The Met Open Access',
+    tag: 'v23.0.0',
+    notes: [
+      'Title layout picker: the Slide pack studio now has a Title layout menu with eight choices: Centre, Lower third, Upper third, Left side, Right side, Inside the frame, Top and bottom and Split corners. Each layout puts the words in its own safe box, with matching alignment. Preview a title, lyrics or a verse to see where the words sit. Choosing a layout does not change the saved look.',
+      'Clear words on every look: title slides now get a soft veil behind the words, shaped by the title layout, so words stay separate from bright drawings and the rest of the artwork stays clear. The small line above (church name) and small line below (vision or year) are larger and brighter. On script-title looks (Dawn Curtain, Rose Aperture, Rose Garden, Blooming Roses, Violet Storm, Petal Wash, Cloud Sea) the small lines use Cinzel capitals and the subtitle uses italic Lora, so they stay easy to read. Text fitting now counts the gaps between the small lines, the title and the subtitle, so tall titles fit their space.',
+      'Atelier family: 16 new looks, 8 still and 8 moving, made from public-domain paintings, cloud studies, ink landscapes, a botanical painting and a gold folding screen from The Met Open Access (CC0). Each work was cropped to 16:9, lightly matted and packed with the app, so every look still works offline. Every Atelier look keeps one side calm for the words, with a soft wash in the look\u2019s own colour on the text side. Files and full credits are in src/shared/pack-assets/ (CREDITS.md). The pack now has 116 looks: 58 still and 58 moving across nine families.',
+      'Material finish: the film grain layer is now fine noise instead of repeating lines, which looks more like paper and less like a screen pattern. Verdant Arch, Olive Wind, Golden Bokeh and Golden Dust now use the Centre title layout.',
+    ],
+  },
+  {
     version: '22.0.0',
     date: '2026-12-23',
     title: 'Slide pack: 100 drawn church looks (50 still and 50 moving) for titles, lyrics and verses, with your own church name, font, size and colours',

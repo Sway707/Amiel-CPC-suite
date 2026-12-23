@@ -439,7 +439,7 @@ export function mount(el, c) {
           h('div', { style: { fontSize: '15px', fontWeight: 650 } }, `Deepam Suite ${ctx.info.version}`),
           h('div', { class: 'who muted' }, 'Made by Amiel Sam'),
           h('div', { class: 'muted', style: { fontSize: '12px' } }, 'Church presentation suite with live verse detection, songs, slides and congregation notes, built for Malayalam and English.'),
-          h('div', { class: 'dim', style: { fontSize: '11.5px', marginTop: '4px' } }, `© ${new Date().getFullYear()} Amiel Sam. All rights reserved. Bible texts: Malayalam 1910 and KJV (public domain). Lexicon: Strong's (CC-BY-SA).`),
+          h('div', { class: 'dim', style: { fontSize: '11.5px', marginTop: '4px' } }, `© ${new Date().getFullYear()} Amiel Sam. All rights reserved. Bible texts: Malayalam 1910 and KJV (public domain). Lexicon: Strong's (CC-BY-SA). Atelier slide pack artworks: The Met Open Access (CC0).`),
           h('div', { class: 'row wrap', style: { marginTop: '9px' } },
             h('button', { onclick: () => ctx.showWhatsNew(true) }, 'Version history'),
             h('button', { onclick: () => ctx.checkForUpdate(true) }, 'Check for a new version'),
