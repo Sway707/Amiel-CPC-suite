@@ -1006,6 +1006,12 @@ body.style-lumen.simple-mode .simple-extra button{border-radius:11px}
 .pack-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 12px;align-items:start;min-width:0}
 .pack-fields .fld{margin:3px 0}
 .pack-fields label{font-size:11.5px}
+.pack-fields .pack-plain{grid-column:1/-1;margin:0 0 2px;padding:7px 10px;border:1px solid var(--line);border-radius:8px;background:var(--field,var(--panel2,transparent));cursor:pointer;gap:8px;flex-wrap:wrap}
+.pack-fields .pack-plain input{accent-color:var(--accent);margin:0;flex:none}
+.pack-fields .pack-plain>span:first-of-type{font-weight:600;color:var(--ink)}
+.pack-fields .pack-plain .dim{margin-left:auto;text-align:right;font-weight:400}
+.pack-fields select:disabled{opacity:.55;cursor:not-allowed}
+.pack-actions button:disabled{opacity:.45;cursor:not-allowed}
 .pack-fields input[type=text],.pack-fields select{width:100%}
 .pack-actions{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:6px;padding-top:8px;border-top:1px solid var(--line)}
 .pack-actions .dim{margin-left:auto;text-align:right}

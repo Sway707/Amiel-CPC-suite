@@ -25,7 +25,7 @@ let ctx, h, offs = [];
 const PACK_TEXT_KEY = 'deepam-pack-text';
 const loadPackText = () => { try { return { ...PACK_TEXT_DEFAULT, ...(JSON.parse(localStorage.getItem(PACK_TEXT_KEY) || '{}') || {}) }; } catch { return { ...PACK_TEXT_DEFAULT }; } };
 const savePackText = debounce(() => { try { localStorage.setItem(PACK_TEXT_KEY, JSON.stringify(S.packText)); } catch { /* private mode */ } }, 300);
-const defaultPackCustom = (item) => ({ font: item.theme.fontFamily, titleSize: item.theme.maxFontSize, color: item.theme.color, speed: item.theme.bg.motionSpeed || 1, layout: item.theme.pack.layout });
+const defaultPackCustom = (item) => ({ font: item.theme.fontFamily, titleSize: item.theme.maxFontSize, color: item.theme.color, speed: item.theme.bg.motionSpeed || 1, layout: item.theme.pack.layout, plain: false, plainSize: 64 });
 const packCustomFor = (item) => ({ ...defaultPackCustom(item), ...(S.packEdits[item.id] || {}) });
 const S = { mode: 'design', target: 'theme', sample: 'song', th: null, dirty: false, sel: null, cat: 'Worship', ovCat: 'Names', slCat: 'Sunday', showOv: new Set(), liveEdit: false,
   packKind: 'static', packFamily: 'All', packSel: PACK_DEFAULT_ID, packPreview: 'title', packText: loadPackText(), packCustom: null, packEdits: {}, packCtl: null };
@@ -90,7 +90,7 @@ function sampleState(theme, kind = S.sample) {
   if (kind === 'slide' && theme?.pack) {
     const id = theme.pack.id;
     const item = id && SLIDE_PACK.some((x) => x.id === id) ? packById(id) : null;
-    if (item) return packState(item, S.packText, { ...packCustomFor(item), font: theme.fontFamily, titleSize: theme.maxFontSize, color: theme.color, speed: theme.bg?.motionSpeed || 1, layout: theme.pack?.layout || item.layout }, 'title');
+    if (item) { const base = packCustomFor(item); return packState(item, S.packText, { ...base, font: theme.fontFamily, titleSize: theme.maxFontSize, color: theme.color, speed: theme.bg?.motionSpeed || 1, layout: theme.pack?.layout || item.layout, plain: !!theme.pack?.plain, plainSize: theme.pack?.plain ? theme.maxFontSize : base.plainSize }, 'title'); }
     const slide = packTitleSlide({ theme }, S.packText, { font: theme.fontFamily, titleSize: theme.maxFontSize, color: theme.color });
     return { kind: 'slide', theme, content: { ...slide, theme } };
   }
@@ -164,7 +164,8 @@ const QR_PREVIEW = `data:image/svg+xml;utf8,${encodeURIComponent('<svg xmlns="ht
 
 // ------------------------------------------------------------------ slide pack (116 looks)
 function packCardState(item) {
-  return packState(item, S.packText, packCustomFor(item), 'title');
+  const custom = packCustomFor(item);
+  return packState(item, S.packText, custom, custom.plain ? 'song' : 'title');
 }
 function drawPack(body) {
   const studio = h('div', { class: 'pack-studio' });
@@ -179,7 +180,13 @@ function drawPack(body) {
   const pv = h('div', { class: 'monitor dz-mon pack-pv-mon' });
   const pvCap = h('div', { class: 'pack-pv-cap' });
   const tabs = [['title', 'Title'], ['song', 'Lyrics'], ['scripture', 'Verse']];
-  const pvTabs = h('div', { class: 'dchips pack-pv-tabs' }, ...tabs.map(([k, label]) => h('button', { class: 'dchip' + (S.packPreview === k ? ' on' : ''), onclick: (e) => { S.packPreview = k; pvTabs.querySelectorAll('.dchip').forEach((b) => b.classList.toggle('on', b.dataset.k === k)); renderPv(); } }, label)));
+  const setPreview = (k) => {
+    if (S.packCustom?.plain && k === 'title') return;
+    S.packPreview = k;
+    pvTabs.querySelectorAll('.dchip').forEach((b) => b.classList.toggle('on', b.dataset.k === k));
+    renderPv();
+  };
+  const pvTabs = h('div', { class: 'dchips pack-pv-tabs' }, ...tabs.map(([k, label]) => h('button', { class: 'dchip' + (S.packPreview === k ? ' on' : ''), onclick: () => setPreview(k) }, label)));
   pvTabs.querySelectorAll('.dchip').forEach((b, i) => { b.dataset.k = tabs[i][0]; b.type = 'button'; });
   const pvWrap = h('div', { class: 'pack-pv-wrap' }, pv, pvTabs, pvCap);
 
@@ -196,28 +203,44 @@ function drawPack(body) {
     r.addEventListener('input', () => { out.textContent = fmt(+r.value); on(+r.value); });
     return { el: h('div', { class: 'rng' }, r, out), input: r, out };
   };
-  const sizeR = rangeCtl(56, 220, 2, +S.packCustom.titleSize || 132, (v) => `${v}px`, (v) => { S.packCustom.titleSize = v; saveEdit(); packChanged(); });
+  const sizeR = rangeCtl(56, 220, 2, +S.packCustom.titleSize || 132, (v) => `${v}px`, (v) => { if (S.packCustom.plain) S.packCustom.plainSize = v; else S.packCustom.titleSize = v; saveEdit(); packChanged(); });
   const speedR = rangeCtl(0.4, 2, 0.1, +S.packCustom.speed || 1, (v) => `${v.toFixed(1)}×`, (v) => { S.packCustom.speed = v; saveEdit(); packChanged(); });
   const speedWrap = field('Motion speed', speedR.el);
   const colIn = h('input', { type: 'color', value: /^#[0-9a-f]{6}$/i.test(S.packCustom.color || '') ? S.packCustom.color : '#ffffff' });
   colIn.addEventListener('input', () => { S.packCustom.color = colIn.value; saveEdit(); packChanged(); });
   const layoutSel = h('select', { onchange: () => { S.packCustom.layout = layoutSel.value; saveEdit(); packChanged(); } }, ...PACK_LAYOUT_OPTIONS.map((l) => h('option', { value: l.id }, l.label)));
+  const plainCb = h('input', { type: 'checkbox' });
+  plainCb.addEventListener('change', () => {
+    S.packCustom.plain = plainCb.checked;
+    saveEdit();
+    if (S.packCustom.plain && S.packPreview === 'title') S.packPreview = 'song';
+    syncCustom(); packChanged();
+  });
+  const plainField = h('label', { class: 'inline pack-plain', title: 'Keep only the background picture and show clean lyrics in the lower third. Title font, title layout and small lines are turned off.' },
+    plainCb, h('span', {}, 'Plain for lyrics'), h('span', { class: 'dim small' }, 'Just the background picture, with clean lyrics in a lower third. No title styling.'));
+  const fontField = field('Font', fontSel);
+  const sizeField = field('Title size', sizeR.el);
+  const layoutField = field('Title layout', layoutSel, 'Where the title and words sit. Each layout has its own safe box, so words stay clear of the main drawing.');
+  const titleBtn = h('button', { class: 'primary', type: 'button', title: 'Make a presentation with this title slide, ready to edit and present', onclick: addPackTitle }, 'Add title slide to Slides');
   const actions = h('div', { class: 'pack-actions' },
-    h('button', { class: 'primary', type: 'button', title: 'Make a presentation with this title slide, ready to edit and present', onclick: addPackTitle }, 'Add title slide to Slides'),
+    titleBtn,
     h('button', { type: 'button', title: 'Use this look behind songs, Bible verses and slides on the projector', onclick: usePackLook }, 'Use for lyrics & verses'),
     h('button', { type: 'button', title: 'Open this look in the full designer', onclick: openPackInDesigner }, 'Open in Designer'),
     h('span', { class: 'dim small' }, 'Changes stay while you try other looks.'));
+  const titleFields = [textInput('eyebrow', 'Church name (small line above)'), textInput('title', 'Series title'),
+    textInput('subtitle', 'Subtitle'), textInput('footer', 'Small line below (vision, year)')];
   const fields = h('div', { class: 'pack-fields' },
-    textInput('eyebrow', 'Church name (small line above)'), textInput('title', 'Series title'),
-    textInput('subtitle', 'Subtitle'), textInput('footer', 'Small line below (vision, year)'),
-    field('Font', fontSel), field('Title size', sizeR.el), field('Text colour', colIn), field('Title layout', layoutSel, 'Where the title and words sit. Each layout has its own safe box, so words stay clear of the main drawing.'), speedWrap, actions);
+    plainField, ...titleFields,
+    fontField, sizeField, field('Text colour', colIn), layoutField, speedWrap, actions);
   custom.append(pvWrap, fields);
 
   const renderPv = () => {
     if (!pv.isConnected) return;
+    const plain = !!S.packCustom.plain;
+    if (plain && S.packPreview === 'title') S.packPreview = 'song';
     const mode = S.packPreview === 'song' ? 'song' : S.packPreview === 'scripture' ? 'scripture' : 'title';
     ctx.renderMonitor(pv, packState(item, S.packText, S.packCustom, mode));
-    const what = mode === 'title' ? 'Title slide' : mode === 'song' ? 'Lyrics background' : 'Verse background';
+    const what = mode === 'title' ? 'Title slide' : mode === 'song' ? (plain ? 'Plain for lyrics' : 'Lyrics background') : (plain ? 'Plain for verses' : 'Verse background');
     pvCap.replaceChildren(h('b', {}, `${item.kind === 'motion' ? 'Moving' : 'Still'} ${String(item.no).padStart(2, '0')} · ${item.name}`), h('span', { class: 'dim' }, `${item.family} · ${what}`));
   };
   const refreshCards = () => {
@@ -227,14 +250,26 @@ function drawPack(body) {
   };
   const packChanged = debounce(() => { renderPv(); refreshCards(); }, 120);
   const syncCustom = () => {
-    fontSel.value = S.packCustom.font; sizeR.input.value = S.packCustom.titleSize; sizeR.out.textContent = `${S.packCustom.titleSize}px`;
+    const plain = !!S.packCustom.plain;
+    plainCb.checked = plain;
+    const sizeVal = plain ? (+S.packCustom.plainSize || 64) : (+S.packCustom.titleSize || 132);
+    fontSel.value = plain ? 'Inter' : S.packCustom.font; fontSel.disabled = plain;
+    sizeR.input.min = plain ? 40 : 56; sizeR.input.max = plain ? 110 : 220;
+    sizeR.input.value = sizeVal; sizeR.out.textContent = `${sizeVal}px`;
+    sizeField.querySelector('label').textContent = plain ? 'Lyrics size' : 'Title size';
     colIn.value = S.packCustom.color; speedR.input.value = S.packCustom.speed; speedR.out.textContent = `${(+S.packCustom.speed).toFixed(1)}×`;
     layoutSel.value = PACK_LAYOUT_OPTIONS.some((l) => l.id === S.packCustom.layout) ? S.packCustom.layout : (item.layout || 'center');
+    layoutField.style.display = plain ? 'none' : '';
+    titleFields.forEach((f) => { f.style.display = plain ? 'none' : ''; });
+    titleBtn.disabled = plain;
+    titleBtn.title = plain ? 'Plain for lyrics is for lyrics and verses. Turn it off to add a title slide.' : 'Make a presentation with this title slide, ready to edit and present';
+    pvTabs.querySelectorAll('.dchip').forEach((b) => { const off = plain && b.dataset.k === 'title'; b.disabled = off; b.title = off ? 'Plain for lyrics shows lyrics and verses only' : ''; b.classList.toggle('on', !off && b.dataset.k === S.packPreview); });
     speedWrap.style.display = item.kind === 'motion' ? '' : 'none';
   };
   const selectPack = (id) => {
     if (S.packSel === id) return;
     S.packSel = id; item = packById(id); S.packCustom = packCustomFor(item);
+    if (S.packCustom.plain && S.packPreview === 'title') S.packPreview = 'song';
     if (S.packCtl?.grid) S.packCtl.grid.querySelectorAll('.look-card').forEach((c) => c.classList.toggle('on', c.dataset.id === id));
     syncCustom(); renderPv();
   };
@@ -258,11 +293,12 @@ function drawPack(body) {
     grid.append(card);
   });
   scroller.append(bar, famBar,
-    h('p', { class: 'muted pack-lead' }, 'A pack of 116 looks: 58 still and 58 moving across nine families — drawn curtains, emblems, halos, florals, brushwork, light, gothic ornament, skies, and the Atelier family of public-domain paintings and works on paper from The Met Open Access. Click a card to preview it here. Change the church name, series title, font, size, colour and title layout, then add a title slide or use the look behind lyrics and Bible verses.'), grid);
+    h('p', { class: 'muted pack-lead' }, 'A pack of 116 looks: 58 still and 58 moving across nine families — drawn curtains, emblems, halos, florals, brushwork, light, gothic ornament, skies, and the Atelier family of public-domain paintings and works on paper from The Met Open Access. Click a card to preview it here. Change the church name, series title, font, size, colour and title layout, then add a title slide or use the look behind lyrics and Bible verses. Turn on Plain for lyrics to keep only the background picture, with clean lyrics in a lower third.'), grid);
   syncCustom();
   renderPv();
 }
 async function addPackTitle() {
+  if (S.packCustom?.plain) return;
   const it = packById(S.packSel);
   S.packEdits[it.id] = { ...S.packCustom };
   const th = applyPackTheme(it, S.packCustom);
@@ -277,15 +313,15 @@ async function usePackLook() {
   const it = packById(S.packSel);
   S.packEdits[it.id] = { ...S.packCustom };
   S.th = applyPackTheme(it, S.packCustom);
-  S.th.name = it.name;
+  S.th.name = S.packCustom.plain ? `${it.name} (plain for lyrics)` : it.name;
   await save(S.th);
 }
 function openPackInDesigner() {
   const it = packById(S.packSel);
   S.packEdits[it.id] = { ...S.packCustom };
   S.th = applyPackTheme(it, S.packCustom);
-  S.th.name = it.name;
-  S.dirty = true; S.sample = 'slide'; S.mode = 'design';
+  S.th.name = S.packCustom.plain ? `${it.name} (plain for lyrics)` : it.name;
+  S.dirty = true; S.sample = S.packCustom.plain ? 'song' : 'slide'; S.mode = 'design';
   draw();
 }
 
@@ -509,9 +545,9 @@ function lookInspector() {
   // slide pack look: jump back to the pack studio, change speed, or remove the pack drawing
   if (th.pack?.id) {
     insp.append(section('Slide pack', true,
-      h('div', { class: 'dim small' }, `${th.pack.family || ''} · ${th.pack.kind === 'motion' ? 'Moving' : 'Still'} look. Change the words, font, title size and title layout in Slide pack.`),
+      h('div', { class: 'dim small' }, `${th.pack.family || ''} · ${th.pack.kind === 'motion' ? 'Moving' : 'Still'} look.${th.pack.plain ? ' Plain for lyrics: the background picture with clean lower-third words.' : ''} Change the words, font, title size and title layout in Slide pack.`),
       h('div', { class: 'row wrap' },
-        h('button', { class: 'small', onclick: () => { S.packSel = th.pack.id; S.packCustom = { font: th.fontFamily, titleSize: th.maxFontSize, color: th.color, speed: th.bg.motionSpeed || 1, layout: th.pack.layout || 'center' }; S.packEdits[S.packSel] = { ...S.packCustom }; S.mode = 'pack'; S.dirty = false; draw(); } }, 'Open Slide pack'),
+        h('button', { class: 'small', onclick: () => { S.packSel = th.pack.id; S.packCustom = { font: th.fontFamily, titleSize: th.pack.plain ? (SLIDE_PACK.find((x) => x.id === th.pack.id)?.theme.maxFontSize || 132) : th.maxFontSize, color: th.color, speed: th.bg.motionSpeed || 1, layout: th.pack.layout || 'center', plain: !!th.pack.plain, plainSize: th.pack.plain ? th.maxFontSize : 64 }; S.packEdits[S.packSel] = { ...S.packCustom }; S.mode = 'pack'; S.dirty = false; draw(); } }, 'Open Slide pack'),
         h('button', { class: 'small ghost', onclick: () => { th.pack = null; th.bg.pack = null; changed(); drawInspector(); } }, 'Remove pack style')),
       th.pack.kind === 'motion' ? field('Motion speed', range(0.4, 2, 0.1, th.bg.motionSpeed ?? 1, (v) => { th.bg.motionSpeed = v; changed(); }, (v) => `${(+v).toFixed(1)}×`)) : null));
   }

@@ -1,7 +1,7 @@
 // Deepam Slide Pack: 116 ready slide looks for titles, lyrics and Bible verses — 58 still and 58 moving.
 // Most looks are drawn by packart.js. The 16 Atelier looks use public-domain paintings and works on paper
 // from The Met Open Access (see pack-assets/CREDITS.md). Every look can be changed (words, font, size,
-// colour, motion speed, title layout) in Design → Slide pack.
+// colour, motion speed, title layout) and Plain for lyrics in Design → Slide pack.
 import { DEFAULT_THEME, DEFAULT_BG, fullTheme } from './render.js';
 import { packMotion } from './packart.js';
 
@@ -222,7 +222,7 @@ for (const fam of PACK_FAMILY_DEFS) {
       outline: 0, padding: 0, box: { ...z.box }, panel: { on: false },
       refSize: serif ? 44 : 42, refStyle: ['Montserrat', 'Poppins', 'Oswald', 'Inter'].includes(font) ? 'bar' : 'underline', refPosition: 'bottom',
       secondaryScale: 74, secondaryOpacity: 0.9, secondaryGap: 0.4, showParallel: true,
-      pack: { id, name: it.name, family: fam.family, art: fam.art, v, kind, motion, layout: it.layout || z.layout, asset: it.asset || '' },
+      pack: { id, name: it.name, family: fam.family, art: fam.art, v, kind, motion, layout: it.layout || z.layout, asset: it.asset || '', plain: false },
       bg: {
         ...DEFAULT_BG, type: 'gradient', angle: it.angle ?? 180, color: it.bg[0], color2: it.bg[1], color3: it.bg[2] || '',
         vignette: it.vignette ?? 0.42, tint: it.tint || '', tintOpacity: it.tintOp ?? 0, pattern: 'none',
@@ -238,26 +238,45 @@ export const PACK_FAMILIES = PACK_FAMILY_DEFS.map((f) => f.family);
 export const PACK_DEFAULT_ID = 's01';
 export const packById = (id) => SLIDE_PACK.find((x) => x.id === id) || SLIDE_PACK[0];
 
-/** A copy of a pack's look with the operator's changes (font, title size, text colour, motion speed). */
+/** A copy of a pack's look with the operator's changes (font, title size, text colour, motion speed,
+ *  title layout, or the plain-for-lyrics style). */
 export function applyPackTheme(item, custom = {}) {
   const src = typeof item === 'string' ? packById(item) : item;
   const th = fullTheme(src.theme);
   th.pack = { ...th.pack };
   if (th.bg.pack) th.bg.pack = { ...th.bg.pack };
-  // A title layout from the studio can differ from the look's own layout. The words then move to
-  // that layout's safe box and alignment, so they stay clear of the main drawing.
-  if (PACK_LAYOUTS.includes(custom.layout) && custom.layout !== th.pack.layout) {
-    const lz = ZONES[LAYOUT_ZONE[custom.layout]] || ZONES.center;
-    th.pack.layout = custom.layout;
-    th.bg.pack.layout = custom.layout;
-    th.box = { ...lz.box };
-    th.align = lz.align;
-    th.valign = lz.valign;
-  }
-  if (custom.font && PACK_FONTS.includes(custom.font)) { th.fontFamily = custom.font; th.mlFontFamily = mlFont(custom.font); }
-  const size = +custom.titleSize;
-  if (Number.isFinite(size) && size > 0) th.maxFontSize = Math.max(48, Math.min(240, Math.round(size)));
   if (/^#[0-9a-f]{6}$/i.test(custom.color || '')) th.color = custom.color;
+  if (custom.plain) {
+    // Plain for lyrics: keep the look's own background picture, drop the title styling, and put
+    // clean words in a lower-third band. A shadow is used only when the words are light.
+    th.pack.plain = true;
+    th.pack.layout = 'lower';
+    const hx = /^#[0-9a-f]{6}$/i.test(th.color || '') ? th.color : '#ffffff';
+    const lum = (0.2126 * parseInt(hx.slice(1, 3), 16) + 0.7152 * parseInt(hx.slice(3, 5), 16) + 0.0722 * parseInt(hx.slice(5, 7), 16)) / 255;
+    const ps = +custom.plainSize;
+    const size = Number.isFinite(ps) && ps > 0 ? Math.max(40, Math.min(110, Math.round(ps))) : 64;
+    th.fontFamily = 'Inter'; th.mlFontFamily = 'Noto Sans Malayalam'; th.fontWeight = 600;
+    th.italic = false; th.uppercase = false; th.letterSpacing = 0; th.lineHeight = 1.28; th.outline = 0;
+    th.shadow = lum > 0.6; th.shadowStrength = 1.1; th.shadowColor = '#000000';
+    th.maxFontSize = size; th.minFontSize = Math.max(26, Math.round(size * 0.45));
+    th.align = 'center'; th.valign = 'bottom'; th.box = { x: 4, y: 60, w: 92, h: 38 }; th.padding = 30;
+    th.refSize = 40; th.refStyle = 'pill'; th.refPosition = 'bottom';
+    th.secondaryScale = 78; th.secondaryGap = 0.35;
+  } else {
+    // A title layout from the studio can differ from the look's own layout. The words then move to
+    // that layout's safe box and alignment, so they stay clear of the main drawing.
+    if (PACK_LAYOUTS.includes(custom.layout) && custom.layout !== th.pack.layout) {
+      const lz = ZONES[LAYOUT_ZONE[custom.layout]] || ZONES.center;
+      th.pack.layout = custom.layout;
+      th.bg.pack.layout = custom.layout;
+      th.box = { ...lz.box };
+      th.align = lz.align;
+      th.valign = lz.valign;
+    }
+    if (custom.font && PACK_FONTS.includes(custom.font)) { th.fontFamily = custom.font; th.mlFontFamily = mlFont(custom.font); }
+    const size = +custom.titleSize;
+    if (Number.isFinite(size) && size > 0) th.maxFontSize = Math.max(48, Math.min(240, Math.round(size)));
+  }
   const speed = +custom.speed;
   if (Number.isFinite(speed) && speed > 0) th.bg.motionSpeed = Math.max(0.3, Math.min(3, speed));
   return th;

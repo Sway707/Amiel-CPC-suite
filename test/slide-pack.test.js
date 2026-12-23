@@ -150,3 +150,47 @@ test('slide pack: font, title size, colour and text can be customised and are es
   assert.match(plain.content, /Welcome/);
   assert.doesNotMatch(plain.content, /pk-title-veil/, 'plain title slides have no pack veil');
 });
+
+test('slide pack: Plain for lyrics keeps the background picture and puts clean words in a lower third', () => {
+  for (const it of SLIDE_PACK) {
+    const th = applyPackTheme(it, { plain: true, font: 'Great Vibes', layout: 'right', titleSize: 200, plainSize: 72 });
+    assert.equal(th.pack.plain, true, `${it.id} is in plain mode`);
+    assert.equal(it.theme.pack.plain, false, `${it.id} look definition is not changed`);
+    assert.equal(th.pack.layout, 'lower');
+    assert.equal(th.fontFamily, 'Inter', `${it.id} uses the clean sans font`);
+    assert.equal(th.fontWeight, 600);
+    assert.equal(th.italic, false, `${it.id} drops italics`);
+    assert.equal(th.uppercase, false, `${it.id} drops uppercase`);
+    assert.equal(th.letterSpacing, 0, `${it.id} drops title letter spacing`);
+    assert.deepEqual(th.box, { x: 4, y: 60, w: 92, h: 38 }, `${it.id} uses the lower-third band`);
+    assert.equal(th.align, 'center');
+    assert.equal(th.valign, 'bottom');
+    assert.equal(th.maxFontSize, 72);
+    assert.equal(th.minFontSize, Math.max(26, Math.round(72 * 0.45)));
+    const p = render(it, { title: 'Amazing grace', lyrics: 'Amazing grace, how sweet the sound' }, { plain: true, plainSize: 72 }, 'song');
+    assert.match(p.bg, /class="bg-pack /, `${it.id} keeps the pack background`);
+    if (it.art === 'atelier') assert.ok(p.bg.includes(`pack-assets/${it.asset}`), `${it.id} keeps its artwork picture`);
+    else assert.match(p.bg, new RegExp(`data-art="${it.art}"`), `${it.id} keeps its drawn picture`);
+    assert.match(p.content, /left:4%;top:60%;width:92%;height:38%/, `${it.id} words sit in the lower third`);
+    assert.match(p.content, /font-family:'Inter'/, `${it.id} uses Inter`);
+    assert.match(p.content, /font-weight:600/, `${it.id} uses clean weight`);
+    assert.doesNotMatch(p.content, /pk-title-veil/, `${it.id} has no title veil`);
+    assert.ok(p.content.includes('Amazing grace, how sweet the sound'), `${it.id} shows the lyrics`);
+    assert.doesNotMatch(p.content, /letter-spacing:[^0]/, `${it.id} adds no title spacing`);
+  }
+  assert.equal(applyPackTheme('s01', { plain: true }).maxFontSize, 64);
+  assert.equal(applyPackTheme('s01', { plain: true, plainSize: 400 }).maxFontSize, 110, 'lyrics size is capped');
+  assert.equal(applyPackTheme('s01', { plain: true, plainSize: 5 }).maxFontSize, 40, 'lyrics size has a floor');
+  assert.equal(applyPackTheme('s01', { plain: true, font: 'Great Vibes', layout: 'left', titleSize: 200 }).fontFamily, 'Inter', 'plain mode ignores title font, layout and size');
+  assert.equal(applyPackTheme('s01', { plain: false, font: 'Lora' }).fontFamily, 'Lora', 'plain false leaves title styling on');
+  assert.equal(applyPackTheme('s01', { plain: true }).shadow, true, 'light words get a soft shadow');
+  assert.equal(applyPackTheme('s01', { plain: true, color: '#12ab34' }).shadow, false, 'dark words stay clean');
+  assert.equal(applyPackTheme('s01', { plain: true, speed: 2 }).bg.motionSpeed, 2, 'motion speed still works');
+  assert.equal(applyPackTheme('m02', { plain: true, speed: 2 }).bg.motionSpeed, 2);
+  const slide = packTitleSlide('s01', { eyebrow: 'St. Thomas', title: 'Welcome', footer: '2026' }, { plain: true });
+  assert.equal(slide.type, 'title');
+  assert.equal(slide.titleSize, 64);
+  const sc = render(packById('s01'), {}, { plain: true }, 'scripture');
+  assert.match(sc.content, /left:4%;top:60%;width:92%;height:38%/);
+  assert.doesNotMatch(sc.content, /pk-title-veil/);
+});

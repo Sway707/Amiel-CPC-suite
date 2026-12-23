@@ -9,6 +9,17 @@
 
 export const CHANGELOG = [
   {
+    version: '23.1.0',
+    kind: 'minor',
+    date: '2026-12-23',
+    title: 'Plain for lyrics: a switch for every Slide pack look',
+    tag: 'v23.1.0',
+    notes: [
+      'Every Slide pack look now has a Plain for lyrics switch in Design → Slide pack. Turn it on to keep the look\u2019s background picture \u2014 drawing or Atelier artwork \u2014 and drop the title styling. Lyrics and Bible verses then show in clean Inter words in a lower-third band, with no church name, title, subtitle, small line, title veil or title layout. Dark pictures use light words with a soft shadow; light pictures use dark words.',
+      'Plain mode has its own Lyrics size slider (40\u2013110 px) and still uses the look\u2019s text colour and motion speed. The Font and Title layout controls and the title words are hidden while it is on, and Add title slide to Slides is turned off. Each look remembers its own plain setting while you try other looks. Use for lyrics & verses and Open in Designer carry the plain style with them, and the look card shows plain lyrics when the switch is on.',
+    ],
+  },
+  {
     version: '23.0.0',
     date: '2026-12-23',
     title: 'Slide pack polish, a title layout picker, and the Atelier family: 16 public-domain artworks from The Met Open Access',
