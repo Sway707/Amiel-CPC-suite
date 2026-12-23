@@ -1,0 +1,318 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Privacy, terms, cookies and refunds — Deepam Suite</title>
+<meta name="description" content="Deepam Suite policies in plain words: what the website and the app do with your data, the rules for using the site, cookies, refunds, accessibility, and how to reach us.">
+<meta name="theme-color" content="#121110">
+<link rel="icon" href="favicon.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<style>
+  :root{
+    --bg:#121110;--paper:#1a1916;--paper2:#211f1c;--paper3:#28251f;--line:#2f2c27;--line2:#454039;
+    --ink:#f4f0e8;--muted:#aca69c;--dim:#948d83;--amber:#f2a93b;--amber2:#ffc266;--on-amber:#201605;
+    --green:#6ac294;--amber-soft:rgba(242,169,59,.12);--amber-line:rgba(242,169,59,.34);
+    --sans:-apple-system,BlinkMacSystemFont,'Segoe UI Variable Text','Segoe UI',Inter,'Noto Sans Malayalam','Nirmala UI',system-ui,sans-serif;
+    --serif:'Iowan Old Style','Palatino Linotype',Palatino,'Book Antiqua',Georgia,'Noto Serif Malayalam',serif;
+  }
+  *{box-sizing:border-box}
+  html{background:var(--bg);scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+  body{margin:0;min-height:100vh;color:var(--ink);font:16.5px/1.65 var(--sans);letter-spacing:-.006em;-webkit-font-smoothing:antialiased;
+    background:radial-gradient(900px 520px at 78% -160px,rgba(242,169,59,.13),transparent 70%),var(--bg);background-attachment:fixed}
+  a{color:var(--amber2);text-decoration:none}
+  a:hover{text-decoration:underline}
+  a:focus-visible,button:focus-visible,summary:focus-visible{outline:2px solid var(--amber);outline-offset:2px;border-radius:6px}
+  .skip{position:absolute;left:-9999px;top:0;z-index:30;background:var(--amber);color:var(--on-amber);font-weight:650;padding:9px 14px;border-radius:0 0 8px 0}
+  .skip:focus{left:0}
+  .wrap{max-width:1060px;margin:0 auto;padding:0 24px 64px}
+  .ic{width:1em;height:1em;display:inline-block;vertical-align:-.15em;flex:none}
+  .ml{font-family:'Noto Sans Malayalam','Manjari',var(--sans)}
+
+  /* top bar */
+  .topnav{position:sticky;top:0;z-index:8;display:flex;align-items:center;gap:8px;margin:0 -24px;padding:11px 24px;background:rgba(18,17,16,.84);backdrop-filter:saturate(160%) blur(18px);-webkit-backdrop-filter:saturate(160%) blur(18px);border-bottom:1px solid var(--line)}
+  .topnav .brand{display:flex;align-items:center;gap:10px;color:var(--ink);font-weight:650;font-size:15px;letter-spacing:-.012em;text-decoration:none;margin-right:auto}
+  .topnav .brand img{width:26px;height:26px;border-radius:7px}
+  .topnav .brand .ml{color:var(--amber2);font-weight:600}
+  .topnav .links{display:flex;gap:2px;flex-wrap:wrap}
+  .topnav .links a{color:var(--muted);font-size:14px;font-weight:500;padding:7px 12px;border-radius:8px;text-decoration:none;transition:background .15s,color .15s}
+  .topnav .links a:hover{color:var(--ink);background:rgba(255,255,255,.06)}
+  .topnav .links a.cta{color:var(--on-amber);background:var(--amber);font-weight:650;margin-left:6px;padding:7px 14px}
+  .topnav .links a.cta:hover{background:var(--amber2);text-decoration:none}
+
+  /* intro */
+  .page-head{padding:46px 0 6px;max-width:46em}
+  .kicker{font-size:12px;font-weight:650;letter-spacing:.08em;text-transform:uppercase;color:var(--amber);margin:0 0 8px}
+  h1{font-family:var(--serif);font-weight:600;font-size:clamp(32px,4.6vw,46px);line-height:1.08;letter-spacing:-.02em;margin:8px 0 0;text-wrap:balance}
+  .lede{margin:14px 0 0;color:var(--muted);font-size:clamp(16px,1.8vw,18px);line-height:1.55;text-wrap:pretty}
+  .updated{margin:14px 0 0;font-size:13px;color:var(--dim)}
+  .toc{display:flex;flex-wrap:wrap;gap:6px;margin:24px 0 8px}
+  .toc a{display:inline-flex;align-items:center;gap:6px;font-size:13.5px;font-weight:500;color:var(--ink);padding:5px 11px;border-radius:8px;border:1px solid var(--line);background:var(--paper)}
+  .toc a:hover{border-color:var(--amber-line);background:var(--amber-soft);text-decoration:none}
+
+  /* policy sections */
+  .policy{margin-top:22px;padding:26px 28px;border:1px solid var(--line);border-radius:16px;background:var(--paper);scroll-margin-top:74px}
+  .policy h2{font-family:var(--serif);font-weight:600;font-size:clamp(23px,2.8vw,29px);letter-spacing:-.015em;line-height:1.15;margin:0 0 4px}
+  .policy .sub{margin:0 0 16px;color:var(--dim);font-size:13.5px}
+  .policy h3{font-size:15.5px;font-weight:650;letter-spacing:-.008em;margin:22px 0 6px;color:var(--ink)}
+  .policy p{margin:0 0 11px;color:#ddd8ce;font-size:15.5px}
+  .policy p:last-child{margin-bottom:0}
+  .policy ul{margin:0 0 12px;padding-left:20px;color:#ddd8ce;font-size:15.5px}
+  .policy li{margin:5px 0}
+  .policy b{color:var(--ink);font-weight:600}
+  .note{margin:14px 0 0;padding:11px 14px;border-left:3px solid var(--amber);background:var(--amber-soft);border-radius:0 10px 10px 0;font-size:14.5px;color:#e9e3d8}
+  .note b{color:var(--ink)}
+  .status{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin:14px 0 0;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--paper2);font-size:14.5px;color:var(--muted)}
+  .status .dot{width:8px;height:8px;border-radius:50%;background:var(--green);flex:none}
+  .status b{color:var(--ink);font-weight:600}
+  .btn{font:inherit;font-size:13.5px;font-weight:600;background:var(--paper3);color:var(--ink);border:1px solid var(--line2);border-radius:8px;padding:7px 13px;cursor:pointer}
+  .btn:hover{border-color:var(--amber-line);background:var(--amber-soft)}
+  code{font:13px ui-monospace,'SF Mono',Menlo,Consolas,monospace;background:rgba(255,255,255,.07);padding:2px 7px;border-radius:5px;color:var(--ink);word-break:break-all}
+
+  /* footer */
+  footer{margin-top:54px;padding-top:26px;border-top:1px solid var(--line);color:var(--dim);font-size:13.5px}
+  footer .fbrand{display:flex;align-items:center;gap:8px;color:var(--muted);font-weight:600;font-size:14px;margin-bottom:6px}
+  footer .fbrand img{width:22px;height:22px;border-radius:6px}
+  footer .flinks{display:flex;flex-wrap:wrap;gap:6px 18px;margin:12px 0 0;font-size:13.5px}
+  footer .flinks a{color:var(--muted)}
+  footer .flinks a:hover{color:var(--ink)}
+  footer .legal{margin:12px 0 0;max-width:74em;font-size:12.5px;line-height:1.65;color:var(--dim)}
+
+  @media (max-width:720px){
+    .wrap{padding:0 16px 44px}
+    .topnav{position:static;flex-wrap:wrap;row-gap:4px;margin:0 -16px;padding:11px 16px 7px}
+    .topnav .brand{width:100%;margin-right:0;font-size:16px}
+    .topnav .links{width:100%;margin:0 -8px}
+    .page-head{padding-top:30px}
+    .policy{padding:20px 17px;border-radius:14px}
+  }
+  @media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<div class="wrap">
+  <nav class="topnav" aria-label="Main">
+    <a class="brand" href="index.html"><img src="icon.png" alt=""><span>Deepam Suite</span><span class="ml">ദീപം</span></a>
+    <div class="links"><a href="index.html#how">How it works</a><a href="index.html#features">What it does</a><a href="index.html#guide">Help</a><a href="index.html#history">Updates</a><a class="cta" href="index.html#download">Download</a></div>
+  </nav>
+
+  <main id="main">
+    <header class="page-head">
+      <p class="kicker">Legal &amp; privacy</p>
+      <h1>Plain rules, written for people.</h1>
+      <p class="lede">What this website and the Deepam Suite app do with your data, the rules for using them, and how to reach the person behind them. Short sentences, no fine-print tricks.</p>
+      <p class="updated">Last updated: 23 December 2026</p>
+      <nav class="toc" aria-label="On this page">
+        <a href="#privacy">Privacy policy</a>
+        <a href="#terms">Terms &amp; conditions</a>
+        <a href="#cookies">Cookie policy</a>
+        <a href="#refunds">Refund policy</a>
+        <a href="#accessibility">Accessibility</a>
+        <a href="#contact">Business &amp; contact</a>
+      </nav>
+    </header>
+
+    <section class="policy" id="privacy" aria-labelledby="h-privacy">
+      <h2 id="h-privacy">Privacy policy</h2>
+      <p class="sub">Applies to this website and to the Deepam Suite desktop app.</p>
+
+      <h3>Who we are</h3>
+      <p>Deepam Suite is made and run by <b>Amiel Sam</b>, an independent developer in Kerala, India. This website is a simple download and help page. There is no company behind it, no advertising network, and no data broker.</p>
+
+      <h3>What this website collects</h3>
+      <p><b>Nothing that identifies you.</b> We do not ask you to make an account, log in, fill a form, join a newsletter, or pay. We run no analytics, no advertising, no tracking pixels and no social plugins. We set no cookies. This website has no contact form; the app has no telemetry and sends no usage data to us.</p>
+      <ul>
+        <li><b>Hosting.</b> The site is hosted on GitHub Pages by GitHub, Inc. (a Microsoft company). Like any web server, GitHub receives your IP address, browser details and the page you asked for, and keeps security logs for a short time. GitHub handles that under its own <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">privacy statement</a>.</li>
+        <li><b>Version check.</b> Your browser asks GitHub's public API (<code>api.github.com</code>) for the newest release number and file sizes, so the download buttons show the right size. That request goes to GitHub, not to us, and GitHub sees your IP address and browser details. Nothing about you is added to it.</li>
+        <li><b>Downloads.</b> The installers are stored on GitHub Releases. Clicking a download takes you to GitHub, which applies its own terms and privacy statement.</li>
+        <li><b>On your device.</b> Your browser's local storage keeps two small preferences: whether you closed the cookie note and whether you opened this page. They stay on your device and are not sent to us. Clearing your browser data removes them.</li>
+      </ul>
+
+      <h3>What the desktop app does with your data</h3>
+      <ul>
+        <li><b>Your songs, plans, slides, media and settings stay on your computer</b> in the app's data folder. They are not uploaded to us. You can export a backup or delete the folder at any time.</li>
+        <li><b>Microphone and speech.</b> With the built-in speech engine, speech is recognised on your computer and audio never leaves it. If you choose the cloud speech engine and add your own key, each spoken phrase is sent to that speech provider to be written out, then the text comes back. You can keep the built-in engine and send nothing.</li>
+        <li><b>Optional AI, online lyrics search and updates.</b> These run only when you use them. AI text goes to the provider whose key you added (for example Groq, OpenAI, Google Gemini, Anthropic, Mistral, OpenRouter, or Ollama on your own computer). Online song search sends the song name to a search engine (Google, with Bing or DuckDuckGo as backup) and opens the lyric pages it finds. Update checks ask GitHub for the latest version. If you never use these features, the app works offline.</li>
+        <li><b>Keys</b> are stored in your operating system's keychain (or the app's encrypted store). We never see them.</li>
+        <li><b>Phone remote, notes and sync</b> stay on your church's own Wi-Fi or in a shared folder you choose. We run no server for them.</li>
+        <li><b>No accounts, no ads, no analytics</b> in the app. We do not sell or share personal data, because we do not receive it.</li>
+      </ul>
+
+      <h3>Why we use data, and our legal basis</h3>
+      <p>We do not collect personal data on this website, so there is nothing for us to use, store or sell. In the app, data stays on your computer under your control. Where you choose a third-party service (speech, AI, search), that service handles the text or audio you send under its own terms and privacy policy.</p>
+
+      <h3>Your rights</h3>
+      <p>Under India's Digital Personal Data Protection Act, 2023 (DPDP Act), and the EU/UK General Data Protection Regulation (GDPR) where it applies to you, you can ask for access to your personal data, correction, erasure, withdrawal of consent, or a grievance. Because we hold no personal data about website visitors, there is normally nothing for us to look up or delete; your app data is on your own computer and you can delete it there. You can also contact us through the channel under <a href="#contact">Business &amp; contact</a> and we aim to reply within 30 days. You may complain to your data protection authority (in India, the Data Protection Board of India; in the EU, your local supervisory authority).</p>
+
+      <h3>Children</h3>
+      <p>The website and the app are general tools for churches and are not directed at children. We do not knowingly collect personal data from children. A church that uses the app with children's activities should follow its own child-safety rules.</p>
+
+      <h3>Changes</h3>
+      <p>If this policy changes, we update the date at the top of this page. If a future change adds a data practice that needs consent, we will ask for it before it starts.</p>
+    </section>
+
+    <section class="policy" id="terms" aria-labelledby="h-terms">
+      <h2 id="h-terms">Terms &amp; conditions</h2>
+      <p class="sub">The rules for using this website and the Deepam Suite app.</p>
+
+      <h3>Agreement</h3>
+      <p>By using this website or installing Deepam Suite, you agree to these terms. If you do not agree, please do not use them.</p>
+
+      <h3>What Deepam Suite is</h3>
+      <p>Deepam Suite is a free desktop app for churches to show songs, Bible verses, slides and livestream overlays on a projector. It is made by Amiel Sam and given free of charge. It is not sold and has no subscription.</p>
+
+      <h3>Licence and acceptable use</h3>
+      <p>You may download and use Deepam Suite free of charge for any lawful church or personal use, on any computer you control. You may not:</p>
+      <ul>
+        <li>sell, rent, re-brand, or redistribute the app or an installer;</li>
+        <li>remove or hide the copyright and credit notices;</li>
+        <li>reverse-engineer, decompile or tamper with the app, except where the law expressly allows it;</li>
+        <li>use the app or this website to break any law, to infringe anyone's rights, or to misuse a third-party service.</li>
+      </ul>
+      <p><b>Song lyrics and other content you add are your responsibility.</b> Projecting or streaming lyrics usually needs a licence from the copyright holder or a body such as CCLI. Make sure your church has the right licence.</p>
+
+      <h3>No warranty</h3>
+      <p>Deepam Suite and this website are provided “as is” and “as available”. We work hard to make them reliable, but we do not promise that they will be free of errors, that every verse or song will be found, or that they will fit a particular purpose. Live features such as speech detection can make mistakes; check what goes on screen before the congregation sees it.</p>
+
+      <h3>Limitation of liability</h3>
+      <p>To the extent the law allows, Amiel Sam is not liable for indirect or consequential loss, loss of data, lost offerings or donations, or a service being interrupted. The app is free, so the total liability for any claim about it is nil. Keep your own backups of songs, plans and media (the app has backup and restore in Settings → Data &amp; about).</p>
+      <p>Nothing in these terms limits rights that cannot be limited by law, including your rights as a consumer under the Indian Consumer Protection Act, 2019 or other mandatory local law.</p>
+
+      <h3>Third-party services and links</h3>
+      <p>The app and this site point to services run by other people, such as GitHub, search engines, speech and AI providers, and song programs you can import from. They are independent of Deepam Suite and have their own terms and privacy policies. We do not control them and are not responsible for them. Deepam Suite is not affiliated with or endorsed by Microsoft, Apple, GitHub, Google, Bing, DuckDuckGo, Groq, OpenAI, Anthropic, Mistral, OpenRouter, Ollama, VerseVIEW, EasyWorship, ProPresenter, OpenLP, OpenSong, OBS or CCLI. All names and marks belong to their owners.</p>
+
+      <h3>Intellectual property</h3>
+      <p>© 2026 Amiel Sam. All rights reserved. Deepam Suite™ and the Deepam lamp logo are marks of Amiel Sam. The app code is closed source; only the installers are published. The website text, layout, icons and screenshots are original works of Amiel Sam and may not be copied for another product without permission. Bible texts are listed under <a href="#credits">credits</a>.</p>
+
+      <h3>Reviews and claims</h3>
+      <p>We publish no customer reviews, star ratings or testimonials on this site. Claims about the app describe what it does at release and are based on its own features and bundled data. Features that use third-party services depend on those services staying available and on your internet connection.</p>
+
+      <h3>Changes and governing law</h3>
+      <p>We may update these terms; the date at the top of this page shows the latest version. These terms are governed by the laws of India, and the courts of Kerala have jurisdiction, without taking away any consumer right to sue in your own local courts.</p>
+    </section>
+
+    <section class="policy" id="cookies" aria-labelledby="h-cookies">
+      <h2 id="h-cookies">Cookie policy</h2>
+      <p class="sub">What is stored on your device when you visit this website.</p>
+
+      <div class="status" role="status">
+        <span class="dot" aria-hidden="true"></span>
+        <span><b>No tracking cookies.</b> This site sets no cookies, runs no analytics, and loads no ad or social trackers.</span>
+      </div>
+
+      <h3>Cookies set by this site</h3>
+      <p><b>None.</b> We do not set cookies for analytics, advertising, profiling or cross-site tracking, so there is no non-essential tracking to opt in to or reject. Your browser's local storage keeps two things on your device only:</p>
+      <ul>
+        <li><code>deepam-cookie-ok</code> — remembers that you closed the cookie note on this site. It is essential for the note to stay closed. It is not sent anywhere.</li>
+        <li><code>deepam-legal-seen</code> — remembers that you opened this legal page, so the footer can say you have seen it. It is not sent anywhere.</li>
+      </ul>
+      <p>You can clear both at any time with the button below or by clearing site data in your browser.</p>
+      <div class="status">
+        <span>Cookie note status: <b id="ckStatus">checking…</b></span>
+        <button class="btn" id="ckReset" type="button">Reset my cookie choice</button>
+      </div>
+
+      <h3>Third-party requests</h3>
+      <p>Two requests go to GitHub, not to us: the page asks GitHub's public API for the newest version number and file sizes, and download links take you to GitHub Releases. GitHub may set its own essential security cookies when you are on github.com. Those are controlled by GitHub under its <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">privacy statement</a>; we do not see them.</p>
+
+      <h3>Embeds</h3>
+      <p><b>None.</b> There are no embedded videos, maps, social widgets, comment boxes or fonts loaded from other sites. Pictures and fonts come from this site or your own system.</p>
+
+      <h3>How to manage cookies and local storage</h3>
+      <p>You can block or delete cookies and site data in your browser settings (look for “Cookies and site data” in Chrome, Edge, Firefox or Safari). Blocking cookies does not stop this site from working. To stop the version check request, block <code>api.github.com</code> or turn off JavaScript; the download links still work.</p>
+
+      <h3>Consent</h3>
+      <p>Under the EU ePrivacy Directive, the GDPR, and India's DPDP Act, consent is needed before non-essential cookies or trackers start. Because none run here, no consent is requested and nothing is tracked before or after you close the notice. If we ever add analytics, we will update this page and ask for your choice first.</p>
+    </section>
+
+    <section class="policy" id="refunds" aria-labelledby="h-refunds">
+      <h2 id="h-refunds">Refund policy</h2>
+      <p class="sub">Applies to Deepam Suite and this website.</p>
+      <p><b>Deepam Suite is free.</b> We do not charge for the download, for the app, for updates or for support. This website takes no payments and asks for no card or bank details. Because you pay us nothing, there is nothing to refund, and there are no cancellation, return or exchange steps.</p>
+      <ul>
+        <li><b>No subscriptions or hidden fees.</b> There is no paid plan and no in-app purchase.</li>
+        <li><b>Optional third-party services</b> (for example cloud speech or AI keys) are bought directly from those providers under their own pricing and refund rules. We are not part of that payment and cannot refund it.</li>
+        <li><b>If you were charged by someone claiming to sell Deepam Suite</b>, you were not charged by us. Ask the seller for a refund and report it to us through the contact channel below; the app is not sold.</li>
+        <li><b>Problems with the app</b> are fixed free of charge. Report the problem through the contact channel and we will try to help or fix it in an update.</li>
+      </ul>
+    </section>
+
+    <section class="policy" id="accessibility" aria-labelledby="h-accessibility">
+      <h2 id="h-accessibility">Accessibility</h2>
+      <p class="sub">How this website and the app try to include everyone.</p>
+      <p>We aim to meet the Web Content Accessibility Guidelines (WCAG) 2.2 level AA for this website. You should be able to use it without a mouse, with a screen reader, with low vision, or with reduced motion.</p>
+      <ul>
+        <li><b>Keyboard:</b> a “Skip to content” link comes first; every link, button and help section works with Tab, Enter and Space; focus is always visible as an amber outline; screenshots open with Enter and close with Escape.</li>
+        <li><b>Contrast:</b> text colours are chosen to keep at least 4.5:1 contrast against their backgrounds.</li>
+        <li><b>Text and motion:</b> text resizes with the browser, pages work at 320 px width, and animation turns off when your system asks for reduced motion.</li>
+        <li><b>Screen readers:</b> pictures that carry meaning have descriptive alt text; decorative logos are skipped; the screenshot viewer is announced as a dialog with a label.</li>
+        <li><b>In the app:</b> Simple mode gives large Prev / Next buttons and fewer controls; every main action has a keyboard shortcut; the full shortcut list is on the <a href="index.html#guide">Help</a> page and under <code>?</code> in the app.</li>
+      </ul>
+      <p><b>Known limits.</b> Screenshots are pictures, so a screen reader gets their description, not the text inside them. The website is in English and the app is in English and Malayalam. If something blocks you, tell us through the contact channel and we will try to fix it.</p>
+    </section>
+
+    <section class="policy" id="contact" aria-labelledby="h-contact">
+      <h2 id="h-contact">Business &amp; contact</h2>
+      <p class="sub">Who runs this site and how to reach them.</p>
+      <p><b>Deepam Suite</b> is made and published by <b>Amiel Sam</b>, an independent developer based in Kerala, India. There is no registered company or team behind it. Contact and grievance requests for privacy, content, bugs or accessibility go through GitHub, the public channel that hosts the downloads and the project:</p>
+      <ul>
+        <li>Creator and data grievance contact: <b>Amiel Sam</b>, via <a href="https://github.com/Sway707" rel="noopener">github.com/Sway707</a></li>
+        <li>Downloads and releases: <a href="https://github.com/Sway707/deepam-suite-downloads/releases" rel="noopener">github.com/Sway707/deepam-suite-downloads/releases</a></li>
+        <li>Website: <a href="https://sway707.github.io/deepam-suite-downloads/" rel="noopener">sway707.github.io/deepam-suite-downloads</a></li>
+      </ul>
+      <p>We aim to reply to privacy and grievance requests within 30 days. Please do not send passwords, payment details or private church records through GitHub.</p>
+
+      <h3 id="credits">Credits and local law</h3>
+      <ul>
+        <li><b>Bible texts:</b> Malayalam Bible (1910) and King James Version, both in the public domain.</li>
+        <li><b>Lexicon:</b> Strong's dictionaries from the Open Scriptures project, under CC BY-SA.</li>
+        <li><b>Song lyrics</b> you add remain the property of their copyright holders. Your church needs the right licence (for example CCLI) to project or stream them.</li>
+        <li><b>App icons, illustrations, website design and screenshots:</b> original work by Amiel Sam, © 2026. Bundled fonts are used under their open font licences (SIL Open Font License and others). Windows is a trademark of Microsoft Corporation. Mac and macOS are trademarks of Apple Inc.</li>
+        <li><b>Local laws:</b> this site is operated from India under Indian law, including the DPDP Act, 2023 and the Consumer Protection Act, 2019. If you visit from the EU, UK or another region, your local mandatory consumer and data protection rights also apply.</li>
+        <li><b>Not medical, financial or legal advice.</b> The app is a church presentation tool and does not give professional advice. It is not aimed at children and has no age-restricted features.</li>
+      </ul>
+      <p class="note"><b>Plain summary:</b> the site collects nothing, the app keeps your data on your computer, Deepam Suite is free, and the way to reach us is GitHub. <a href="index.html#download">Back to the download page</a>.</p>
+    </section>
+  </main>
+
+  <footer>
+    <div class="fbrand"><img src="icon.png" alt="">Deepam Suite <span class="ml" style="color:var(--amber2)">ദീപം</span> · Made by Amiel Sam · Free to download and use</div>
+    <div class="flinks">
+      <a href="index.html">Download &amp; help</a>
+      <a href="legal.html#privacy">Privacy policy</a>
+      <a href="legal.html#terms">Terms</a>
+      <a href="legal.html#cookies">Cookies</a>
+      <a href="legal.html#refunds">Refunds</a>
+      <a href="legal.html#accessibility">Accessibility</a>
+      <a href="https://github.com/Sway707" rel="noopener">Contact</a>
+    </div>
+    <div class="legal">
+      © 2026 Amiel Sam. All rights reserved. Deepam Suite™ and the Deepam lamp logo are trademarks of Amiel Sam.
+      The app may be used free of charge by churches and individuals; it may not be sold, re-branded or redistributed without permission.<br>
+      Bible texts: Malayalam Bible (1910) and King James Version, both in the public domain. Greek and Hebrew lexicon: Strong's dictionaries from the Open Scriptures project (CC BY-SA).
+      Song lyrics you add remain the property of their copyright holders; make sure your church has the right licence (for example CCLI) to project them.
+      Windows is a trademark of Microsoft Corporation. Mac and macOS are trademarks of Apple Inc. Deepam Suite is not affiliated with or endorsed by any third-party service it links to.
+    </div>
+  </footer>
+</div>
+<script>
+(() => {
+  const KEY = 'deepam-cookie-ok', SEEN = 'deepam-legal-seen';
+  try { localStorage.setItem(SEEN, '1'); } catch {}
+  const status = document.getElementById('ckStatus');
+  const draw = () => {
+    let ok = false;
+    try { ok = localStorage.getItem(KEY) === '1'; } catch {}
+    status.textContent = ok ? 'closed — only essential local storage is used' : 'not closed yet — no cookies are set either way';
+  };
+  draw();
+  document.getElementById('ckReset').onclick = () => {
+    try { localStorage.removeItem(KEY); localStorage.removeItem(SEEN); } catch {}
+    draw();
+    status.textContent = 'cleared — the note on the download page will show again';
+  };
+})();
+</script>
+</body>
+</html>

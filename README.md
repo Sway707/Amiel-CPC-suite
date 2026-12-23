@@ -13,11 +13,13 @@ The **Show** workspace (key `1`, opens first) puts it together: a **Library** on
 
 **Download:** https://sway707.github.io/deepam-suite-downloads/ (installers, a how-to guide for every screen, and the version history).
 
-**Version numbers.** The major version counts the rounds of changes asked for so far; the current version is **21.0.0**. The list of changes lives in `src/shared/changelog.js`. The app shows it under *Settings → Data & about → Version history*, and the download page shows it too.
+**Version numbers.** The major version counts the rounds of changes asked for so far; the current version is **21.1.0**. The list of changes lives in `src/shared/changelog.js`. The app shows it under *Settings → Data & about → Version history*, and the download page shows it too.
 
 Also included: Bible reader with Malayalam (1910) and KJV in parallel, import of any other Bible version (JSON, Zefania or OSIS XML, or a text/CSV/TSV table) from Settings → Bible & songs or the Bible page, Greek/Hebrew lexicon (Strong's) with spoken detection ("ഗ്രീക്കിൽ അഗാപ്പെ…"), service plans, a stage display, an OBS lower-third, a phone remote, and live captions.
 
 **The look (version 21).** The interface is drawn from scratch in the **Deepam** theme (`src/renderer/control/theme.css`, scoped to `body.style-deepam`): warm charcoal and lamp amber, a compact layout, an 8 px corner and a narrower preview / live panel. Older themes stay in `styles.css` and under *Settings → Look & feel → More looks*. One SVG icon family (`src/renderer/control/icons.js`) replaces emoji in the chrome. Settings uses a left list with one page at a time (`views/settings.js`). Recently shown songs and readings (`src/shared/recent.js`, kept in `localStorage` as `deepam-recent`) appear on the Show welcome screen and at the top of Quick search. The phone remote (`src/web/remote.html`) and the download page (`site/index.html`) use the same warm palette.
+
+**Website policies (version 21.1).** `site/legal.html` holds the privacy policy, terms and conditions, cookie policy, refund policy, accessibility notes and business/contact details for the website and the app. The public site sets no cookies, runs no analytics and has no forms, accounts, payments or third-party embeds; it makes one request to GitHub's public API for the latest version and links installers on GitHub Pages. A local-storage key (`deepam-cookie-ok`) only remembers that the visitor closed the cookie note; `deepam-legal-seen` remembers that the legal page was opened. Both pages have a skip link, visible focus, keyboard-operable screenshots and WCAG AA text contrast. The workflow copies the whole `site/` folder to GitHub Pages.
 
 ---
 
@@ -203,7 +205,7 @@ Pick a result, check the words, and **Save & open as slides**: labels like പ�
 
 ## Privacy
 
-With the built-in speech engine, speech is processed on the presentation computer and audio is never uploaded. If you choose the cloud speech engine, each spoken phrase is sent to that service (Groq by default, or the service of your AI key) to be written out. Other network calls: the optional model downloads, online song search when you use it (the web search sends the song name to Google, or Bing/DuckDuckGo as backups, and opens the lyrics pages it finds), and, if you set it up, the AI service you chose for AI features (only the text you choose to send; nothing is sent when you use Ollama on the same computer). API keys are encrypted with the operating system's keychain.
+With the built-in speech engine, speech is processed on the presentation computer and audio is never uploaded. If you choose the cloud speech engine, each spoken phrase is sent to that service (Groq by default, or the service of your AI key) to be written out. Other network calls: the optional model downloads, online song search when you use it (the web search sends the song name to Google, or Bing/DuckDuckGo as backups, and opens the lyrics pages it finds), and, if you set it up, the AI service you chose for AI features (only the text you choose to send; nothing is sent when you use Ollama on the same computer). API keys are encrypted with the operating system's keychain. The public website's policy is in `site/legal.html` (Privacy policy).
 
 ## Data and backups
 

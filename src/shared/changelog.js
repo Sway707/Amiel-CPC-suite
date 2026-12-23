@@ -9,6 +9,19 @@
 
 export const CHANGELOG = [
   {
+    version: '21.1.0',
+    kind: 'minor',
+    date: '2026-12-23',
+    title: 'Website: plain-language privacy, terms, cookie, refund and accessibility policies, a cookie note, and keyboard-friendly pages',
+    tag: 'v21.1.0',
+    notes: [
+      'New legal page (site/legal.html) collects the privacy policy, terms and conditions, cookie policy, refund policy, accessibility notes and business and contact details in one place, linked from every footer. It states plainly that the website sets no cookies and runs no analytics, that the app keeps data on your computer, that Deepam Suite is free so there is nothing to refund, and that contact and grievance requests go through GitHub.',
+      'The download page shows a small cookie note on the first visit: no tracking cookies, no analytics, no embeds. Your browser only remembers that you closed the note; a button on the cookie page clears that choice.',
+      'Accessibility and clarity: a skip-to-content link, a visible focus ring, Enter and Space open screenshots and Escape closes them, the lightbox is announced as a dialog, the footer text colour is darker for better contrast, the version history buttons say whether they are open, and the footer names the maker, the contact channel, image credits and non-affiliation with linked services.',
+      'The website shows no reviews or ratings, and no forms, accounts or payment are added, so no extra personal data is collected.',
+    ],
+  },
+  {
     version: '21.0.0',
     date: '2026-12-21',
     title: 'New look from scratch: the calm Deepam theme, a compact layout, one icon family and quality-of-life features',
