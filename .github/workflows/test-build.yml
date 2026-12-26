@@ -1,3 +1,4 @@
+# Retry 1: Mac runners were busy.
 name: Test build (not a release)
 
 # Test copy of the app: builds the installers and puts them on a separate
