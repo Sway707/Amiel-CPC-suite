@@ -1,0 +1,103 @@
+name: Test build (not a release)
+
+# Builds the installers for a test copy of the app and puts them on a separate
+# pre-release on the downloads repo. It never changes the latest release, the
+# download page or the app version. Remove this file on the work branch when
+# the test build is no longer needed.
+on:
+  push:
+    branches:
+      - freebuff/5bb14703a0ba3a72114e5967
+  workflow_dispatch:
+
+env:
+  DL_REPO: Sway707/deepam-suite-downloads
+  TEST_TAG: test-livebeam-20261226
+
+concurrency:
+  group: test-build-livebeam
+  cancel-in-progress: true
+
+jobs:
+  build:
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            cmd: npx electron-builder --win
+          - os: macos-15
+            cmd: npx electron-builder --mac
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      # The Mac runner is Apple Silicon; npm only installs that speech library.
+      # Add the Intel one too so the Intel Mac test DMG works.
+      - name: Add the Intel Mac speech library
+        if: runner.os == 'macOS'
+        shell: bash
+        run: |
+          mkdir -p node_modules/sherpa-onnx-darwin-x64
+          curl -fsSL https://registry.npmjs.org/sherpa-onnx-darwin-x64/-/sherpa-onnx-darwin-x64-2.0.4.tgz | tar xz -C node_modules/sherpa-onnx-darwin-x64 --strip-components=1
+          ls -la node_modules/sherpa-onnx-darwin-x64
+      - uses: actions/cache@v4
+        with:
+          path: models
+          key: models-${{ hashFiles('scripts/fetch-models.js') }}
+      - run: node scripts/fetch-models.js --bundle
+      - run: node scripts/protect.js
+      - run: ${{ matrix.cmd }}
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: false
+      - name: Name the test files
+        shell: bash
+        run: |
+          mkdir -p out
+          for f in dist/Deepam-Suite-Setup-*.exe; do [ -e "$f" ] && cp "$f" out/Deepam-Suite-Windows-test.exe; done
+          for f in dist/Deepam-Suite-*-arm64.dmg; do [ -e "$f" ] && cp "$f" out/Deepam-Suite-Mac-Apple-Silicon-test.dmg; done
+          for f in dist/Deepam-Suite-*-x64.dmg; do [ -e "$f" ] && cp "$f" out/Deepam-Suite-Mac-Intel-test.dmg; done
+          ls -la out
+          [ -n "$(ls out)" ]
+      - name: Put the installers on the test pre-release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.DOWNLOADS_TOKEN }}
+        run: |
+          if [ -z "$GH_TOKEN" ]; then
+            echo "::warning::No DOWNLOADS_TOKEN secret: the test installers stay as run artifacts only"
+            exit 0
+          fi
+          ok=0
+          for try in 1 2 3; do
+            if gh release view "$TEST_TAG" --repo "$DL_REPO" >/dev/null 2>&1; then ok=1; break; fi
+            if gh release create "$TEST_TAG" --target main --repo "$DL_REPO" --title "Test build (not a release)" --notes "Test build for trying the new Live Beam AI changes. This is not a release: the download page and latest release do not change." --prerelease --latest=false >/dev/null 2>&1; then ok=1; break; fi
+            sleep $((try * 5))
+          done
+          if [ "$ok" != 1 ]; then echo "::error::Could not create or open the test pre-release $TEST_TAG"; exit 1; fi
+          failed=0
+          for f in out/*; do
+            done=0
+            for try in 1 2 3 4; do
+              if gh release upload "$TEST_TAG" "$f" --clobber --repo "$DL_REPO"; then done=1; break; fi
+              echo "::warning::Upload of $f failed (try $try); retrying"
+              sleep $((try * 10))
+            done
+            if [ "$done" != 1 ]; then echo "::error::Could not upload $f"; failed=1; fi
+          done
+          exit "$failed"
+      - name: Keep the installers with the run
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-build-${{ matrix.os }}
+          path: out/*
+          if-no-files-found: warn
+          compression-level: 0
+          retention-days: 3
