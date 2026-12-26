@@ -1,9 +1,11 @@
-name: Test build (not a release)
+name: Build installers
 
-# Builds the installers for a test copy of the app and puts them on a separate
+# Test copy of the app: builds the installers and puts them on a separate
 # pre-release on the downloads repo. It never changes the latest release, the
 # download page or the app version. Remove this file on the work branch when
 # the test build is no longer needed.
+# It uses the same name as the release workflow so the existing retry workflow
+# starts the Mac job again when GitHub gives it no machine.
 on:
   push:
     branches:
