@@ -43,7 +43,7 @@
     "fast-xml-parser": "^5.12.1",
     "jszip": "^3.10.2",
     "mammoth": "^1.13.1",
-    "onnxruntime-node": "^1.30.0",
+    "onnxruntime-node": "1.23.2",
     "qrcode": "^1.5.4",
     "sherpa-onnx-node": "^2.0.4",
     "sql.js": "^1.17.0",
@@ -102,6 +102,7 @@
       "!node_modules/@huggingface/transformers/dist/transformers.min.js",
       "!node_modules/@huggingface/transformers/src/**",
       "!node_modules/@huggingface/transformers/types/**",
+      "!node_modules/@huggingface/transformers/node_modules/**",
       "!node_modules/**/*.d.ts",
       "!node_modules/**/*.d.mts",
       "!node_modules/**/{README,CHANGELOG}*"
