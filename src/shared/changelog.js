@@ -9,6 +9,17 @@
 
 export const CHANGELOG = [
   {
+    version: '24.0.0',
+    date: '2026-12-23',
+    title: 'New Sunday Media Roster: a free team builder for church media teams',
+    tag: 'v24.0.0',
+    notes: [
+      'The website has a new page, Sunday Media Roster (site/roster/), linked from the top bar as Roster. Pick a month, add a team member with a name, a role (Media Lead, Livestream, Sound, Slides, Camera, Lighting, Photography, or a custom Other role) and the Sundays they serve.',
+      'The roster is grouped into Sunday cards and colour-coded by role, with a people, assignments and gaps summary, a team directory for editing or removing people, one-click removal from a single Sunday, and Undo for removals and Clear all. A sample team appears on the first visit and can be cleared with Start fresh.',
+      'Print gives a clean roster sheet; Export CSV writes one row per assignment. Everything is saved only in the visitor\u2019s browser (localStorage key sunday-media-roster-v1); there is no account, server or upload. The privacy policy explains this.',
+    ],
+  },
+  {
     version: '23.1.1',
     kind: 'minor',
     date: '2026-12-23',
