@@ -1,15 +1,23 @@
-name: Build installers
+name: Test build (not a release)
 
 # Test copy of the app: builds the installers and puts them on a separate
 # pre-release on the downloads repo. It never changes the latest release, the
 # download page or the app version. Remove this file on the work branch when
 # the test build is no longer needed.
-# It uses the same name as the release workflow so the existing retry workflow
-# starts the Mac job again when GitHub gives it no machine.
+#
+# GitHub often gives no Mac runner for 15 minutes and then cancels the job, so
+# there are a few Mac jobs in the matrix: when one gets a machine, it builds
+# and uploads the DMGs. The others are harmless.
 on:
   push:
     branches:
       - freebuff/5bb14703a0ba3a72114e5967
+    paths:
+      - '.github/workflows/test-build.yml'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'src/**'
+      - 'scripts/**'
   workflow_dispatch:
 
 env:
@@ -18,7 +26,7 @@ env:
 
 concurrency:
   group: test-build-livebeam
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   build:
@@ -28,8 +36,16 @@ jobs:
       matrix:
         include:
           - os: windows-latest
+            label: Windows
             cmd: npx electron-builder --win
           - os: macos-15
+            label: Mac 1
+            cmd: npx electron-builder --mac
+          - os: macos-15
+            label: Mac 2
+            cmd: npx electron-builder --mac
+          - os: macos-14
+            label: Mac 3
             cmd: npx electron-builder --mac
     runs-on: ${{ matrix.os }}
     steps:
@@ -40,15 +56,20 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm test
-      # The Mac runner is Apple Silicon; npm only installs that speech library.
-      # Add the Intel one too so the Intel Mac test DMG works.
-      - name: Add the Intel Mac speech library
+      # npm only installs the speech library for the runner's own chip. Add both
+      # Mac ones so the Apple chip and the Intel test DMG both work.
+      - name: Add both Mac speech libraries
         if: runner.os == 'macOS'
         shell: bash
         run: |
-          mkdir -p node_modules/sherpa-onnx-darwin-x64
-          curl -fsSL https://registry.npmjs.org/sherpa-onnx-darwin-x64/-/sherpa-onnx-darwin-x64-2.0.4.tgz | tar xz -C node_modules/sherpa-onnx-darwin-x64 --strip-components=1
-          ls -la node_modules/sherpa-onnx-darwin-x64
+          for arch in arm64 x64; do
+            d="node_modules/sherpa-onnx-darwin-$arch"
+            if [ ! -f "$d/sherpa-onnx.node" ]; then
+              mkdir -p "$d"
+              curl -fsSL "https://registry.npmjs.org/sherpa-onnx-darwin-$arch/-/sherpa-onnx-darwin-$arch-2.0.4.tgz" | tar xz -C "$d" --strip-components=1
+            fi
+            ls -la "$d"
+          done
       - uses: actions/cache@v4
         with:
           path: models
@@ -98,7 +119,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: test-build-${{ matrix.os }}
+          name: test-build-${{ matrix.label }}
           path: out/*
           if-no-files-found: warn
           compression-level: 0
