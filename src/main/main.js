@@ -15,6 +15,8 @@ import { openBrowser } from './websearch.js';
 import { listBibles, importBibleFile, readBible, deleteBibleFile } from './bibles.js';
 import { SYNC_COLLECTIONS, SYNC_FILE, mergeSync, readSyncFile, syncFileText, writeSyncFile } from './sync.js';
 import { cloudTranscribe, CLOUD_DEFAULTS, SPEECH_PROVIDERS } from './cloudasr.js';
+import { LiveBeamClient } from './livebeam-client.js';
+import { liveModelRoots, modelGroups, findLiveModelRoot, ensureLiveModels } from './live-models.js';
 import { aiSlides, aiSermonNotes, aiTranslateLines, aiTest, listModels, AI_PROVIDERS, detectProvider, aiCleanLyrics } from './ai.js';
 import { newSong, songImportKey } from '../shared/songs.js';
 import { fixLegacySong, hasLegacyTamilSong } from '../shared/legacy-tamil.js';
@@ -35,6 +37,7 @@ let store, server, controlWin = null, projectorWin = null, stageWin = null;
 let liveState = { seq: 0, kind: 'blank', content: null, theme: DEFAULT_THEME, next: null, stage: {}, caption: null, label: '' };
 let blocker = null;
 let updateAbort = null;
+let liveEngine = null, liveStarting = false;
 // The installer file on the public downloads release that matches this computer.
 function updateAssetName() {
   if (process.platform === 'win32') return 'Deepam-Suite-Windows.exe';
@@ -50,10 +53,12 @@ const DEFAULT_SETTINGS = {
   asrModel: 'onnx-community/whisper-small',
   asrDevice: 'auto', // 'auto' | 'webgpu' | 'wasm'
   asrEngine: 'auto', // 'auto' (cloud when a speech key is available, else built-in) | 'local' (built-in, offline) | 'cloud' (OpenAI-compatible API, e.g. Groq)
+  asrLocal: 'live', // 'live' (Live Beam AI streaming, CPU) | 'whisper' (older built-in Whisper model)
+  liveDenoise: 'auto', // 'auto' (denoise only when hum is heard) | 'off' | 'on' (always)
   cloudAsrUrl: CLOUD_DEFAULTS.url,
   cloudAsrModel: CLOUD_DEFAULTS.model,
   cloudAsrKey: '',
-  captions: 'off', // 'off' | 'original' | 'english'
+  captions: 'off', // 'off' | 'original' | 'english' | 'malayalam'
   primaryBible: 'MAL1910',
   secondaryBible: 'KJV',
   showParallel: true,
@@ -229,7 +234,12 @@ function speechCfg() {
 function publicSettings() {
   const s = settings();
   const sp = speechCfg();
-  return { ...s, anthropicKey: s.anthropicKey ? '••••••••' : '', hasAnthropicKey: !!s.anthropicKey, cloudAsrKey: s.cloudAsrKey ? '••••••••' : '', hasCloudAsrKey: !!s.cloudAsrKey, aiKey: s.aiKey ? '••••••••' : '', hasAiKey: !!(s.aiKey || s.anthropicKey), speechKeyFrom: sp.keyFrom, speechCloudReady: !!sp.key || sp.selfHosted, speechService: sp.label, speechAiProvider: sp.aiProvider || '', aiDetected: s.aiKey || s.anthropicKey ? aiCfg().provider : '' };
+  let liveModelsReady = false;
+  try {
+    const roots = liveModelRoots({ userData: app.getPath('userData'), appRoot: APP_ROOT, resourcesPath: process.resourcesPath });
+    liveModelsReady = !!findLiveModelRoot(roots, modelGroups({ lang: s.speechLang, captions: s.captions }));
+  } catch { /* before the app is ready */ }
+  return { ...s, anthropicKey: s.anthropicKey ? '••••••••' : '', hasAnthropicKey: !!s.anthropicKey, cloudAsrKey: s.cloudAsrKey ? '••••••••' : '', hasCloudAsrKey: !!s.cloudAsrKey, aiKey: s.aiKey ? '••••••••' : '', hasAiKey: !!(s.aiKey || s.anthropicKey), speechKeyFrom: sp.keyFrom, speechCloudReady: !!sp.key || sp.selfHosted, speechService: sp.label, speechAiProvider: sp.aiProvider || '', aiDetected: s.aiKey || s.anthropicKey ? aiCfg().provider : '', liveModelsReady };
 }
 
 // ---------------------------------------------------------------------------
@@ -461,6 +471,53 @@ function ipc() {
   h('output:status', () => ({ projector: !!projectorWin, stage: !!stageWin }));
 
   h('live:set', (state) => { setLive(state); return liveState.seq; });
+
+  // Live Beam AI: local streaming speech recognition and translation (speech worker process, CPU)
+  const sendLive = (ev) => { if (controlWin && !controlWin.isDestroyed()) controlWin.webContents.send('live:event', ev); };
+  const liveWorkerPath = () => path.join(here, 'live-worker.js');
+  const stopLiveEngine = async () => { const e = liveEngine; liveEngine = null; if (e) { try { await e.stop(); } catch { /* ignore */ } } };
+  const liveDownloadRoot = () => process.env.DEEPAM_LIVE_MODELS || path.join(app.getPath('userData'), 'live-models');
+  let liveStartId = 0; // bumped by live:stop so a start that is still downloading or loading gives up
+  h('live:start', async (o = {}) => {
+    if (liveStarting) throw new Error('Live Beam AI is still starting — wait a moment.');
+    liveStarting = true;
+    const id = ++liveStartId;
+    try {
+      await stopLiveEngine();
+      const s = settings();
+      const lang = ['ml', 'en', 'auto'].includes(o.lang) ? o.lang : s.speechLang;
+      const captions = ['off', 'original', 'english', 'malayalam'].includes(o.captions) ? o.captions : s.captions;
+      const denoise = ['auto', 'off', 'on'].includes(o.denoise) ? o.denoise : s.liveDenoise;
+      const groups = modelGroups({ lang, captions });
+      const roots = liveModelRoots({ userData: app.getPath('userData'), appRoot: APP_ROOT, resourcesPath: process.resourcesPath });
+      let root = findLiveModelRoot(roots, groups);
+      if (!root) {
+        const dest = liveDownloadRoot();
+        sendLive({ type: 'status', status: 'downloading', message: 'Downloading Live Beam AI models (first time only)…' });
+        await ensureLiveModels(dest, groups, { onProgress: (p) => sendLive({ type: 'download', loaded: p.overall, total: p.overallTotal, file: p.file }) });
+        if (id !== liveStartId) return { ok: false, cancelled: true }; // stop was pressed while downloading
+        root = dest;
+      }
+      const eng = new LiveBeamClient({ workerPath: liveWorkerPath(), onEvent: sendLive });
+      liveEngine = eng;
+      try { await eng.start({ root, lang, captions, denoise }); }
+      catch (e) {
+        if (liveEngine === eng) liveEngine = null;
+        if (e?.cancelled) return { ok: false, cancelled: true }; // stop was pressed while the models loaded
+        sendLive({ type: 'error', message: `Live Beam AI: ${e.message}` });
+        throw e;
+      }
+      // stop was pressed while the engine was loading: do not leave it running with no owner
+      if (id !== liveStartId) { await stopLiveEngine(); return { ok: false, cancelled: true }; }
+      return { ok: true, root, groups };
+    } finally { liveStarting = false; }
+  });
+  h('live:stop', async () => { liveStartId++; await stopLiveEngine(); return true; });
+  // audio blocks arrive by fire-and-forget send (no round trip per 256 ms block)
+  ipcMain.on('live:audio', (e, chunk) => {
+    if (!own(e) || !liveEngine || !chunk) return;
+    try { liveEngine.pushChunk(chunk instanceof Float32Array ? chunk : new Float32Array(chunk)); } catch { /* never break the channel */ }
+  });
 
   // Songs
   h('songs:list', () => store.get('songs', []));
@@ -887,7 +944,7 @@ app.on('web-contents-created', (_e, wc) => {
 
 app.on('second-instance', () => { if (controlWin) { if (controlWin.isMinimized()) controlWin.restore(); controlWin.focus(); } });
 app.on('window-all-closed', () => app.quit());
-app.on('before-quit', () => { store?.flush(); server?.stop(); stopSyncWatch(); });
+app.on('before-quit', () => { store?.flush(); server?.stop(); stopSyncWatch(); const e = liveEngine; liveEngine = null; e?.stop().catch(() => {}); });
 
 app.whenReady().then(async () => {
   store = new Store(path.join(app.getPath('userData'), 'library'));

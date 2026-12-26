@@ -43,7 +43,9 @@
     "fast-xml-parser": "^5.12.1",
     "jszip": "^3.10.2",
     "mammoth": "^1.13.1",
+    "onnxruntime-node": "^1.30.0",
     "qrcode": "^1.5.4",
+    "sherpa-onnx-node": "^2.0.4",
     "sql.js": "^1.17.0",
     "ws": "^8.23.2"
   },
@@ -61,6 +63,10 @@
       "buildResources": "build"
     },
     "asar": true,
+    "asarUnpack": [
+      "node_modules/sherpa-onnx-*/**",
+      "node_modules/onnxruntime-node/**"
+    ],
     "npmRebuild": false,
     "electronFuses": {
       "runAsNode": false,
@@ -83,7 +89,6 @@
       "!test/**",
       "!scripts/**",
       "!**/*.map",
-      "!node_modules/onnxruntime-node/**",
       "!node_modules/sharp/**",
       "!node_modules/@img/**",
       "!node_modules/onnxruntime-web/dist/ort.*",

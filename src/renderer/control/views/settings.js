@@ -183,24 +183,43 @@ export function mount(el, c) {
   // ------------------------------------------------------------------ Speech & AI
   function speechSection() {
     const s = ctx.settings;
+    const liveLocal = (s.asrLocal || 'live') !== 'whisper';
+    // English → Malayalam captions exist only in Live Beam AI while it runs on this computer
+    // (Whisper and the cloud engine have no Malayalam output).
+    const cloudSpeech = s.asrEngine === 'cloud' || (s.asrEngine === 'auto' && !!s.speechCloudReady);
+    const CAPTIONS = [['off', 'Off'], ['original', 'What is said (same language)'], ['english', 'Translate Malayalam speech to English'], ['malayalam', 'Translate English speech to Malayalam']];
+    const captionOpts = liveLocal && !cloudSpeech ? CAPTIONS : CAPTIONS.filter(([v]) => v !== 'malayalam');
     // ---- Speech
     body.append(h('h3', { style: { marginTop: 0 } }, 'Speech (live listening)'),
       h('div', { class: 'card' },
         h('div', { class: 'split' },
           select('Sermon language', 'speechLang', [['ml', 'മലയാളം (Malayalam)'], ['en', 'English'], ['auto', 'Auto-detect / mixed Malayalam-English']]),
-          select('Speech model', 'asrModel', ASR_MODELS)),
-        h('div', { class: 'split' },
-          select('Run on', 'asrDevice', [['auto', 'Automatic (graphics card if available)'], ['webgpu', 'Graphics card (WebGPU)'], ['wasm', 'Processor (CPU)']]),
-          select('Live captions on lower third', 'captions', [['off', 'Off'], ['original', 'What is said (same language)'], ['english', 'Translate Malayalam speech to English']])),
+          select('Speech engine on this computer', 'asrLocal', [['live', 'Live Beam AI · streaming, works on any CPU (recommended)'], ['whisper', 'Whisper · older built-in model']], async () => {
+            // English → Malayalam captions exist only in Live Beam AI; Whisper has no Malayalam output.
+            if (ctx.settings.asrLocal === 'whisper' && ctx.settings.captions === 'malayalam') await set({ captions: 'off' }, true);
+          })),
+        liveLocal
+          ? h('div', { class: 'split' },
+            select('Live captions on lower third', 'captions', captionOpts),
+            select('Hum & room noise', 'liveDenoise', [['auto', 'Automatic · removes hum, denoise only when hum is heard'], ['off', 'Off · hum filter stays on'], ['on', 'Always denoise · loudspeaker rooms']]))
+          : h('div', { class: 'split' },
+            select('Speech model', 'asrModel', ASR_MODELS),
+            select('Run on', 'asrDevice', [['auto', 'Automatic (graphics card if available)'], ['webgpu', 'Graphics card (WebGPU)'], ['wasm', 'Processor (CPU)']])),
+        !liveLocal ? select('Live captions on lower third', 'captions', captionOpts) : null,
         h('div', { class: 'dim', style: { fontSize: '11.5px', marginTop: '8px' } }, s.asrEngine !== 'local' && s.speechCloudReady
-          ? 'The built-in model above is used automatically whenever the internet or the cloud service is unavailable.'
-          : 'Speech is processed on this computer; audio never leaves it. Small and Base are built in and work offline; Large v3 Turbo and Moonshine download once. For the best Malayalam without a strong graphics card, try the free cloud engine below.')),
+          ? 'The engine chosen above is used automatically whenever the internet or the cloud service is unavailable.'
+          : liveLocal
+            ? 'Live Beam AI runs on the processor — no graphics card needed. Malayalam, English and caption models download once (about 200 MB for Malayalam with captions, about 870 MB with English or auto) and then work offline; audio never leaves this computer. Words appear while the preacher speaks, without waiting for a pause. English speech in Auto / mixed mode takes a moment longer on the first words of a phrase.'
+            : 'Speech is processed on this computer; audio never leaves it. Small and Base are built in and work offline; Large v3 Turbo and Moonshine download once. For the best Malayalam without a strong graphics card, try Live Beam AI or the free cloud engine below.')),
       h('h3', {}, 'Faster, stronger recognition (free cloud engine)'),
       h('div', { class: 'card' },
-        select('Speech engine', 'asrEngine', [['auto', 'Automatic: the fast cloud engine when an AI or speech key can do it, otherwise this computer'], ['cloud', 'Cloud: fast and much better Malayalam (uses a Groq, OpenAI, Gemini, Mistral or OpenRouter key)'], ['local', 'Built into this computer only (private, works offline)']], () => {}),
+        select('Speech engine', 'asrEngine', [['auto', 'Automatic · cloud when a speech key is saved, otherwise this computer'], ['cloud', 'Cloud · better Malayalam; starts after a pause; Malayalam → English captions only'], ['local', 'This computer only · Live Beam AI: words while speaking, both caption directions, offline']], async () => {
+          const s2 = ctx.settings;
+          if (s2.captions === 'malayalam' && (s2.asrEngine === 'cloud' || (s2.asrEngine === 'auto' && !!s2.speechCloudReady))) await set({ captions: 'off' }, true);
+        }),
         h('div', { class: 'dim', style: { fontSize: '11.5px', marginTop: '6px' } },
-          s.asrEngine === 'local' ? 'Using this computer. Live Beam shows “Listening · CPU” or “GPU”.'
-            : s.speechCloudReady ? (s.speechKeyFrom === 'ai' ? `✓ Using your ${s.speechService} key from the AI section. Live Beam shows “Listening · Cloud (${s.speechService})” and how fast each phrase came back.` : `✓ Cloud engine ready (${s.speechService}). Live Beam shows “Listening · Cloud” and how fast each phrase came back.`)
+          s.asrEngine === 'local' ? (liveLocal ? 'Using this computer: Live Beam AI streams words while the person speaks, in Malayalam, English or both, and makes captions in both directions. Live Beam shows “Listening · Live Beam AI”.' : 'Using this computer. Live Beam shows “Listening · CPU” or “GPU”.')
+            : s.speechCloudReady ? `${s.speechKeyFrom === 'ai' ? `✓ Using your ${s.speechService} key from the AI section.` : `✓ Cloud engine ready (${s.speechService}).`} The cloud engine starts each phrase after a short pause and can only make Malayalam → English captions.${liveLocal ? ' For words while someone speaks and both caption directions, set Speech engine to “This computer only”.' : ''}`
             : s.speechAiProvider ? `Your ${({ anthropic: 'Claude', deepseek: 'DeepSeek', xai: 'xAI Grok', ollama: 'Ollama', custom: 'AI' })[s.speechAiProvider] || 'AI'} key can’t turn speech into text, so listening runs on this computer. Add a free Groq key below for fast listening; your AI key keeps working for slides and summaries.`
             : 'No key yet, so speech runs on this computer. A Groq, OpenAI, Gemini, Mistral or OpenRouter key (here or in the AI section) turns on the fast cloud engine; Groq’s is free and the fastest.'),
         s.asrEngine !== 'local' ? (() => {

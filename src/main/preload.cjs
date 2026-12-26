@@ -9,7 +9,7 @@ contextBridge.exposeInMainWorld('deepam', {
   app: { info: invoke('app:info'), openExternal: invoke('app:openExternal'), openDataFolder: invoke('app:openDataFolder'), latestVersion: invoke('app:latestVersion'), downloadUpdate: invoke('app:downloadUpdate'), installUpdate: invoke('app:installUpdate'), cancelUpdate: invoke('app:cancelUpdate'), onUpdateProgress: on('update-progress') },
   displays: { list: invoke('displays:list'), onChange: on('displays-changed') },
   output: { open: invoke('output:open'), close: invoke('output:close'), status: invoke('output:status'), onChange: on('outputs') },
-  live: { set: invoke('live:set') },
+  live: { set: invoke('live:set'), start: invoke('live:start'), stop: invoke('live:stop'), audio: (chunk) => ipcRenderer.send('live:audio', chunk), onEvent: on('live:event') },
   songs: { list: invoke('songs:list'), save: invoke('songs:save'), delete: invoke('songs:delete'), import: invoke('songs:import'), importPaths: invoke('songs:importPaths'), importFolder: invoke('songs:importFolder'), importVerseView: invoke('songs:importVerseView'), importVerseViewCancel: invoke('songs:importVerseViewCancel'), onVerseViewSearch: on('vv-search'), removeBySource: invoke('songs:removeBySource'), addMany: invoke('songs:addMany'), addManyCancel: invoke('songs:addManyCancel'), onAddManyProgress: on('addmany-progress'), onImportProgress: on('import-progress'), export: invoke('songs:export') },
   asr: { cloud: invoke('asr:cloud') },
   remoteApi: {

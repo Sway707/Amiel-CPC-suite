@@ -4,7 +4,7 @@ import { Bible, BOOKS, formatRef, refKey, findReferences, VerseIndex, passageChu
 import { Lexicon } from '../../shared/lexicon.js';
 import { songSlides, SongFollower, identifySong, songSearchKey, songTrigrams } from '../../shared/songs.js';
 import { hasMalayalam } from '../../shared/malayalam.js';
-import { Listener, AsrQueue, CloudAsrQueue, adaptiveMaxSegment, speechPrompt } from './listen.js';
+import { Listener, StreamListener, AsrQueue, CloudAsrQueue, adaptiveMaxSegment, speechPrompt } from './listen.js';
 import { SemanticIndex } from './semantic.js';
 import { detectScripture } from '../../shared/detect.js';
 import { Timers } from './timers.js';
@@ -490,16 +490,64 @@ function updateToggles() {
 // Listening: transcription -> detection
 // ---------------------------------------------------------------------------
 export const follower = new SongFollower();
-let worker = null, queue = null, cloudQueue = null, listener = null, procAvg = 0, cloudAvg = 0;
+let worker = null, queue = null, cloudQueue = null, listener = null, stream = null, procAvg = 0, cloudAvg = 0;
+let liveEventsOn = false, liveStartToken = 0, liveErrorAt = 0;
 const recentRefs = new Map();
 const songKeys = new Map();
 
 let ensureLocal = () => {};
 /** Cloud speech when chosen, or automatically when a speech key (or a Groq AI key) is set. */
 export function useCloudSpeech(s = ctx.settings) { return s.asrEngine === 'cloud' || (s.asrEngine === 'auto' && !!s.speechCloudReady); }
+/** Live Beam AI (streaming, CPU) is the default built-in speech engine; Whisper stays selectable. */
+export function useLiveEngine(s = ctx.settings) { return s.asrLocal !== 'whisper'; }
+
+async function stopStream() {
+  const s = stream; stream = null;
+  if (s) { try { await s.stop(); } catch { /* ignore */ } }
+  try { await api.live.stop(); } catch { /* ignore */ }
+}
+
+/** Events from Live Beam AI in the main process: download, status, level, partial words, caption, final words. */
+function onLiveEvent(ev) {
+  if (!ev || !ev.type) return;
+  const L = listening;
+  if (ev.type === 'download') {
+    L.state = 'downloading';
+    L.progress = ev.total ? Math.min(100, Math.round((ev.loaded / ev.total) * 100)) : 0;
+    L.mb = ev.total ? Math.round(ev.total / 1048576) : 0;
+    ctx.emit('listening', L);
+  } else if (ev.type === 'status') {
+    if (ev.status === 'loading') { if (L.state !== 'downloading') L.state = 'loading'; }
+    else if (ev.status === 'ready') { L.device = 'live'; L.model = ev.models || ''; L.state = stream?.running ? 'listening' : 'ready'; }
+    else if (ev.status === 'stopped') { if (!stream?.running) L.state = 'stopped'; }
+    ctx.emit('listening', L);
+  } else if (ev.type === 'level') {
+    L.level = ev.level; L.voiced = ev.voiced; L.hum = !!ev.hum; ctx.emit('level', L);
+  } else if (ev.type === 'partial') {
+    if (ev.final || !ev.text) { L.partial = null; ctx.emit('partial', null); return; }
+    L.partial = { text: ev.text, translation: ev.translation || '', lang: ev.lang };
+    ctx.emit('partial', L.partial);
+  } else if (ev.type === 'caption') {
+    if (ev.text) setCaption(ev.text);
+  } else if (ev.type === 'final') {
+    L.partial = null; ctx.emit('partial', null);
+    if (!ev.text) return;
+    L.lastMs = Math.round(ev.ms || 0); L.lastLang = ev.lang;
+    ctx.emit('listening', L);
+    onTranscript({ type: 'result', text: ev.text, ms: ev.ms, translation: ev.translation, live: true }, { live: true, language: ev.lang });
+  } else if (ev.type === 'error') {
+    if (!ev.soft || Date.now() - liveErrorAt > 15000) { liveErrorAt = Date.now(); toast(ev.message || 'Live Beam AI error', true); }
+  }
+}
+
 export const listening = {
-  state: 'stopped', device: '', model: '', progress: 0, level: 0, voiced: false, error: '',
+  state: 'stopped', device: '', model: '', progress: 0, level: 0, voiced: false, hum: false, error: '', live: false, partial: null,
   async start(deviceId) {
+    if (this._starting) return;
+    this._starting = true;
+    try { await this._start(deviceId); } finally { this._starting = false; }
+  },
+  async _start(deviceId) {
     const self = this;
     ensureLocal = () => {
     if (!worker) {
@@ -518,6 +566,31 @@ export const listening = {
     };
     const s = ctx.settings;
     const cloud = useCloudSpeech(s);
+    const live = !cloud && useLiveEngine(s);
+    this.live = live;
+    if (live) {
+      const token = ++liveStartToken;
+      this.state = 'loading'; this.device = 'live'; this.model = ''; this.progress = 0; this.mb = 0; this.lastMs = 0; this.error = ''; this.partial = null;
+      ctx.emit('listening', this);
+      if (!liveEventsOn) { api.live.onEvent(onLiveEvent); liveEventsOn = true; }
+      try {
+        await api.live.start({ lang: s.speechLang, captions: s.captions, denoise: s.liveDenoise });
+        if (token !== liveStartToken) { api.live.stop().catch(() => {}); return; }
+        stream = new StreamListener({ onChunk: (c) => { if (stream) api.live.audio(c); } });
+        await stream.start(deviceId);
+        if (token !== liveStartToken) { await stopStream(); return; }
+        this.state = 'listening';
+        ctx.emit('listening', this);
+      } catch (e) {
+        if (token === liveStartToken) {
+          await stopStream();
+          this.state = 'stopped'; this.live = false; this.error = e.message;
+          ctx.emit('listening', this);
+        }
+        throw e;
+      }
+      return;
+    }
     if (cloud) {
       let warned = 0, limitWarned = 0;
       const groq = s.speechService === 'Groq';
@@ -556,13 +629,16 @@ export const listening = {
     ctx.emit('listening', this);
   },
   async stop() {
+    liveStartToken++;
+    await stopStream();
+    this.live = false; this.partial = null; ctx.emit('partial', null);
     await listener?.stop();
     listener = null; cloudQueue = null;
     this.state = 'stopped';
     ctx.emit('listening', this);
     api.transcript.save((await api.feed.get()).id, ctx.transcript.map((s) => s.text).join('\n'));
   },
-  get running() { return !!listener?.running; },
+  get running() { return !!stream?.running || !!listener?.running; },
 };
 
 // Whisper "prompt": worship words, book names, the song being sung and recent words help it spell names right
@@ -598,9 +674,11 @@ function onTranscript(m, opts) {
   if (!text) return;
   if (opts.captionOnly) { setCaption(text); return; }
   const seg = { t: Date.now(), text, ms: m.ms, refs: [] };
+  if (opts.live && m.translation) seg.translation = m.translation;
   ctx.transcript.push(seg);
   if (ctx.transcript.length > 600) ctx.transcript.shift();
-  if (ctx.settings.captions === 'original') setCaption(text);
+  // Live Beam AI sends its own caption events (already translated when asked)
+  if (!opts.live && ctx.settings.captions === 'original') setCaption(text);
   analyse(seg);
   ctx.emit('transcript', seg);
 }
@@ -872,10 +950,11 @@ async function statusBar() {
 }
 
 export async function reloadSettings() {
-  const wasCloud = ctx.settings && useCloudSpeech(ctx.settings);
+  const before = ctx.settings;
   ctx.settings = await api.settings.get();
-  // switch speech engines straight away if a key was added or removed while listening
-  if (listening.running && wasCloud !== useCloudSpeech(ctx.settings)) {
+  // restart listening straight away when the speech engine, language, captions or noise handling changes
+  const speechSig = (s) => `${useCloudSpeech(s)}|${s.asrLocal}|${s.speechLang}|${s.captions}|${s.liveDenoise}`;
+  if (listening.running && before && speechSig(before) !== speechSig(ctx.settings)) {
     const mic = localStorage.getItem('deepam-mic') || undefined;
     listening.stop().then(() => listening.start(mic)).catch((e) => toast(e.message, true));
   }

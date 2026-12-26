@@ -43,7 +43,10 @@ export function mount(el, c) {
   const btn = h('button', { class: 'primary', onclick: toggleListen }, I('mic'), t('listen'));
   const meter = h('div', { class: 'meter' }, h('i'));
   const stat = h('span', { class: 'muted', style: { fontSize: '12px' } });
+  // small sign that mains hum was heard and is being removed (Live Beam AI)
+  const humChip = h('span', { class: 'badge', style: { display: 'none' }, title: 'Mains hum from the speakers or power is heard and removed' }, 'Hum filter on');
   const prog = h('div', { class: 'progress', style: { width: '160px', display: 'none' } }, h('i'));
+  let partialEl = null;
   Listener.devices().then((ds) => { micSel.innerHTML = ''; micSel.append(h('option', { value: '' }, 'Default microphone'), ...ds.map((d) => h('option', { value: d.id }, d.label))); micSel.value = localStorage.getItem('deepam-mic') || ''; });
   micSel.onchange = () => localStorage.setItem('deepam-mic', micSel.value);
 
@@ -58,8 +61,9 @@ export function mount(el, c) {
     const L = ctx.listening;
     btn.replaceChildren(I(L.running ? 'stop' : 'mic'), document.createTextNode(L.running ? t('stopListen') : t('listen')));
     btn.className = L.running ? 'danger' : 'primary';
-    const st = { stopped: 'Not listening', loading: 'Loading speech model…', downloading: `Downloading speech model ${L.progress}%${L.mb ? ` of ${L.mb} MB (first time only)` : ''}`, ready: 'Ready', listening: L.device === 'cloud' ? `Listening · Cloud (${L.provider || 'Groq'})${L.lastMs ? ` · ${L.lastMs} ms` : ''}` : `Listening · ${L.device === 'webgpu' ? 'GPU' : 'CPU'}` }[L.state] || L.state;
+    const st = { stopped: 'Not listening', loading: L.live ? 'Loading Live Beam AI…' : 'Loading speech model…', downloading: `Downloading ${L.live ? 'Live Beam AI' : 'speech model'} ${L.progress}%${L.mb ? ` of ${L.mb} MB (one time only)` : ''}`, ready: 'Ready', listening: L.device === 'cloud' ? `Listening · Cloud (${L.provider || 'Groq'})${L.lastMs ? ` · ${L.lastMs} ms` : ''}` : L.device === 'live' ? `Listening · Live Beam AI (${L.model || 'CPU'})${L.lastMs ? ` · ${L.lastMs} ms` : ''}` : `Listening · ${L.device === 'webgpu' ? 'GPU' : 'CPU'}` }[L.state] || L.state;
     stat.textContent = st;
+    humChip.style.display = L.hum && L.state === 'listening' ? '' : 'none';
     prog.style.display = L.state === 'downloading' ? '' : 'none';
     prog.firstChild.style.width = `${L.progress}%`;
   }
@@ -69,7 +73,7 @@ export function mount(el, c) {
 
   root.append(
     h('div', { class: 'view-head' }, h('h2', {}, t('live')), quick, sugg),
-    h('div', { class: 'view-head sub' }, btn, micSel, langSel, meter, h('div', {}, stat, prog),
+    h('div', { class: 'view-head sub' }, btn, micSel, langSel, meter, h('div', {}, h('div', { class: 'row', style: { gap: '6px' } }, stat, humChip), prog),
       h('span', { class: 'sp' }),
       h('label', { class: 'inline' }, autoBeam, t('autoBeam')),
       h('label', { class: 'inline' }, follow, t('follow'))),
@@ -100,16 +104,29 @@ export function mount(el, c) {
       pos = m.end;
     }
     el.append(text.slice(pos));
+    if (seg.translation) el.append(h('div', { style: { fontSize: '12px', opacity: '0.78', marginTop: '3px' } }, seg.translation));
     return el;
   }
+  // live partial words while the preacher is still speaking (Live Beam AI)
+  function drawPartial(p) {
+    if (!p || !p.text) { partialEl?.remove(); partialEl = null; return; }
+    const nearBottom = transcriptEl.scrollHeight - transcriptEl.scrollTop - transcriptEl.clientHeight < 100;
+    transcriptEl.querySelector('.empty')?.remove();
+    if (!partialEl) { partialEl = h('div', { class: 'seg live-partial', style: { opacity: '0.85' } }); transcriptEl.append(partialEl); }
+    partialEl.replaceChildren(h('span', { class: 'tm' }, 'now'), p.lang === 'en' ? 'EN · ' : 'ML · ', p.text);
+    if (p.translation) partialEl.append(h('div', { style: { fontSize: '12px', opacity: '0.8', marginTop: '3px' } }, p.translation));
+    if (nearBottom) transcriptEl.scrollTop = transcriptEl.scrollHeight;
+  }
   function drawTranscript() {
-    transcriptEl.innerHTML = '';
-    if (!ctx.transcript.length) transcriptEl.append(h('div', { class: 'empty' }, 'Press “Start listening”. The sermon appears here as it is spoken, and every Bible reference (English or Malayalam) is detected automatically.'));
+    transcriptEl.innerHTML = ''; partialEl = null;
+    if (!ctx.transcript.length) transcriptEl.append(h('div', { class: 'empty' }, 'Press “Start listening”. Live Beam AI writes the words as they are spoken (Malayalam, English or both), finds every Bible reference, and can translate the lower-third caption live.'));
     for (const seg of ctx.transcript.slice(-150)) transcriptEl.append(segHtml(seg));
     transcriptEl.scrollTop = transcriptEl.scrollHeight;
+    if (ctx.listening?.partial) drawPartial(ctx.listening.partial);
   }
   function addSeg(seg) {
     transcriptEl.querySelector('.empty')?.remove();
+    partialEl?.remove(); partialEl = null;
     const nearBottom = transcriptEl.scrollHeight - transcriptEl.scrollTop - transcriptEl.clientHeight < 80;
     transcriptEl.append(segHtml(seg));
     if (nearBottom) transcriptEl.scrollTop = transcriptEl.scrollHeight;
@@ -171,8 +188,9 @@ export function mount(el, c) {
     ctx.on('transcript', addSeg),
     ctx.on('detection', drawDetections),
     ctx.on('listening', drawStatus),
+    ctx.on('partial', drawPartial),
     ctx.on('suggestions', drawSuggestions),
-    ctx.on('level', (L) => { meter.firstChild.style.width = `${Math.round(L.level * 100)}%`; meter.classList.toggle('voice', L.voiced); }),
+    ctx.on('level', (L) => { meter.firstChild.style.width = `${Math.round(L.level * 100)}%`; meter.classList.toggle('voice', L.voiced); humChip.style.display = L.hum && L.state === 'listening' ? '' : 'none'; }),
   ];
   drawTranscript();
   drawDetections();
