@@ -1,4 +1,4 @@
-# Retry 1: Mac runners were busy.
+# Retry 2: more Mac runner pools, and macos-14 is retired.
 name: Test build (not a release)
 
 # Test copy of the app: builds the installers and puts them on a separate
@@ -40,13 +40,16 @@ jobs:
             label: Windows
             cmd: npx electron-builder --win
           - os: macos-15
-            label: Mac 1
+            label: Mac 1 arm64
             cmd: npx electron-builder --mac
-          - os: macos-15
-            label: Mac 2
+          - os: macos-26
+            label: Mac 2 arm64
             cmd: npx electron-builder --mac
-          - os: macos-14
-            label: Mac 3
+          - os: macos-15-intel
+            label: Mac 3 intel
+            cmd: npx electron-builder --mac
+          - os: macos-26-intel
+            label: Mac 4 intel
             cmd: npx electron-builder --mac
     runs-on: ${{ matrix.os }}
     steps:
