@@ -105,6 +105,79 @@ export class Listener {
   }
 }
 
+// Streaming microphone tap for Live Beam AI: raw audio in 256 ms blocks (4096 samples at 16 kHz),
+// sent to the main process where the hum filter, voice detection and speech models run.
+const STREAM_WORKLET = `
+class StreamTap extends AudioWorkletProcessor {
+  constructor() { super(); this.buf = new Float32Array(4096); this.n = 0; }
+  process(inputs) {
+    const ch = inputs[0] && inputs[0][0];
+    if (ch) {
+      let i = 0;
+      while (i < ch.length) {
+        const k = Math.min(ch.length - i, 4096 - this.n);
+        this.buf.set(ch.subarray(i, i + k), this.n);
+        this.n += k; i += k;
+        if (this.n >= 4096) { this.port.postMessage(this.buf.slice(0)); this.n = 0; }
+      }
+    }
+    return true;
+  }
+}
+registerProcessor('deepam-stream', StreamTap);`;
+
+export class StreamListener {
+  constructor({ onChunk, onState }) {
+    this.onChunk = onChunk; this.onState = onState;
+    this.running = false;
+  }
+  async start(deviceId) {
+    if (this.running) return;
+    // Raw microphone sound: hum filtering, voice detection and gain are done in the main process,
+    // so browser "enhancements" stay off (they cut soft speech from a church loudspeaker).
+    this.stream = await navigator.mediaDevices.getUserMedia({ audio: { deviceId: deviceId ? { exact: deviceId } : undefined, echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: 1 } });
+    this.ctx = new AudioContext({ sampleRate: 16000 });
+    const url = URL.createObjectURL(new Blob([STREAM_WORKLET], { type: 'text/javascript' }));
+    await this.ctx.audioWorklet.addModule(url);
+    URL.revokeObjectURL(url);
+    this.src = this.ctx.createMediaStreamSource(this.stream);
+    this.node = new AudioWorkletNode(this.ctx, 'deepam-stream');
+    const mute = this.ctx.createGain(); mute.gain.value = 0;
+    this.src.connect(this.node); this.node.connect(mute).connect(this.ctx.destination);
+    // normally the context runs at 16 kHz; resample just in case a system forces another rate
+    this.ratio = this.ctx.sampleRate / 16000;
+    this.pos = 0; this.prev = 0;
+    this.node.port.onmessage = (e) => {
+      if (!this.running) return;
+      const chunk = this.ratio === 1 ? e.data : this.resample(e.data);
+      if (chunk.length) this.onChunk?.(chunk);
+    };
+    this.running = true;
+    this.onState?.('listening');
+  }
+  resample(input) {
+    const out = new Float32Array(Math.max(1, Math.floor((input.length - this.pos) / this.ratio)));
+    let o = 0;
+    for (let i = 0; i < out.length; i++) {
+      const x = this.pos + i * this.ratio, j = Math.floor(x), f = x - j;
+      const a = j <= 0 ? this.prev : input[j - 1], b = input[Math.max(0, Math.min(j, input.length - 1))];
+      out[i] = a * (1 - f) + b * f;
+    }
+    const next = this.pos + out.length * this.ratio;
+    this.prev = input[Math.min(Math.max(0, Math.floor(next) - 1), input.length - 1)];
+    this.pos = next - input.length;
+    return out;
+  }
+  async stop() {
+    if (!this.running) return;
+    this.running = false;
+    try { this.node.port.onmessage = null; this.src.disconnect(); this.node.disconnect(); } catch { /* ignore */ }
+    try { this.stream.getTracks().forEach((t) => t.stop()); } catch { /* ignore */ }
+    try { await this.ctx.close(); } catch { /* ignore */ }
+    this.onState?.('stopped');
+  }
+}
+
 /** Queue that keeps transcription real-time: when the model falls behind, pending audio is merged. */
 export class AsrQueue {
   constructor(worker, onResult) {

@@ -283,7 +283,7 @@
         <li><svg class="ic"><use href="#i-check"/></svg>Windows &amp; Mac</li>
       </ul>
       <p class="byline">Made by <b>Amiel Sam</b> · for churches in Kerala and anywhere else</p>
-      <span class="ver" id="ver">Version 24.0.0 · Windows 10/11 · macOS 12 or newer</span>
+      <span class="ver" id="ver">Version 25.0.0 · Windows 10/11 · macOS 12 or newer</span>
     </div>
 
     <div class="dl-card" id="download">
@@ -318,7 +318,7 @@
       </div>
       <div class="newbox">
         <span class="ni"><svg class="ic"><use href="#i-sparkle"/></svg></span>
-        <div><b>New in 24 — Sunday Media Roster, a free team builder for church media teams.</b> Add people, choose a role, tick the Sundays they serve, then print or export the schedule. Your roster stays in your browser. <a href="roster/">Open the roster builder</a>.<br><br><b>Also in 23 — title layouts, clearer words, 16 Atelier artworks and Plain for lyrics.</b> The <b>Slide pack</b> has 116 looks: 58 still and 58 moving across nine families, including 16 public-domain Atelier artworks from The Met Open Access. A <b>Title layout</b> menu moves the words to a safe box with a soft veil behind them, and every look has a <b>Plain for lyrics</b> switch for clean lyrics in a lower-third band. Every look works offline. <a href="#history">See what changed</a></div>
+        <div><b>New in 25 — Live Beam AI: local speech that writes the words while someone speaks.</b> Live Beam listens on this computer in Malayalam, English or both, without waiting for a pause, on any processor. Long phrases are cut at word boundaries so no words are lost, speech runs in its own background worker, and live captions work in both directions (Malayalam → English and English → Malayalam) with no key. <a href="#g-live">See how Live Beam works</a>.<br><br><b>Also in 24 — Sunday Media Roster, a free team builder for church media teams.</b> Add people, choose a role, tick the Sundays they serve, then print or export the schedule. Your roster stays in your browser. <a href="roster/">Open the roster builder</a>. <a href="#history">See what changed</a></div>
       </div>
     </div>
   </header>
@@ -347,7 +347,7 @@
     <h2>Four jobs, done well</h2>
     <p class="intro">Everything is built around the moment the service is running. If a button does not help you in that moment, it stays out of your way.</p>
     <div class="feats">
-      <div class="feat"><span class="fi"><svg class="ic"><use href="#i-book"/></svg></span><div><b>Verses that appear as they are preached</b><span>Live Beam listens in Malayalam or English and finds every reference the preacher says — “John chapter three”, “യോഹന്നാൻ 3:16”, even a verse described in other words. One click, or automatic for clear references. On the screen, every verse shows Malayalam and English together.</span></div></div>
+      <div class="feat"><span class="fi"><svg class="ic"><use href="#i-book"/></svg></span><div><b>Verses that appear as they are preached</b><span>Live Beam listens in Malayalam or English on this computer — words appear while the preacher speaks — and finds every reference they say — “John chapter three”, “യോഹന്നാൻ 3:16”, even a verse described in other words. One click, or automatic for clear references. On the screen, every verse shows Malayalam and English together.</span></div></div>
       <div class="feat"><span class="fi"><svg class="ic"><use href="#i-music"/></svg></span><div><b>Songs that keep up with the singing</b><span>Search in Malayalam, English or Manglish. About 29,000 classic hymns are built in, with one-click import from VerseVIEW and other song programs. When a song is live, Deepam can follow the singing and move the lines for you.</span></div></div>
       <div class="feat"><span class="fi"><svg class="ic"><use href="#i-palette"/></svg></span><div><b>Screens that look made for the room</b><span>The calm Deepam look by default, plus 40+ ready designs for worship, scripture, Christmas, Easter and Kerala. Drag words, logos and overlays anywhere, and animate the background for a big screen.</span></div></div>
       <div class="feat"><span class="fi"><svg class="ic"><use href="#i-users"/></svg></span><div><b>Share it with your team and your church</b><span>Control slides from any phone on the church Wi-Fi (verses show in English for the operator; the projector keeps both languages). Members follow the sermon and take notes on their own phones. Lower thirds, giving QR codes, a clock and a stage view are ready for OBS.</span></div></div>
@@ -439,12 +439,14 @@
         <p class="what">Deepam listens to the preacher and finds every Bible reference they say, in Malayalam or English, ready to show with one click.</p>
         <img class="shot" src="screenshots/live.jpg" alt="Live Beam with a transcript and detected scriptures" loading="lazy">
         <ol>
-          <li>Choose the microphone and the language (Malayalam or English), then press <b>Start listening</b>. The first time, allow the microphone.</li>
+          <li>Choose the microphone and the language (Malayalam, English or Auto for mixed), then press <b>Start listening</b>. The first time, allow the microphone.</li>
           <li>What the preacher says appears under <b>Transcript</b>. References like “John chapter 3 verse 16” or “സങ്കീർത്തനം 23” are highlighted.</li>
           <li>Each verse found appears under <b>Detected scriptures</b>. Press <b>Go live</b> to show it, or <b>Preview</b> to check it first.</li>
           <li>Tick <b>Auto-show confident references</b> if you want clear references to go on screen by themselves.</li>
           <li>To show a sentence the preacher said as a quote, select the words in the transcript and press <b>Show selection as quote</b>.</li>
         </ol>
+        <p class="tip"><b>Words while someone speaks:</b> Live Beam AI is the built-in speech engine. It listens on this computer (no key, no graphics card), writes the words as the preacher speaks instead of waiting for a pause, cuts long phrases at word boundaries so no words are lost, and removes hum and room noise. The first time, its free models download once (about 200 MB for Malayalam with captions, about 870 MB with English or Auto) and then work offline. Choose Whisper instead in <b>Settings → Speech &amp; AI</b> if you prefer the older engine.</p>
+        <p class="tip"><b>Live captions in both directions:</b> turn on the captions button and pick Malayalam → English or English → Malayalam in <b>Settings → Speech &amp; AI</b>. With no key, Live Beam AI writes the caption while the phrase is fresh; the cloud engine does Malayalam → English only.</p>
         <p class="tip"><b>For the fastest verses</b>, add a free Groq key in <b>Settings → Speech &amp; AI</b>; an OpenAI, Gemini, Mistral or OpenRouter key works too. Live Beam then shows <b>Listening · Cloud</b> and how many milliseconds each phrase took.</p>
         <p class="tip"><b>Church speaker and weak Wi-Fi:</b> let the laptop microphone hear the speaker from the front; quiet phrases are lifted to a normal level and low hum is cut automatically. On weak Wi-Fi, Live Beam sends fewer, longer phrases when the cloud is slow and falls back to the computer if the connection drops.</p>
         <p class="tip">No microphone? Type or paste what is being said into the box at the bottom and press Enter; it works the same way. Without a key, the speech recognition runs on the computer, so it works without internet.</p>
@@ -595,7 +597,7 @@
         <ol>
           <li><b>Look &amp; feel:</b> the Deepam look is the default — warm ink and lamp amber, one icon family, a compact layout. Lumen, Stillwater, Daylight and the older looks are still there under “More looks”. Pick an accent colour, spacing (Compact or Comfortable), size, panel width and side, or turn on <b>Simple mode</b> and <b>readable text</b>.</li>
           <li><b>Screens &amp; streaming:</b> choose which screen is the projector and which is the stage display; copy the OBS browser-source addresses; set the transition between slides.</li>
-          <li><b>Speech &amp; AI:</b> microphone language, speech model, live captions, the free cloud engine, and optional AI keys for slides, translations and sermon summaries.</li>
+          <li><b>Speech &amp; AI:</b> microphone language, built-in speech engine (Live Beam AI or Whisper), live captions in both directions, hum and noise, the free cloud engine, and optional AI keys for slides, translations and sermon summaries.</li>
           <li><b>Bible &amp; songs:</b> primary and second Bible, import another version, detection switches, song credit footer, CCLI number and lines per slide.</li>
           <li><b>Church &amp; remote:</b> church name and logo, the phone remote's QR code and PIN, and sync with another computer through a shared folder.</li>
           <li><b>Data &amp; about:</b> projector look quick changes, interface language, backup and restore, version history and update checks. On an older or slower computer, tick <b>Smooth mode for slower computers</b> in Look &amp; feel — the projector is not affected.</li>
@@ -614,11 +616,11 @@
     </details>
     <details>
       <summary>Does it need the internet?</summary>
-      <div class="in"><p>No. Speech recognition (Whisper), the Malayalam and English Bibles, the hymns and the templates are built in, so verses and songs work with no connection. The internet is only used for optional things: AI slides and summaries, the cloud speech engine, online lyrics search and update checks.</p></div>
+      <div class="in"><p>No. Speech recognition runs on your computer (Live Beam AI or Whisper), so verses and songs work with no connection. The Malayalam and English Bibles, the hymns and the templates are built in. Live Beam AI downloads its free models once the first time it listens (about 200 MB for Malayalam with captions, about 870 MB with English or Auto), then works offline. The internet is only used for optional things: AI slides and summaries, the cloud speech engine, online lyrics search and update checks.</p></div>
     </details>
     <details>
       <summary>Why is the download about 800 MB?</summary>
-      <div class="in"><p>The speech recognition models are inside the installer so that Live Beam works in a church hall with no internet. A smaller download would mean downloading the models the first time you go live — which is the worst possible moment.</p></div>
+      <div class="in"><p>The Whisper speech models, the Malayalam and English Bibles, the hymns and the templates are inside the installer so that Live Beam works in a church hall with no internet. Live Beam AI downloads its own free models once the first time it listens, and then works offline too.</p></div>
     </details>
     <details>
       <summary>Will it run on an older laptop?</summary>

@@ -123,6 +123,10 @@ jobs:
           # which starts the failed jobs again when that happens.
           - os: macos-15
             cmd: npx electron-builder --mac
+          # Second Mac pool: GitHub often has no macos-15 machine free, and either
+          # Mac job builds both the Apple chip and the Intel DMG.
+          - os: macos-26
+            cmd: npx electron-builder --mac
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
@@ -132,6 +136,20 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm test
+      # npm only installs the speech library for the runner's own chip. Add both
+      # Mac ones so the Apple chip and the Intel DMG both work.
+      - name: Add both Mac speech libraries
+        if: runner.os == 'macOS'
+        shell: bash
+        run: |
+          for arch in arm64 x64; do
+            d="node_modules/sherpa-onnx-darwin-$arch"
+            if [ ! -f "$d/sherpa-onnx.node" ]; then
+              mkdir -p "$d"
+              curl -fsSL "https://registry.npmjs.org/sherpa-onnx-darwin-$arch/-/sherpa-onnx-darwin-$arch-2.0.4.tgz" | tar xz -C "$d" --strip-components=1
+            fi
+            ls -la "$d"
+          done
       # Speech (Whisper Small + Base) and semantic-search models are built into the installers.
       - uses: actions/cache@v4
         with:
@@ -161,13 +179,26 @@ jobs:
           TAG="${{ needs.prepare.outputs.tag }}"
           failed=0
           for f in out/*; do
+            name=$(basename "$f")
+            size=$(wc -c < "$f" | tr -d '[:space:]')
             ok=0
             for try in 1 2 3 4; do
-              if gh release upload "$TAG" "$f" --clobber --repo "$DL_REPO"; then
+              # Both Mac jobs build the same two DMGs. If the other job already uploaded
+              # this file (same name and size), keep it instead of overwriting a live file.
+              have=$(gh release view "$TAG" --repo "$DL_REPO" --json assets --jq ".assets[] | select(.name == \"$name\") | .size" 2>/dev/null | head -n 1 || true)
+              if [ -n "$have" ] && [ "$have" = "$size" ]; then
+                echo "$name is already in release $TAG with the same size; keeping it"
                 ok=1
                 break
               fi
-              echo "::warning::Upload of $f failed (try $try); retrying"
+              # Upload without --clobber when the file is new; replace only a different copy.
+              if [ -z "$have" ]; then
+                if gh release upload "$TAG" "$f" --repo "$DL_REPO"; then ok=1; break; fi
+                echo "::warning::Upload of $f failed (try $try); retrying"
+              else
+                if gh release upload "$TAG" "$f" --clobber --repo "$DL_REPO"; then ok=1; break; fi
+                echo "::warning::Replacing $f failed (try $try); retrying"
+              fi
               sleep $((try * 10))
             done
             if [ "$ok" != 1 ]; then

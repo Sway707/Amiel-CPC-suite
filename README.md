@@ -13,9 +13,11 @@ The **Show** workspace (key `1`, opens first) puts it together: a **Library** on
 
 **Download:** https://sway707.github.io/deepam-suite-downloads/ (installers, a how-to guide for every screen, and the version history).
 
-**Version numbers.** The major version counts the rounds of changes asked for so far; the current version is **24.0.0**. The list of changes lives in `src/shared/changelog.js`. The app shows it under *Settings → Data & about → Version history*, and the download page shows it too.
+**Version numbers.** The major version counts the rounds of changes asked for so far; the current version is **25.0.0**. The list of changes lives in `src/shared/changelog.js`. The app shows it under *Settings → Data & about → Version history*, and the download page shows it too.
 
 Also included: Bible reader with Malayalam (1910) and KJV in parallel, import of any other Bible version (JSON, Zefania or OSIS XML, or a text/CSV/TSV table) from Settings → Bible & songs or the Bible page, Greek/Hebrew lexicon (Strong's) with spoken detection ("ഗ്രീക്കിൽ അഗാപ്പെ…"), service plans, a stage display, an OBS lower-third, a phone remote, and live captions.
+
+**Live Beam AI (version 25).** Live Beam has its own local streaming speech engine for the CPU, on by default (`asrLocal: 'live'` in `src/main/main.js`; Whisper stays selectable). `src/main/livebeam-local.js` decodes a growing phrase every ~1.2 s and sends partial words while the person speaks; `src/main/live-worker.js` runs inside an Electron `utilityProcess` worker started by `LiveBeamClient` (`src/main/livebeam-client.js`), so speech does not block the main window and Stop answers at once. Long phrases are cut at word boundaries from the model's token timestamps (`planTokenCut`, keeping 0.24 s of lead-in and adding 0.5 s of tail padding) so no words are lost at phrase cuts. Models (`src/main/live-models.js`, downloaded once on first use or with `npm run fetch-models -- --live`): AI4Bharat IndicConformer Malayalam 120M int8 and NVIDIA Parakeet TDT 0.6B v3 int8 for English or Auto, indic-translate-mini int8 for live captions in both directions (`src/main/translate-mini.js`), Silero VAD v5 (`src/main/silero-vad.js`), and the GTCRN denoiser with the JS hum filter, AGC and gain clean-up in `src/shared/audio-clean.js`. `onnxruntime-node` is pinned to 1.23.2 so both Apple chip and Intel Macs have a binary.
 
 **The look (version 21).** The interface is drawn from scratch in the **Deepam** theme (`src/renderer/control/theme.css`, scoped to `body.style-deepam`): warm charcoal and lamp amber, a compact layout, an 8 px corner and a narrower preview / live panel. Older themes stay in `styles.css` and under *Settings → Look & feel → More looks*. One SVG icon family (`src/renderer/control/icons.js`) replaces emoji in the chrome. Settings uses a left list with one page at a time (`views/settings.js`). Recently shown songs and readings (`src/shared/recent.js`, kept in `localStorage` as `deepam-recent`) appear on the Show welcome screen and at the top of Quick search. The phone remote (`src/web/remote.html`) and the download page (`site/index.html`) use the same warm palette.
 
@@ -39,7 +41,7 @@ npm install
 npm start
 ```
 
-**AI models.** The installers built by GitHub Actions already contain the speech models (Whisper Small and Base) and the semantic-search model, so verse detection works offline right after installing. Only the optional *Whisper Large v3 Turbo* (about 1.6 GB, best Malayalam accuracy) downloads the first time you pick it, and then it works offline too.
+**AI models.** The installers built by GitHub Actions already contain the Whisper speech models (Whisper Small and Base) and the semantic-search model, so Whisper and verse detection work offline right after installing. Live Beam AI, the default local speech engine, downloads its free models once the first time it listens — about 200 MB for Malayalam with captions, about 870 MB with English or Auto — and then works offline too. The optional *Whisper Large v3 Turbo* (about 1.6 GB, best Malayalam accuracy) downloads the first time you pick it, and then it works offline too.
 
 When running from source, put the same models in place once while online:
 
@@ -47,7 +49,7 @@ When running from source, put the same models in place once while online:
 npm run fetch-models:bundle
 ```
 
-Other options: `npm run fetch-models -- --all` saves every speech model, including Large v3 Turbo, into this computer's data folder; `-- --model <name>` saves one model.
+Other options: `npm run fetch-models -- --all` saves every Whisper speech model, including Large v3 Turbo, into this computer's data folder; `-- --model <name>` saves one model; `-- --live` saves the Live Beam AI models (Malayalam, English, captions, voice detection and noise filtering) into the data folder, or add `--bundle` to put them in `models/live` for the installer.
 
 ## Build installers
 
@@ -66,7 +68,7 @@ To sign properly, set `CSC_LINK`/`CSC_KEY_PASSWORD` (and Apple notarization vari
 ## First-time setup in the app
 
 1. **Settings → Screens & streaming**: choose the projector screen and, if you have one, the stage-display screen. Then turn on the *Projector* and *Stage* outputs.
-2. **Settings → Speech & AI**: language **Malayalam**, **English** or **Auto**; choose the model (Small is the default; *Large v3 turbo* is the most accurate if you have a good graphics card; *Moonshine* is a very fast English-only model).
+2. **Settings → Speech & AI**: language **Malayalam**, **English** or **Auto** (mixed). On this computer the speech engine is **Live Beam AI** by default: words appear while the person speaks, it runs on any CPU, works offline after the one-time model download (about 200 MB for Malayalam with captions, about 870 MB with English or Auto), and makes live captions in both directions (Malayalam → English and English → Malayalam). **Hum & room noise** is *Automatic* (removes hum and turns on the denoiser only when hum is heard; choose *Always denoise* for a loudspeaker room). *Whisper* stays selectable under **Speech engine on this computer** (Small by default; *Large v3 turbo* is the most accurate with a good graphics card; *Moonshine* is a very fast English-only model).
    For the fastest and most accurate Malayalam on any computer, use the **cloud engine**. The speech engine is *Automatic* by default: it switches to the cloud by itself when the AI key (Settings → Speech & AI) or a speech key can do speech: Groq (free, fastest), OpenAI, Google Gemini, Mistral or OpenRouter. Claude, DeepSeek and xAI keys can't take audio, so listening stays on the computer with those. Live Beam shows *Listening · Cloud (Groq) · 420 ms* while it is in use. For a separate speech key, get a free key at console.groq.com/keys, paste it, press *Test connection*. Each phrase is sent the moment the preacher pauses, and the app slows down only when the service asks (HTTP 429 / Retry-After), with the built-in model filling in meanwhile. Silences are cut out before sending, so less audio is billed. It runs Whisper Large v3 Turbo and answers in well under a second (free plan: several hours of speech per day). If the internet drops, the built-in model takes over automatically. You can also point it at your own Whisper server on the church network.
 3. **Settings → Church & remote**: church name and logo. Scan the remote QR code on a phone and enter the PIN. The remote is PIN protected, locks out a device after repeated wrong PINs, and only accepts connections from Deepam's own pages; everything stays on the church network.
 4. Optional, **Settings → Speech & AI**: paste an API key for AI slide generation, sermon summaries and song translation. Any of these works: Anthropic Claude, OpenAI (ChatGPT), Google Gemini, Groq, OpenRouter, Mistral, DeepSeek or xAI Grok. The app recognises the service from the key, picks a good model, and **Save & test** checks it. To keep token use low, slides and summaries use small output limits and low reasoning effort, a sermon summary sends a shortened transcript (filler words and repeats removed, long sermons sampled), and a song is translated in one request (or rewritten in Manglish with the song editor's **AI Manglish** button, which adds Malayalam in English letters under each line as second lyrics without changing the meaning). **List models** lets you choose another model. Gemini and Groq have free plans. For no key at all, run a model on the computer with [Ollama](https://ollama.com) (choose *Ollama* as the service). Any other OpenAI-compatible server or proxy works too: choose *Other* and enter its address. The key is encrypted with the operating system's keychain. Everything else works without AI.
@@ -74,7 +76,7 @@ To sign properly, set `CSC_LINK`/`CSC_KEY_PASSWORD` (and Apple notarization vari
 
 ## Using it during a service
 
-- **Live Beam** (key `2`): press **Listen**. Detected verses appear as cards with confidence and type (*direct*, *context*, *keyword*, *semantic*, *lexicon*). Click a card or press **Enter** to show it. Turn on **Auto-beam** to show high-confidence direct references without a click. When singing is heard it suggests the song ("♪ Sounds like …"), checking your own songs (VerseVIEW imports included, Malayalam or Manglish) and the built-in hymn library. If the microphone hears the church speaker from across the room, quiet speech is caught at a lower level and each phrase is lifted to a normal level before recognition. On weak WiFi the cloud engine sends fewer, longer phrases when it answers slowly and tries the cloud again after a short pause.
+- **Live Beam** (key `2`): press **Listen**. By default Live Beam AI writes the words while the preacher speaks, in Malayalam, English or Auto, and makes live captions in both directions on this computer; the cloud engine starts each phrase after a pause. Detected verses appear as cards with confidence and type (*direct*, *context*, *keyword*, *semantic*, *lexicon*). Click a card or press **Enter** to show it. Turn on **Auto-beam** to show high-confidence direct references without a click. When singing is heard it suggests the song ("♪ Sounds like …"), checking your own songs (VerseVIEW imports included, Malayalam or Manglish) and the built-in hymn library. If the microphone hears the church speaker from across the room, quiet speech is caught at a lower level and each phrase is lifted to a normal level before recognition. On weak WiFi the cloud engine sends fewer, longer phrases when it answers slowly and tries the cloud again after a short pause.
 - Type a reference in any form in the quick box: `jn 3 16`, `യോഹ 3:16`, `യോഹന്നാൻ മൂന്നാം അധ്യായം പതിനാറാം വാക്യം`, `yohannan 3 16`. Press **Ctrl+Space** to switch to Malayalam typing (Mozhi).
 - **Songs** (key `3`): search in Malayalam, Manglish (`yahova idayan`) or English. Double-click to show the song. With **Follow** on and listening started, the slide moves along with the singing. Song slides are easy to read in Show: **☰ Lines** shows the lyric lines (and the translation under them) in bigger text, and **▦ Pictures** shows large pictures of each slide, on the Songs page too.
 
@@ -134,6 +136,8 @@ Live Beam is stress-tested against sermon transcripts (`npm test`, `test/beam.te
 - **Curated sermons**: Malayalam sermons give 54 of 55 references exact, 1 partly right, none missed and no false alarms. English sermons give 32 of 32 exact with no false alarms. They include spoken Malayalam numbers (*നൂറ്റിപ്പത്തൊമ്പതാം സങ്കീർത്തനം*), "അടുത്ത വാക്യം" / "next verse", "chapter 6 verse 33" in the current book, ranges, quoted verses without a reference, and traps like "John 3 days later" or "brother John".
 - **Generated sermons**: every book with random passages in 7 Malayalam and 6 English phrasings. Malayalam has 0 failures in 1,848; English has 4, all bare spoken "Job" forms, left alone on purpose so the name Job doesn't trigger verses.
 - **Songs** sung with simulated speech-recognition errors: Malayalam and English songs are recognised 60 of 60 times in a library of 2,361 songs. The lyrics follow the singer line by line, with at most one wrong jump in about 240 slides at the heaviest noise.
+
+Live Beam AI has its own real-model stress test (`scripts/livebeam-stress.js`): `node scripts/livebeam-stress.js --root /path/to/livebeam-models` runs real speech clips, noise and hum disturbance tests and caption translation timing on the CPU. `test/livebeam-local.test.js` covers phrase cuts, word-boundary trimming, language choice, the worker client and the model list with fake models.
 
 ## Outputs on the local network
 
@@ -201,7 +205,7 @@ Pick a result, check the words, and **Save & open as slides**: labels like പ�
 
 ## How Malayalam is handled
 
-- Whisper speech recognition in Malayalam with a church-vocabulary prompt; cleanup of repeated and invented text.
+- Live Beam AI speech recognition in Malayalam (IndicConformer) and English (Parakeet) on the CPU, with partial words while speaking, word-boundary phrase cuts, cleanup of repeated and invented text, and local captions in both directions (indic-translate-mini). Whisper speech recognition in Malayalam with a church-vocabulary prompt is still available.
 - Reference parsing understands Malayalam book names with case endings (യോഹന്നാനിൽ, റോമർക്ക്…), number words and ordinals up to 176 (ഇരുപത്തിമൂന്നാം = 23, നൂറ്റിപത്തൊമ്പതാം = 119), അധ്യായം / വാക്യം, and ranges.
 - Old and new spellings are normalized (chillu letters, ZWJ/ZWNJ), so imports from older software match.
 - Manglish (romanized) search uses phonetic keys, so `yeshu`, `yesu` and `jesu` all find യേശു.
@@ -288,4 +292,4 @@ npm run build-data
 - Hymn library: public-domain hymn texts provided by [Hymnary.org](https://hymnary.org) (Calvin University), via Open Christian Data.
 - Atelier slide pack artworks: 16 public-domain works from The Met Open Access (CC0), cropped to 16:9 and lightly colour-graded; full list in `src/shared/pack-assets/CREDITS.md`.
 - Fonts: SIL Open Font License (via Fontsource).
-- Speech and embedding models: Whisper (MIT) and multilingual-e5-small (MIT), in ONNX format from Hugging Face.
+- Speech and embedding models: Whisper (MIT) and multilingual-e5-small (MIT), in ONNX format from Hugging Face. Live Beam AI models: AI4Bharat IndicConformer Malayalam 120M (MIT), NVIDIA Parakeet TDT 0.6B v3 (CC-BY-4.0), indic-translate-mini (weights open; code Apache-2.0), Silero VAD v5 (MIT) and the GTCRN speech denoiser (MIT).

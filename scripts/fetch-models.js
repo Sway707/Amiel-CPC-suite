@@ -5,6 +5,8 @@
 //   npm run fetch-models -- --bundle        -> Whisper Small + Base + embeddings into ./models, packed into the installer
 //   npm run fetch-models -- --model onnx-community/whisper-large-v3-turbo
 //   npm run fetch-models -- --all           -> every speech model offered in Settings
+//   npm run fetch-models -- --live          -> Live Beam AI models (Malayalam + English + captions + noise) ~870 MB
+//   npm run fetch-models -- --live --bundle -> the same into ./models/live, packed into the installer
 //
 // Set HF_ENDPOINT to use a Hugging Face mirror. The app also caches models on first use automatically;
 // this script is for machines that will be offline during services.
@@ -14,6 +16,7 @@ import path from 'node:path';
 import { pipeline as streamPipeline } from 'node:stream/promises';
 import { Readable } from 'node:stream';
 import { fileURLToPath } from 'node:url';
+import { ensureLiveModels } from '../src/main/live-models.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const HF = (process.env.HF_ENDPOINT || 'https://huggingface.co').replace(/\/$/, '');
@@ -34,7 +37,7 @@ function userDataDir() {
 
 function args() {
   const a = process.argv.slice(2);
-  const out = { bundle: a.includes('--bundle'), all: a.includes('--all'), models: [], noEmbed: a.includes('--no-embed') };
+  const out = { bundle: a.includes('--bundle'), all: a.includes('--all'), live: a.includes('--live'), models: [], noEmbed: a.includes('--no-embed') };
   for (let i = 0; i < a.length; i++) if (a[i] === '--model' && a[i + 1]) out.models.push(a[++i]);
   return out;
 }
@@ -78,6 +81,21 @@ async function fetchRepo(repo, dest, onnxRe) {
 
 async function main() {
   const o = args();
+  if (o.live) {
+    const liveDest = o.bundle ? path.join(ROOT, 'models', 'live') : path.join(userDataDir(), 'live-models');
+    const groups = ['vad', 'noise', 'ml', 'en', 'translate'];
+    console.log(`Live Beam AI models (Malayalam + English + captions + noise filtering) → ${liveDest}`);
+    let lastPct = -1;
+    const r = await ensureLiveModels(liveDest, groups, {
+      onProgress: (p) => {
+        const pct = p.overallTotal ? Math.floor((p.overall / p.overallTotal) * 100) : 0;
+        if (process.stdout.isTTY && pct !== lastPct) { lastPct = pct; process.stdout.write(`\r  ↓ ${p.file} — ${pct}% of ${mb(p.overallTotal)}   `); }
+      },
+    });
+    if (process.stdout.isTTY) process.stdout.write('\r');
+    console.log(`  ✓ Live Beam AI models ready in ${r.root} (${mb(r.totalBytes)} total)`);
+    if (!o.bundle && !o.models.length) { console.log('\nDone. Deepam Suite will now load Live Beam AI without the internet.'); return; }
+  }
   const dest = o.bundle ? path.join(ROOT, 'models') : path.join(userDataDir(), 'models');
   const speech = o.all ? SPEECH : o.models.length ? o.models : o.bundle ? SPEECH.slice(0, 2) : [SPEECH[0]];
   console.log(`Saving models to ${dest}`);

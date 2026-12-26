@@ -33,6 +33,12 @@ jobs:
           const fs = require('fs');
           const run = JSON.parse(fs.readFileSync('run.json', 'utf8'));
           const jobs = JSON.parse(fs.readFileSync('jobs.json', 'utf8')).jobs || [];
+          // Once publish has succeeded, all three installers are in the release, the download
+          // page is updated and the release is latest. Do not start any job again after that.
+          if (jobs.some((j) => j.name === 'publish' && j.conclusion === 'success')) {
+            console.log('Publish succeeded; nothing to retry.');
+            process.exit(0);
+          }
           // A job that never got a machine has no runner and no steps.
           const missing = jobs.filter((j) => j.conclusion === 'cancelled' && (!j.runner_id || !j.steps || j.steps.length === 0));
           if (!missing.length) { console.log('No job was waiting for a machine; nothing to retry.'); process.exit(0); }

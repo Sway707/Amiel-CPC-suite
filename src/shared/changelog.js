@@ -9,6 +9,20 @@
 
 export const CHANGELOG = [
   {
+    version: '25.0.0',
+    date: '2026-12-26',
+    title: 'New Live Beam AI: local speech that writes the words while someone speaks, with live captions in both directions',
+    tag: 'v25.0.0',
+    notes: [
+      'Live Beam has a new built-in speech engine, Live Beam AI. It listens on this computer on any processor, with no graphics card and no key, and writes the words while the preacher is still speaking instead of waiting for a pause. Choose Malayalam, English or Auto (mixed Malayalam-English) in Settings \u2192 Speech & AI. Live Beam shows \u201cListening \u00b7 Live Beam AI\u201d; the older Whisper engine is still available under Speech engine on this computer.',
+      'The free Live Beam AI models download once the first time it listens (about 200 MB for Malayalam with captions, about 870 MB with English or Auto) and then work offline. A progress line shows the download, and the models are kept for later services. Audio never leaves the computer.',
+      'Phrase cuts are fixed: when the preacher speaks for a long time without a pause, long phrases are now cut at word boundaries using the model\u2019s own word timings, so no words are lost or repeated at the cut. Partial words appear while the person speaks, and each phrase is finished at a short pause or when it reaches its length limit.',
+      'Speech now runs in its own background speech worker. The main window stays smooth while Live Beam listens, and Stop answers at once even while the models are loading.',
+      'Live captions on the lower third work in both directions on this computer: Malayalam speech to English and English speech to Malayalam. A small local translator writes the other language without a key. Cloud speech keeps Malayalam to English captions only.',
+      'Hum and room noise are handled: mains hum (50/60 Hz) is removed, quiet speech is lifted to a normal level, and a speech denoiser runs automatically only when hum is heard (in Settings \u2192 Speech & AI, Hum & room noise can be Automatic, Off, or Always denoise for a loudspeaker room). Voice detection ignores hum, claps and thumps, so silence and noise do not make words.',
+    ],
+  },
+  {
     version: '24.0.0',
     date: '2026-12-23',
     title: 'New Sunday Media Roster: a free team builder for church media teams',
