@@ -462,6 +462,7 @@ body.lite *,body.lite *::before,body.lite *::after{transition:none!important}
 body.lite .monitor,body.lite .dz-mon,body.lite button.primary{box-shadow:none!important}
 .banner{display:flex;align-items:center;gap:10px;padding:8px 14px;background:color-mix(in srgb,var(--accent) 16%,#141220);border-bottom:1px solid color-mix(in srgb,var(--accent) 40%,transparent);font-size:13px}
 .banner b{color:var(--accent)}
+.banner>span:first-child{min-width:0;line-height:1.45}
 .banner .sp{flex:1}
 
 /* ---------- quality of life: quick search, shortcuts, what's new, undo ---------- */

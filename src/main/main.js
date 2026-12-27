@@ -22,6 +22,7 @@ import { newSong, songImportKey } from '../shared/songs.js';
 import { fixLegacySong, hasLegacyTamilSong } from '../shared/legacy-tamil.js';
 import { addUsage, usageReport, usageCsv } from '../shared/tools.js';
 import { DEFAULT_THEME, fullTheme, cleanTransition } from '../shared/render.js';
+import { releaseHighlights } from '../shared/changelog.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const APP_ROOT = path.resolve(here, '..', '..');
@@ -384,7 +385,10 @@ function ipc() {
       if (!r.ok) return { error: `GitHub answered ${r.status}` };
       const j = await r.json();
       const m = String(j.tag_name || '').match(/(\d+\.\d+\.\d+)/);
-      return { version: m ? m[1] : '', url: j.html_url };
+      const version = m ? m[1] : '';
+      // what the update brings: the headline and list of changes written on the release
+      const { title, notes } = releaseHighlights(j.body);
+      return { version, url: j.html_url, title, notes };
     } catch (e) { return { error: e.message }; }
   });
   h('app:openDataFolder', () => shell.openPath(app.getPath('userData')));

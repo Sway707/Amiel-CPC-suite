@@ -143,15 +143,22 @@ function shortcuts() {
 }
 
 // ------------------------------------------------------------------ what's new and updates
+/** One entry in a "What's new" list or version history. */
+function newsItem(c) {
+  return h('div', { class: 'news-item' },
+    h('div', { class: 'news-v' }, h('b', {}, `${c.kind === 'minor' ? 'Update' : 'Version'} ${c.version}`),
+      c.kind === 'minor' ? h('span', { class: 'pill soft' }, 'small') : null,
+      c.date ? h('span', { class: 'dim' }, new Date(c.date).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })) : null),
+    c.title ? h('div', { class: 'news-t' }, c.title) : null,
+    c.notes?.length ? h('ul', {}, ...c.notes.map((n) => h('li', {}, n))) : null);
+}
+
 function whatsNew(all = false) {
   const seen = ctx.settings.lastSeenVersion;
   const entries = all || !seen ? CHANGELOG.slice(0, all ? CHANGELOG.length : 1) : CHANGELOG.filter((c) => compareVersions(c.version, seen) > 0);
   if (!entries.length) return;
   const { close } = modal('news', h('div', { class: 'modal-head' }, h('h2', {}, all ? 'Version history' : `What’s new in Deepam Suite ${ctx.info.version}`), h('span', { class: 'sp' }), h('button', { class: 'small ghost', title: 'Close', 'aria-label': 'Close', html: ico('x'), onclick: () => close() })),
-    h('div', { class: 'news-list' }, ...entries.map((c) => h('div', { class: 'news-item' },
-      h('div', { class: 'news-v' }, h('b', {}, `${c.kind === 'minor' ? 'Update' : 'Version'} ${c.version}`), c.kind === 'minor' ? h('span', { class: 'pill soft' }, 'small') : null, h('span', { class: 'dim' }, new Date(c.date).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }))),
-      h('div', { class: 'news-t' }, c.title),
-      h('ul', {}, ...c.notes.map((n) => h('li', {}, n)))))),
+    h('div', { class: 'news-list' }, ...entries.map(newsItem)),
     h('div', { class: 'row', style: { marginTop: '12px' } }, h('span', { class: 'sp' }), h('button', { class: 'primary', onclick: () => close() }, 'Got it')));
 }
 
@@ -167,10 +174,24 @@ async function checkUpdate(manual = false) {
   if (r?.error || !r?.version) { if (manual) ctx.toast(`Could not check for a new version${r?.error ? `: ${r.error}` : ''}`, true); return; }
   if (compareVersions(r.version, ctx.info.version) > 0) {
     const canInstall = ctx.info.platform === 'win32' || ctx.info.platform === 'darwin';
-    banner(`Deepam Suite ${r.version} is available — you have ${ctx.info.version}.`,
-      canInstall ? 'Download & install' : 'Download',
-      canInstall ? () => downloadUpdate(r.version) : () => ctx.api.app.openExternal(SITE), 'update');
+    const title = r.title || '';
+    const notes = Array.isArray(r.notes) ? r.notes : [];
+    const text = h('span', {}, `Deepam Suite ${r.version} is available — you have ${ctx.info.version}.`, title ? h('b', {}, ` ${title}`) : null);
+    const extra = title || notes.length ? [['What’s new', () => showUpdateNotes(r.version, title, notes, canInstall)]] : [];
+    banner(text, canInstall ? 'Download & install' : 'Download',
+      canInstall ? () => downloadUpdate(r.version) : () => ctx.api.app.openExternal(SITE), 'update', extra);
   } else if (manual) ctx.toast(`You have the newest version (${ctx.info.version})`);
+}
+
+// The update note for the version being offered: its headline and list of changes.
+function showUpdateNotes(version, title, notes, canInstall) {
+  let close;
+  const go = () => { close?.(); if (canInstall) downloadUpdate(version); else ctx.api.app.openExternal(SITE); };
+  close = ctx.modal({
+    title: `What’s new in Deepam Suite ${version}`,
+    body: h('div', { class: 'news-list' }, newsItem({ version, title, notes })),
+    buttons: [h('button', { onclick: () => close() }, 'Later'), h('span', { class: 'sp' }), h('button', { class: 'primary', onclick: go }, canInstall ? 'Download & install' : 'Download')],
+  });
 }
 
 // Fetch the matching installer in the background, then launch it — no website trip.
@@ -200,9 +221,10 @@ async function downloadUpdate(version) {
   }
 }
 
-export function banner(text, label, run, id) {
+export function banner(text, label, run, id, extra = []) {
   document.querySelector(`.banner[data-id="${id}"]`)?.remove();
   const b = h('div', { class: 'banner', 'data-id': id }, h('span', {}, text), h('span', { class: 'sp' }),
+    ...extra.map(([text, fn]) => h('button', { class: 'small', onclick: fn }, text)),
     label ? h('button', { class: 'small primary', onclick: run }, label) : null,
     h('button', { class: 'small ghost', title: 'Hide', 'aria-label': 'Hide', html: ico('x'), onclick: () => b.remove() }));
   document.getElementById('view').prepend(b);

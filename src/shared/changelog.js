@@ -9,6 +9,17 @@
 
 export const CHANGELOG = [
   {
+    version: '25.0.1',
+    kind: 'minor',
+    date: '2026-12-26',
+    title: 'The update notice now says what is new before you update',
+    tag: 'v25.0.1',
+    notes: [
+      'When a newer version is out, the notice at the top of the window now shows what the update brings, not only the version number. It shows the headline from the release notes \u2014 for example \u201cNew Live Beam AI: local speech that writes the words while someone speaks, with live captions in both directions\u201d \u2014 and a What\u2019s new button opens the full list of changes for that version.',
+      'The headline and list come from the release notes on GitHub. Downloading, installing and the What\u2019s new window after updating work as before.',
+    ],
+  },
+  {
     version: '25.0.0',
     date: '2026-12-26',
     title: 'New Live Beam AI: local speech that writes the words while someone speaks, with live captions in both directions',
@@ -498,4 +509,25 @@ export function compareVersions(a, b) {
   const pb = String(b || '0').replace(/^v/, '').split(/[.-]/).map((x) => parseInt(x, 10) || 0);
   for (let i = 0; i < 3; i++) if ((pa[i] || 0) !== (pb[i] || 0)) return (pa[i] || 0) - (pb[i] || 0);
   return 0;
+}
+
+/** Pull the update headline and change list from a GitHub release note (title line + "- " items). */
+export function releaseHighlights(body) {
+  const clean = (s) => s.replace(/\*\*(.+?)\*\*/g, '$1').replace(/__(.+?)__/g, '$1').replace(/`([^`]+)`/g, '$1').replace(/\[([^\]]+)\]\([^)]*\)/g, '$1').trim();
+  const lines = String(body || '').replace(/\r\n?/g, '\n').split('\n');
+  let title = '';
+  let inList = false;
+  const notes = [];
+  for (const raw of lines) {
+    const line = raw.trim();
+    if (!line) { if (notes.length) inList = false; continue; } // a blank line ends the list
+    if (/^([-*_])\1{2,}$/.test(line)) continue; // horizontal rule
+    if (/^download page:/i.test(line)) { inList = false; continue; }
+    const m = line.match(/^[-*]\s+(.+)$/);
+    if (m) { notes.push(clean(m[1])); inList = true; continue; }
+    if (!title && !notes.length) { title = clean(line.replace(/^#+\s*/, '')); continue; }
+    // a wrapped line continues the change listed above it (inside the list)
+    if (inList && notes.length) notes[notes.length - 1] = `${notes[notes.length - 1]} ${clean(line)}`.trim();
+  }
+  return { title: title.slice(0, 300), notes: notes.slice(0, 20).map((n) => n.slice(0, 1200)) };
 }
